@@ -279,9 +279,11 @@ def fit(model, data: pd.DataFrame, select: str = "fixed",
         cv_alpha_grid: Sequence[float] = (-6.0, -4.0, -2.0, 0.0), cv_fraction: float = 0.3):
     """Fit the location, then the scale on its squared residuals, then the tail family.
 
-    select chooses the location smoothing: 'fixed' uses location_alpha_p; 'gcv' runs auto_fit
-    (exact for the location); 'cv' picks it from cv_alpha_grid by held-out error. The scale
-    smoothing stays fixed (Gaussian GCV is invalid for the Gamma GLM).
+    select chooses the smoothing criterion: 'fixed' uses location_alpha_p and scale_alpha_p;
+    'gcv' runs auto_fit(criterion='gcv') for the location (scale stays fixed since Gaussian GCV
+    is invalid for the Gamma GLM); 'cv' picks location_alpha_p from cv_alpha_grid by held-out
+    error; 'reml' runs the shared analytic Laplace-REML optimizer (efs_newton) for both the
+    location sub-model and the scale sub-model.
     """
     working = data.copy()
     require_positive_target(model, working[model.target_col_].to_numpy())
@@ -289,7 +291,13 @@ def fit(model, data: pd.DataFrame, select: str = "fixed",
     working["__mu__"] = _to_model_scale(model, working[model.target_col_].to_numpy())
 
     location_alpha = model._location_alpha_p_ if model._location_alpha_p_ is not None else model.default_alpha_p_
-    if select == "gcv":
+    if select == "reml":
+        model._location_submodel_ = _build_location_submodel(model, location_alpha)
+        try:
+            model._location_submodel_.auto_fit(working, criterion="reml")
+        except Exception:
+            model._location_submodel_.fit(working)
+    elif select == "gcv":
         model._location_submodel_ = _build_location_submodel(model, location_alpha)
         try:
             model._location_submodel_.auto_fit(working)
@@ -302,7 +310,7 @@ def fit(model, data: pd.DataFrame, select: str = "fixed",
         model._location_submodel_ = _build_location_submodel(model, location_alpha).fit(working)
 
     model.refit_history_, model.n_refits_, model.converged_ = [], 0, True
-    mu_hat, residual, clamped = _fit_scale(model, working)
+    mu_hat, residual, clamped = _fit_scale(model, working, select=select)
 
     for round_index in range(1, model._refit_rounds_ + 1):
         # Efficient location: the weights are the inverse conditional variance of the scale model just fitted.
@@ -311,7 +319,7 @@ def fit(model, data: pd.DataFrame, select: str = "fixed",
         location = model._location_submodel_
         location._weight_col_ = "__w__"
         location.fit(working)
-        mu_new, residual, clamped = _fit_scale(model, working)
+        mu_new, residual, clamped = _fit_scale(model, working, select=select)
         change = float(np.linalg.norm(mu_new - mu_hat) / max(np.linalg.norm(mu_hat), _TINY))
         mu_hat = mu_new
         model.refit_history_.append({
@@ -377,7 +385,7 @@ def _corrected_squared_residual(model, working: pd.DataFrame, residual: np.ndarr
     return squared * factor, clamped
 
 
-def _fit_scale(model, working: pd.DataFrame):
+def _fit_scale(model, working: pd.DataFrame, select: str = "fixed"):
     """Fit the scale model on the (debiased) squared residuals of the current location; returns the fitted location, the residuals and
     the number of clamped leverages."""
     mu_hat = _estimated(model._location_submodel_.predict(working), "__mu__")
@@ -388,7 +396,15 @@ def _fit_scale(model, working: pd.DataFrame):
         working["__sigma__"] = squared_residual
     else:
         working["__sigma__"] = np.log(squared_residual + _TINY)
-    model._scale_submodel_ = _build_scale_submodel(model).fit(working)
+    scale_sub = _build_scale_submodel(model)
+    if select == "reml":
+        try:
+            scale_sub.auto_fit(working, criterion="reml")
+        except Exception:
+            scale_sub.fit(working)
+    else:
+        scale_sub.fit(working)
+    model._scale_submodel_ = scale_sub
     if clamped > 0.01 * len(working) and not getattr(model, "_leverage_warned_", False):
         model._leverage_warned_ = True
         warnings.warn(

@@ -1285,6 +1285,8 @@ class StaticTAM(BaseTAM):
         """
         if criterion not in ("gcv", "reml"):
             raise ValueError(f"criterion must be 'gcv' or 'reml'; got {criterion!r}")
+        if getattr(self, "_mode_", "plain") == "distributional":
+            return _distributional.fit(self, data_train, select=criterion)
         print(f"--- Auto-Fitting with MSP-{criterion.upper()} (Multiple Smoothing Parameters) ---")
         self.smoothing_criterion_, self.reml_score_ = criterion, None
         self.reml_stop_reason_, self.reml_iterations_ = None, None

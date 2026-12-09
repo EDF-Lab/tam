@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > **[0.0.6]** corresponds to the legacy `weakl` package available on PyPI.
 
 ---
+## [Unreleased]
+
+### Added
+
+- `StaticTAM({"mu": ..., "sigma": ...}).fit(data, select="reml")`, like `auto_fit(data, criterion="reml")`, selects the smoothing of both the location and the scale by REML; `auto_fit(data)` also works on such a model, selecting the location by GCV. Before, `select="reml"` was ignored and `auto_fit` raised `AttributeError`.
+
+---
+
 ## [1.6.2] - 2026-11-23
 
 ### Added

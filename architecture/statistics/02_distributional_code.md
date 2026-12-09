@@ -10,6 +10,8 @@ There is **no `DistributionalTAM` class**: a dict formula makes `StaticTAM` a th
 
 ## The schedule (location, then scale on the residuals)
 
+Passing `select="reml"` to `fit()` — or calling `StaticTAM({"mu": ..., "sigma": ...}).auto_fit(data, criterion="reml")` — runs the shared `efs_newton` Laplace-REML optimizer on **both** the location sub-model (`__mu__`) and the scale sub-model (`__sigma__`, Gamma GLM or L2 log-residual) instead of keeping a fixed `scale_alpha_p`.
+
 ```{literalinclude} ../../../../src/tam/model/statistics/estimation/_distributional.py
 :language: python
 :pyobject: fit
