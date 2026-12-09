@@ -88,20 +88,39 @@ A category never seen in training gets the average effect.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `d` | 10 | Flexibility of the curve. It is reduced automatically for small data. |
+| `d` | 10 | Flexibility of the curve (the number of columns per basis is given below). A column of few distinct values lowers it to that number minus one (at least 2), written or not; a written `d` is also reduced for small data. |
 | `cyclic=True` | off | The end joins the start (hour of day, day of year); the period is found automatically. |
-| `smoothness` | 2 | Higher means smoother. |
+| `smoothness` | 2 for splines, 1 for Fourier and Chebyshev | The order of the penalty: higher means smoother. Wavelets have none. |
 | `extrapolate` | `'constant'` | Beyond the training range the curve stays flat. Use `'linear'` to extend the trend. |
 | `adaptive=True` | off | The curve may be smoother in some places than in others. |
 
-Knots and wavelet centres are evenly spaced. On request they follow the quantiles of the data, which gives more
-flexibility where the data are dense:
+**Columns that `d` gives.** `d` is the size of a curve, and each basis turns it into columns of the design:
 
-- `TAMv1(..., placement="quantile")` for the non-cyclic `e()` curves of every basis (in a formula without `e()`, for its
-  non-cyclic `s()` and `w()` terms);
-- `basis="s|sq|f|p|w|wq"` (or the preset `"classic_q"`) to add quantile versions of the spline (`sq`) and wavelet
-  (`wq`) bases next to the even ones, so that the blend picks between them; they act on `e()` curves (a formula without `e()` is fitted once);
-- `placement='quantile'` on a single `s(...)` or `w(...)` term.
+| Basis | Curve | Cyclic curve | Notes |
+|---|---|---|---|
+| splines (`s`) | `d`, at least 6 | `d` | |
+| Fourier (`f`) | `d`, plus 1 when `d` is odd | the same | sines and cosines come in pairs |
+| Chebyshev (`p`) | `d`, at most 12 | `d`, at most 10 | high polynomial degrees are unstable (see below for interactions) |
+| wavelets (`w`) | `2d + 1` | `2d` | two scales of `d` centres, plus one straight line |
+
+With the default `d=10` a wavelet curve therefore has 21 columns, and the other bases 10. The Chebyshev degree is at
+most 12 for a curve or a varying slope (`e(x):z` with numeric `z`), and at most 10 in a tensor with a category or a
+second curve. A wavelet factor has `2d` columns next to a number (`e(x):z`), and at most 10
+(5 centres) in a tensor product with a category or a second curve. The wavelet straight line follows `extrapolate`: with
+the default it is held flat beyond the training range, like the rest of the curve. It is part of the one term of
+`decompose()`.
+
+**Placement.** The spline knots follow the quantiles of the data, which gives more flexibility where the data are dense.
+The wavelet centres are evenly spaced.
+
+- `TAMv1(..., placement="uniform")` spaces the knots evenly too;
+- `TAMv1(..., placement="quantile")` also places the wavelet centres (and every other non-cyclic `e()` curve that has
+  centres) at quantiles; in a formula without `e()` it acts on its non-cyclic `s()` and `w()` terms;
+- `basis="s|f|p|w|wq"` (or the preset `"classic_q"`) adds a wavelet basis with quantile centres (`wq`) next to the even
+  one, so that the blend picks between them. `sq` is the spline with quantile knots, which is already what `s` is by
+  default; it differs from `s` with `placement="uniform"`. A formula without `e()` is fitted once;
+- `placement='quantile'` or `'uniform'` on a single `s(...)` or `w(...)` term. A term written this way is evenly spaced
+  unless it says otherwise.
 
 Cyclic curves stay evenly spaced.
 
@@ -176,7 +195,7 @@ measurement, such as a temperature in whole degrees, has few values and becomes 
 | `quantiles` | `True` | The 5, 10, 50, 90 and 95% quantiles (`q_05` ... `q_95`), or your own tuple, read from the predictive distribution. With `distributional=False` the default fits no level; levels you give are direct asymmetric-L2 fits, which are expectiles, and a warning says so. |
 | `expectiles` | `None` | Levels fitted directly by asymmetric least squares, read with `predict_expectiles`. |
 | `distributional` | `True` | A full predictive distribution and its spread, `sigma`. |
-| `family` | `"auto"` | Read from the target: yes/no, counts, positive with zeros, or real values. You can also name one, for example `"gamma"`, `"huber"` or `"student_t"`. `"tweedie(1.3)"` sets the Tweedie power; `"tweedie"` estimates it. With a modelled scale, a gamma target has gamma intervals. |
+| `family` | `"auto"` | Read from the target: yes/no, counts, positive with zeros, or real values. You can also name one, for example `"gamma"`, `"huber"` or `"student_t"`. `"tweedie(1.3)"` sets the Tweedie power; `"tweedie"` estimates it. With a modelled scale, a gamma target has gamma intervals. Case, spaces and `-` for `_` do not matter, and the usual other names are read (`"nb"`, `"normal"`, `"student"`, `"compound_poisson"`). A name that is not supported raises at once, with the list; expectiles and quantiles are asked with `expectiles=` and `quantiles=`. |
 | `scale_guard` | `True` | Keeps `sigma` inside the range seen in training, so it cannot explode on unusual inputs. When the scale model of a basis fails or runs away, that basis uses a constant scale, and `summary()["degradations"]` says so. |
 | `target_transform` | `"none"` | `"log"`, `"log1p"`, `"asinh"`, `"logit"` or `"boxcox"`, undone automatically in every output. For `"log"` and `"log1p"` the point forecast is the back-transform of the fitted value (a median); `transform_kwargs={"mean_correction": True}` gives the log-normal mean. `"growth"` or `"level"` model the change relative to the column `transform_ref`, which suits trending or cumulative series. |
 | `refit_rounds` | 0 | Rounds that refit the mean with weights `1 / sigma^2` and then the scale. A round that lowers the likelihood is dropped. |

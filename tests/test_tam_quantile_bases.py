@@ -36,11 +36,11 @@ def _fit(formula, basis, **kwargs):
         return TAMv1(formula, basis=basis, date_col="date", **kwargs).fit(_frame())
 
 
-def test_the_classic_basis_is_unchanged_and_the_default_placement_is_uniform():
+def test_the_classic_basis_is_unchanged_and_the_default_placement_is_auto():
     assert resolve_bases("classic") == resolve_bases("auto") == ("s", "f", "p", "w")
     assert resolve_bases("classic_q") == ("s", "sq", "f", "p", "w", "wq")
     model = TAM(method="v1", formula="y ~ e(x)")
-    assert model.estimator_.placement == "uniform" and TAMv1("y ~ e(x)").estimator_.placement == "uniform"
+    assert model.estimator_.placement == "auto" and TAMv1("y ~ e(x)").estimator_.placement == "auto"
 
 
 @pytest.mark.parametrize("basis, base", [("sq", "s"), ("wq", "w")])
@@ -50,8 +50,10 @@ def test_a_quantile_basis_is_its_base_with_quantiles_on_the_non_cyclic_e_terms(b
     assert text.startswith(f"y ~ {base}(x,") and text.count("placement='quantile'") == 1
     cycle = text.split(" + ")[1]
     assert cycle.startswith(f"{base}(u,") and "cyclic=True" in cycle and "placement" not in cycle
-    plain = compile_tam_formula("y ~ e(x) + e(u, cyclic=True)", frame, base)[0]
+    plain = compile_tam_formula("y ~ e(x) + e(u, cyclic=True)", frame, base, placement="uniform")[0]
     assert text.replace(", placement='quantile'", "") == plain
+    default = compile_tam_formula("y ~ e(x) + e(u, cyclic=True)", frame, base)[0]
+    assert default == (text if base == "s" else plain)  # by default the splines, and not the wavelets, are at quantiles
 
 
 @pytest.mark.parametrize("basis", ["sq", "wq"])
@@ -104,7 +106,8 @@ def test_the_blend_of_five_or_six_bases(basis, strategy):
         assert set(weights) <= set(bases) and sum(weights.values()) == pytest.approx(1.0), head
     inner = model.estimator_
     assert set(inner.location_models_) == set(bases)
-    assert "placement='quantile'" in inner.compiled_formulas_["sq"] and "placement" not in inner.compiled_formulas_["s"]
+    assert inner.compiled_formulas_["sq"] == inner.compiled_formulas_["s"] and "placement='quantile'" in inner.compiled_formulas_["s"]
+    assert "placement" not in inner.compiled_formulas_["w"]
     test = _frame(60, 5)
     out = model.predict(test)
     assert np.all(np.isfinite(out.drop(columns=[c for c in out.columns if c == "date"]).to_numpy(float)))

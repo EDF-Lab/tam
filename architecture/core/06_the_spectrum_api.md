@@ -308,6 +308,14 @@ Applies an isotropic identity penalty over the spatial prototypes. With `kernel=
 
 **3. Penalty Matrix**
 Enforces the sparsity prior via a scale-dependent diagonal "whitening" penalty to isolate transient shocks {cite:p}`donoho1994ideal`. A non-cyclic wavelet term extrapolates as a constant by default (`extrapolate='constant'`, the value at the edge of the training range); a cyclic term keeps `'continue'`, and an explicit `extrapolate=` is always respected. When `cyclic=True` (with optional `period`/`bounds`), centers are placed uniformly on `[a, a + P)` and Ricker atoms are periodized over image shifts `m in [-M, M]` with inputs wrapped onto `[a, a + P)`.
+
+`backbone=True` (non-cyclic only) appends one unpenalised linear column. Its training range and mean are stored when the grid is initialised, the input is clamped to that range, and the penalty entry of the column is zero.
+```{literalinclude} ../../../../src/tam/model/spectrum/_wavelet.py
+:language: python
+:start-after: "#: <backbone>"
+:end-before: "#: </backbone>"
+```
+
 ```{literalinclude} ../../../../src/tam/model/spectrum/_wavelet.py
 :language: python
 :start-after: "#: <penalty_matrix>"

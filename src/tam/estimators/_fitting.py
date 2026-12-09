@@ -190,7 +190,7 @@ class _FitContext:
     fit_single: Callable[[StaticTAM, pd.DataFrame, Optional[pd.DataFrame]], StaticTAM]
     identical: Callable[[Sequence[str], str, Optional[str], pd.DataFrame, Mapping[str, Any]], bool]
     fixed_lambdas: Optional[Mapping[Any, List[float]]] = None
-    placement: str = "uniform"
+    placement: str = "auto"
     expectiles: Tuple[float, ...] = ()
     single_fit: bool = False  # a formula without e(): one learner, whatever the bases asked
     bare_routes: Optional[Mapping[str, Tuple[str, int]]] = None  # auto_categorical: the routes fixed on the training rows

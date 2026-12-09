@@ -997,7 +997,7 @@ class StaticTAM(BaseTAM):
         "unseen", "coords", "period", "kernel", "prior", "qmc", "measure", "discretization", "readout",
         "inner", "inner_basis", "slope", "by", "regime_feature", "heat", "cool", "heat_thresholds",
         "cool_thresholds", "alphas", "alpha", "scales", "split_strategy", "inertia_type", "operator_type",
-        "triads", "bicoherences", "lag_window", "lags", "knots", "locations", "placement", "knot_penalty",
+        "triads", "bicoherences", "lag_window", "lags", "knots", "locations", "placement", "knot_penalty", "backbone",
     })
 
     def _is_plain_string_key(self, key: str) -> bool:
@@ -1653,7 +1653,7 @@ class StaticTAM(BaseTAM):
                 "Token": "w(x)", 
                 "Effect": "Wavelet (Ricker)", 
                 "Syntax Example": "w(signal, n_scales=5, n_locations=20)",
-                "Specific Params": "n_scales, n_locations, cyclic (bool), period, placement ('uniform' default, 'quantile')"
+                "Specific Params": "n_scales, n_locations, cyclic (bool), period, placement ('uniform' default, 'quantile'), backbone (bool)"
             },
             {
                 "Token": "phys(x)", 

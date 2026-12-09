@@ -249,17 +249,18 @@ def _grouped_curves(n=800, values=11, seed=0):
 def test_an_e_factor_over_a_few_valued_integer_is_a_smooth(values, formula):
     frame = _grouped_curves(values=values)
     compiled = compile_tam_formula(formula, frame, "s")[0]
-    assert compiled.startswith("y ~ te(s(x, k=7, extrapolate='constant'), c(g")
-    assert compile_tam_formula("y ~ e(x)", frame, "s")[0] == "y ~ s(x, k=7, extrapolate='constant')"  # as on its own
+    k = 3 if values <= 4 else 7  # the default size follows the distinct values
+    assert compiled.startswith(f"y ~ te(s(x, k={k}, extrapolate='constant', placement='quantile'), c(g")
+    assert compile_tam_formula("y ~ e(x)", frame, "s")[0] == f"y ~ s(x, k={k}, extrapolate='constant', placement='quantile')"  # as on its own
     model = ta.TAMv1(formula, basis="s").fit(frame)
-    written = ta.TAMv1("y ~ te(s(x, k=7), c(g))", basis="s").fit(frame)
+    written = ta.TAMv1(f"y ~ te(s(x, k={k}, placement='quantile'), c(g))", basis="s").fit(frame)
     assert model.edf() == pytest.approx(written.edf(), rel=0.1)
     assert not model.summary()["degradations"]
 
 
 @pytest.mark.parametrize("formula", ["y ~ te(e(x, d=8), c(g))", "y ~ e(x, d=8):c(g)", "y ~ te(e(x), c(g), d=8)"])
 def test_the_size_of_an_e_factor_is_kept(formula):
-    assert compile_tam_formula(formula, _grouped_curves(), "s")[0] == "y ~ te(s(x, k=5, extrapolate='constant'), c(g))"
+    assert compile_tam_formula(formula, _grouped_curves(), "s")[0] == "y ~ te(s(x, k=5, extrapolate='constant', placement='quantile'), c(g))"
 
 
 def test_whole_year_codes_do_not_make_a_huge_tensor():

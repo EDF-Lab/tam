@@ -41,8 +41,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `sTAM` and `TAM` have `predict_quantile` and `anomaly_score` (exact normal score of the probability integral transform); `cdf` and `crps` take `y=None` (the target column); for a 0/1 target `crps` is the Brier score of the predicted probability, which the blend weights of the distribution minimise. They work with `ConformalDistributionalTAM`, `fit_gpd_tail` and `GaussianCopulaTAM`.
 - `date_col="auto"` and `group_col="auto"` in `sTAM`, with the reason reported in `summary()["auto_detection"]`.
 - Quantile knots: `s(x, placement='quantile')` (or `knots=`) puts the internal knots at quantiles of the training values, with a divided-difference penalty at the Greville abscissae (`knot_penalty='greville'`, or `'index'` for plain differences). `w(x, placement='quantile')` (or `locations=`) does the same for the centres, each with a width following the local spacing. The default of `s()` and `w()` stays `'uniform'`.
-- `sTAM(placement="quantile")` (also through `TAM` and `TAMv1`) places the non-cyclic smooth terms written with `e()` at quantiles, and in a formula without `e()` its non-cyclic `s()` and `w()` terms; the default is `"uniform"`. Cyclic terms stay uniform, and a term that asks for both `cyclic=True` and quantile placement raises.
-- Basis tokens `sq` and `wq`: the spline and wavelet bases with quantile placement of the same terms, to blend next to `s` and `w` (`basis="s|sq|f|p|w|wq"`, or the preset `"classic_q"`). A formula with nothing to place gives them the fit of `s` or `w`. The `"classic"` preset is unchanged.
+- `sTAM(placement=...)` (also through `TAM` and `TAMv1`) says where knots and centres go. `"auto"`, the default, puts the knots of the non-cyclic `e()` splines at quantiles and leaves the other bases evenly spaced; `"quantile"` places every non-cyclic smooth term written with `e()` at quantiles, and in a formula without `e()` its non-cyclic `s()` and `w()` terms; `"uniform"` spaces everything evenly. Cyclic terms stay uniform, and a term that asks for both `cyclic=True` and quantile placement raises.
+- `w(x, ..., backbone=True)` adds one unpenalised linear column to a non-cyclic wavelet: the feature held at the edges of its training range (so it follows `extrapolate`) and centred on its training mean. It is part of the one wavelet term. A cyclic wavelet refuses it.
+- Basis tokens `sq` and `wq`: the spline and wavelet bases with quantile placement of the same terms, to blend next to `s` and `w` (`basis="s|sq|f|p|w|wq"`, or the preset `"classic_q"`). A formula with nothing to place gives them the fit of `s` or `w`; with the default `placement="auto"` the spline `s` already has quantile knots, so `sq` differs from it only with `placement="uniform"`.
 - Documentation: the user guide `TAM.md`, and the pages `math/estimators/` and `architecture/estimators/` on the multi-basis estimators, the scale guard and the simplex aggregation.
 - `StaticTAM({"mu": ..., "sigma": ...}, dist_kwargs={"solver": "joint_efs"})` estimates the mean and the log-variance together (Newton steps with Fisher fallback, generalised Fellner-Schall updates of the smoothing weights), for a Gaussian location, a Gamma scale head and one group; with selected and with fixed smoothing the location keeps the weights of the joint solve, so its leverages are those of that solve. The default `solver="decoupled"` is unchanged.
 - Quantiles of count and binary targets in `sTAM` and `TAM` are integers: for a blend, the smallest integer `y` with `sum_b w_b F_b(y) >= tau`, `F_b` the exact distribution functions (negative binomial and Tweedie included). Continuous targets keep the grid inversion. Columns of levels such as 0.005 are named `q_00.5`, and quantile columns keep the order of the levels asked.
@@ -79,6 +80,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `sTAM.summary()["weighted_edf"]` is `None`.
 - When the automatic smoothing selection of a location or scale sub-model of a location-scale `StaticTAM` fails, a `UserWarning` reports the error before the sub-model is fitted without it (the fallback was silent).
 - The summary of a cyclic `f()` term says `cyclic`.
+- The wavelet curve of an `e()` term has two scales of `d` locations and, when it is not cyclic, the linear column of `backbone=True`: `2d + 1` columns (`2d` when cyclic). In an interaction there is no linear column, and a factor of a tensor product with a category or a second curve has at most 5 locations.
+- The Fourier and Chebyshev terms written with `e()` have Sobolev order `s=1` unless the term gives `s=` or `smoothness=`.
+- The degree of a Chebyshev term written with `e()` is at most 12 for a curve or a varying slope (`e(x):z` with numeric `z`), and at most 10 in a tensor with a category or a second curve.
+- An `e()` term that gives no size takes at most one less than the number of distinct values of its column (at least 2), like a written `d`; wavelet locations in a tensor product are limited by that number too. `summary()["clamped_d"]` lists the terms concerned.
+- The spline knots of a non-cyclic `e()` term follow the quantiles of the training values (`placement="auto"`). With `extrapolate='linear'` or `'saturation'` this also changes the slope beyond the data: it is the slope of the fitted curve at its edge. The default of `e()`, a constant, is not concerned.
+- Terms written directly as `s()`, `f()`, `p()` and `w()` keep the defaults of their basis.
 
 ### Fixed
 
@@ -105,6 +112,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Chebyshev terms refuse `deg < 1` and `s < 0`, and a high Sobolev order no longer overflows the integer degrees.
 - `plot_component` and `plot_effect_with_model_and_data` raise a `TypeError` that points to `decompose()` for an estimator they cannot read, and recognise the component names of every effect type.
 - A `+` inside the parentheses of a term no longer splits a formula, and `StaticTAM.show_syntax()` shows the current defaults.
+- The Tweedie quantiles of rows with many jumps (power close to 2) are interpolated between rates solved exactly, instead of a bisection of every row that could take minutes; they agree with it to about 1e-5 in relative value.
+- `sTAM`, `TAM` and `TAMv1` refuse an unknown `family` name when they are built, with the list of the supported ones; `"expectile"` and `"quantile"` point to `expectiles=` and `quantiles=`.
+- Every other name of a family is read, whatever its case, spaces or hyphens: `"negative-binomial"`, `"student"`, `"studentt"` and `"compound_poisson"` used to fail in every basis during the fit.
 
 ---
 

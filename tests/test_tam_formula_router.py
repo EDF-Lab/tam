@@ -95,8 +95,8 @@ def test_an_explicit_c_term_passes_through_unchanged(df):
 
 def test_the_colon_factor_uses_the_same_router(df):
     out = _one("y ~ e(x):dow + e(x1):flag", df)
-    assert "te(s(x, k=7, extrapolate='constant'), c(dow, topo='nominal', unseen='mean'))" in out
-    assert "te(s(x1, k=7, extrapolate='constant'), l(flag))" in out
+    assert "te(s(x, k=7, extrapolate='constant', placement='quantile'), c(dow, topo='nominal', unseen='mean'))" in out
+    assert "te(s(x1, k=7, extrapolate='constant', placement='quantile'), l(flag))" in out
 
 
 def test_the_router_report_lists_each_inferred_term_and_rule(df):
@@ -120,7 +120,7 @@ def test_d_translates_to_the_size_of_every_basis(df):
     assert "s(x, k=5, " in _one("y ~ e(x, d=8)", df, "s")
     assert "f(x, m=4, " in _one("y ~ e(x, d=8)", df, "f")
     assert "p(x, deg=8, " in _one("y ~ e(x, d=8)", df, "p")
-    assert "w(x, n_scales=2, n_locations=4, " in _one("y ~ e(x, d=8)", df, "w")
+    assert "w(x, n_scales=2, n_locations=8, " in _one("y ~ e(x, d=8)", df, "w")
 
 
 def test_d_on_a_categorical_is_ignored_without_a_warning(df):

@@ -59,7 +59,7 @@ _V1_DEFAULTS: Dict[str, Any] = {
     "high_dim_strategy": "full",
     "max_te_dim": 2,
     "engine_kwargs": None,
-    "placement": "uniform",
+    "placement": "auto",
     "auto_categorical": True,
     "max_cat_cardinality": 50,
 }

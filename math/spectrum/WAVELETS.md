@@ -42,6 +42,18 @@ Where $\lambda$ is the global regularization strength. As $a_i \to 0$ (narrow, h
 
 ![Ricker columns on uniform centres, and the scale-dependent penalty](assets/wavelet_geometry.png)
 
+## Linear Backbone
+
+Every atom decays away from its centre and has zero mean on the line, so a straight trend is expensive to build from the
+dictionary: it needs many coefficients that the penalty shrinks. One column can be added to carry it,
+
+$$\phi_0(x) = \min(\max(x, x_{\min}), x_{\max}) - \bar{x},$$
+
+where $x_{\min}$, $x_{\max}$ and $\bar{x}$ are the minimum, maximum and mean of the training values. Its penalty is zero,
+so the term shrinks towards a straight line and not towards a constant. On the training rows $\phi_0$ sums to zero, which
+separates it from the intercept; outside the training range it is constant. The penalty of the block is then positive
+semi-definite, with a null space of dimension one.
+
 ## Quantile Centres
 
 On a skewed variable the centers $b_j$ follow the quantiles of the training values and each width follows the local spacing, $a_{ij} = a_i \cdot \min(\max(2\Delta_j, 0.01 R), 0.5 R)$, with $\Delta_j$ the half distance between the two neighbouring centers and $R$ the range of the feature. The atoms keep their $1/\sqrt{a_{ij}}$ normalisation.
@@ -50,7 +62,7 @@ On a skewed variable the centers $b_j$ follow the quantiles of the training valu
 
 ## RKHS Eligibility & Exact Resolution
 
-By equipping the continuous wavelet frame with this strictly positive, scale-dependent diagonal penalty, the localized basis functions are formally bounded in the resulting Reproducing Kernel Hilbert Space (RKHS). Because $1 / a_i^2 > 0$ strictly for all defined scales, the penalty matrix is strictly positive definite. 
+By equipping the continuous wavelet frame with this strictly positive, scale-dependent diagonal penalty, the localized basis functions are formally bounded in the resulting Reproducing Kernel Hilbert Space (RKHS). Because $1 / a_i^2 > 0$ strictly for all defined scales, the penalty matrix of the atoms is strictly positive definite.
 
 This formulation structurally isolates the wavelet null space, allowing these localized transient features to be mathematically flattened alongside continuous global polynomials (e.g., Chebyshev) and deep neural random features (NNGP) into the global block-diagonal matrix $P$. This block-diagonal geometry guarantees that local transients are solved simultaneously within the exact Primal Ridge solver without disrupting the global convexity of the normal equations.
 

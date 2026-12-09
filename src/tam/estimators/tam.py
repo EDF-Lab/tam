@@ -196,7 +196,7 @@ class TAMv1(TAM):
 
     Expert options, as keyword arguments: ``criterion``, ``quantile_method``, ``val_size``, ``cv_folds``,
     ``cv_embargo``, ``select_candidates``, ``ordered``, ``min_ls_samples``, ``transform_kwargs``, ``scale_by_group``,
-    ``refit_rounds``, ``placement``, ``tail_family``, ``high_dim_strategy``, ``max_te_dim``, ``engine_kwargs``,
+    ``refit_rounds``, ``placement`` (``"auto"``: quantile knots for the ``e()`` splines), ``tail_family``, ``high_dim_strategy``, ``max_te_dim``, ``engine_kwargs``,
     ``auto_categorical`` and ``max_cat_cardinality``.
 
     With ``auto_categorical=True`` a bare column is a category when it is text, boolean or categorical, a whole-number

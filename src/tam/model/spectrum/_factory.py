@@ -217,6 +217,7 @@ def create_effects_from_parsed_terms(
             effects_list.append(WaveletEffect(
                 feature_name, n_scales, n_locs, lambda_p, extrap_val, cyclic=is_cyclic, period=period,
                 loc_strategy=params_resolved.get('locations', params_resolved.get('placement', 'uniform')),
+                backbone=_as_bool(params_resolved.get('backbone', False)),
             ))
         #: </parse_wavelet>
             

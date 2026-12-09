@@ -109,17 +109,27 @@ unchanged, and these replace rules 1 and 4:
 
 | Key | `s` | `f` | `p` | `w` | `c` (categorical) |
 |---|---|---|---|---|---|
-| `d` (an integer, or `'auto'`) | `k` | `m` | `deg` | `n_scales` and `n_locations` | ignored, no warning |
-| `smoothness` | penalty order `p` | `s` | `s` | dropped | `s`, on `topo='fourier'` only |
+| `d` (an integer, or `'auto'`) | `k` | `m` | `deg` | `n_scales` and `n_locations` (and `backbone` on a non-cyclic curve) | ignored, no warning |
+| `smoothness` | penalty order `p` | `s` (1 when not given) | `s` (1 when not given) | dropped | `s`, on `topo='fourier'` only |
 | `extrapolate` | forwarded | forwarded | forwarded | forwarded | `unseen`, when `'mean'`, `'zero'` or `'edge'` |
 | `cyclic`, `period` | forwarded; `period='auto'` when none is given | same | same | same | n/a |
 | `adaptive=True` | `m_pen = min(4, k - p)` (`k` when cyclic), only when `k - p >= 2` | dropped | dropped | one more scale | dropped |
 
 `d` given as an integer or as `'auto'` is clamped to `min(d, n_unique - 1, max(4, n_train // 8))`, at least 2, where
 `n_unique` is the number of distinct training values of the feature, margin by margin in an interaction. `'auto'`
-is the clamp of the default 10. A term without `d` keeps its default size. `summary()["clamped_d"]` gives the given and the
+is the clamp of the default 10. A term that gives no size takes 10, clamped by the number of distinct values only. `summary()["clamped_d"]` gives the given and the
 used value of each. With `high_dim_strategy="pairwise"`, every margin of the expansion of `e(a, b, c)` has at most 6 coefficients (`get_n_coeffs()`): a
 spline of 3, a Fourier term of `m = 3`, a Chebyshev term of degree 6, a wavelet of 2 scales of 3 locations.
+
+The sizes and orders of the four classical bases depend on where the term stands: alone, a slope (`e(x):number`) or a
+factor of a tensor product.
+
+```{literalinclude} ../../../../src/tam/estimators/formula_compiler.py
+:language: python
+:start-after: "#: <e_basis_sizes>"
+:end-before: "#: </e_basis_sizes>"
+:caption: src/tam/estimators/formula_compiler.py (sizes of the e() terms)
+```
 
 **Interactions.** `a:b`, `te(a, b)` with an `e()` or a bare factor, and `e(a, b)` go through one function. It opens nested
 `te()` and colons, gives `e(a, b)` one factor per feature, and compiles each factor on its own: an `e()` feature to a margin
@@ -367,8 +377,9 @@ The constants are `_CLAMP_SHARE` (0.05) and `_RUNAWAY_FACTOR` (1e6) in `_fitting
   back, and `sTAM` predicts the mean with the refitted location.
 - **`solver="joint_efs"`** (`engine_kwargs["dist_kwargs"]`, default `"decoupled"`). Mean and log-variance are estimated
   together (`_joint_lss.py`); real-valued targets, a Gamma scale head and one group. See [the distributional pages](../statistics/02_distributional_code.md).
-- **`placement`** (default `"uniform"`) and the bases `sq` / `wq`: `_placement.py` builds the grids, the compiler writes
-  `placement='quantile'` on the non-cyclic `e()` terms, or on the non-cyclic `s` and `w` terms of a formula without `e()`.
+- **`placement`** (default `"auto"`) and the bases `sq` / `wq`: `_placement.py` builds the grids. With `"auto"` the
+  compiler writes `placement='quantile'` on the non-cyclic `e()` splines; with `"quantile"`, `sq` or `wq` on the
+  non-cyclic `e()` terms, or on the non-cyclic `s` and `w` terms of a formula without `e()`.
 
 ## `promote="continuous"`
 

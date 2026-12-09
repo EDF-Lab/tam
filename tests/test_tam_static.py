@@ -44,7 +44,7 @@ def test_single_basis_parity_with_statictam():
     train, test = df.iloc[:150].copy(), df.iloc[150:].copy()
 
     stam_raw = StaticTAM(
-        formula="y ~ s(x1, k=7, extrapolate='constant') + s(x2, k=7, extrapolate='constant')"
+        formula="y ~ s(x1, k=7, extrapolate='constant', placement='quantile') + s(x2, k=7, extrapolate='constant', placement='quantile')"
     ).auto_fit(train, criterion="reml")
     tam_s = TAM(
         method="static",
@@ -350,9 +350,9 @@ def test_scale_guard_bounds_forecast_scale_to_the_training_range():
 
 
 def test_scale_guard_off_reproduces_the_unguarded_reference():
-    """Reference values were taken from the tree before the guard existed (same data, same settings)."""
+    """Reference values were taken from the tree before the guard existed (same data, same settings: evenly spaced knots)."""
     train, forecast = _scale_guard_frames()
-    model = _scale_guard_model(train, scale_guard=False)
+    model = _scale_guard_model(train, scale_guard=False, placement="uniform")
     p_forecast = model.predict(forecast)
     p_train = model.predict(train)
     np.testing.assert_allclose(
@@ -535,7 +535,7 @@ def test_a_fit_that_succeeds_is_never_degraded():
     assert model.summary()["degradations"] == []
     np.testing.assert_allclose(
         model.predict_mean(test)[[0, 1, 50, 99]],
-        [1.5127902484796785, 1.5181595577623068, 1.5381653308739545, 1.6011814591909332],
+        [1.4628316465716895, 1.4801036294356953, 1.4984039326069405, 1.558748061050200],
         rtol=1e-6,
     )
 
@@ -615,7 +615,7 @@ def test_promote_continuous_equals_writing_the_e_terms_by_hand():
     np.testing.assert_array_equal(by_hand.predict_mean(df), promoted.predict_mean(df))
     info = promoted.summary()
     assert info["promoted_terms"] == ["x1", "x2"] and info["promote"] == "continuous"
-    assert "s(x1, k=7, extrapolate='constant')" in promoted.estimator_.compiled_formulas_["s"]
+    assert "s(x1, k=7, extrapolate='constant', placement='quantile')" in promoted.estimator_.compiled_formulas_["s"]
 
 
 def test_promote_continuous_applies_to_both_heads_of_a_dict_formula():
@@ -647,7 +647,7 @@ def _range_frame(n=300, seed=4):
 
 
 @pytest.mark.parametrize("term", [
-    "s(x, k=8, extrapolate='constant')",
+    "s(x, k=8, extrapolate='constant', placement='quantile')",
     "f(x, m=4, extrapolate='constant')",
     "p(x, deg=5, extrapolate='constant')",
     "w(x, n_scales=2, n_locations=4, extrapolate='constant')",

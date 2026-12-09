@@ -107,7 +107,7 @@ TAMV1_DEFAULTS = {
     "transform_ref": None, "transform_kwargs": None, "scale_by_group": False, "scale_guard": True, "promote": None,
     "random_state": 42, "quantile_method": "auto", "val_size": None, "cv_folds": None, "cv_embargo": 0,
     "select_candidates": ("holdout_refit", "cv"), "ordered": None, "min_ls_samples": 100, "refit_rounds": 0,
-    "tail_family": "auto", "high_dim_strategy": "full", "max_te_dim": 2, "engine_kwargs": None, "placement": "uniform", "expectiles": None,
+    "tail_family": "auto", "high_dim_strategy": "full", "max_te_dim": 2, "engine_kwargs": None, "placement": "auto", "expectiles": None,
     "auto_categorical": True, "max_cat_cardinality": 50,
 }
 #: What the preset gets from its method or from the facade, whatever the defaults of the estimator become.
@@ -137,7 +137,7 @@ def test_the_rules_the_preset_has_no_argument_for_are_pinned_by_what_they_give()
     rng = np.random.default_rng(0)
     frame = pd.DataFrame({"x": rng.uniform(0, 1, 200), "y": rng.poisson(3.0, 200).astype(float)})
     compiled, _ = compile_tam_formula("y ~ e(x)", frame, "s")
-    assert compiled == "y ~ s(x, k=7, extrapolate='constant')", FIX  # e() holds its value outside the training range
+    assert compiled == "y ~ s(x, k=7, extrapolate='constant', placement='quantile')", FIX  # e() holds its value outside the training range
     columns = {
         "binary": pd.Series([0, 1] * 20), "text": pd.Series(list("abcd") * 10), "levels": pd.Series(list(range(12)) * 4),
         "more_levels": pd.Series(list(range(13)) * 4), "real": pd.Series(rng.uniform(0, 1, 40)),

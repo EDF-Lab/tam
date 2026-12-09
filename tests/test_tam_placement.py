@@ -191,7 +191,9 @@ def _compiled(formula, basis, **kwargs):
 
 
 def test_compiler_places_the_smooth_terms_on_request():
-    assert "placement" not in _compiled("y ~ e(x)", "s")
+    assert "placement='quantile'" in _compiled("y ~ e(x)", "s")  # the default places the splines of e() only
+    assert "placement" not in _compiled("y ~ e(x)", "s", placement="uniform")
+    assert "placement" not in _compiled("y ~ e(x)", "w") and "placement" not in _compiled("y ~ s(x)", "s")
     assert "placement='quantile'" in _compiled("y ~ e(x)", "s", placement="quantile")
     assert "placement='quantile'" in _compiled("y ~ e(x)", "w", placement="quantile")
     assert _compiled("y ~ e(x, u)", "s", placement="quantile").count("placement='quantile'") == 2
@@ -212,11 +214,13 @@ def test_compiler_keeps_cyclic_and_user_choices():
 
 
 @pytest.mark.parametrize("make", [lambda **kw: TAM("v1", **kw), TAMv1], ids=["TAM", "TAMv1"])
-def test_the_estimator_places_by_quantiles_only_when_asked(make):
-    model = make(formula="y ~ e(x)", basis="s", placement="quantile").fit(_skewed())
+def test_the_estimator_places_the_splines_of_e_at_quantiles_unless_told(make):
+    model = make(formula="y ~ e(x)", basis="s").fit(_skewed())
     assert "placement='quantile'" in model.compiled_formulas_["s"]
-    plain = make(formula="y ~ e(x)", basis="s").fit(_skewed())
+    plain = make(formula="y ~ e(x)", basis="s", placement="uniform").fit(_skewed())
     assert "placement" not in plain.compiled_formulas_["s"]
+    wavelets = make(formula="y ~ e(x)", basis="w").fit(_skewed())
+    assert "placement" not in wavelets.compiled_formulas_["w"]
 
 
 def test_stam_validates_placement():

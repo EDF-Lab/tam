@@ -110,7 +110,7 @@ def test_compile_pinned_basis_preserved():
     df = _sample_df()
     compiled, _ = compile_tam_formula("y ~ f(x1) + e(x2)", df, target_basis="s")
     assert "f(x1)" in compiled
-    assert "s(x2, k=7, extrapolate='constant')" in compiled
+    assert "s(x2, k=7, extrapolate='constant', placement='quantile')" in compiled
 
 
 def test_compile_group_col_orthogonality():
@@ -180,18 +180,18 @@ def test_compile_integer_categorical_and_colon_interactions():
     c1, _ = compile_tam_formula("Load ~ te(e(temperature), day_type_week) + e(toy) + day_type_week", df, target_basis="s")
     c2, _ = compile_tam_formula("Load ~ e(temperature): day_type_week + e(toy) + day_type_week", df, target_basis="s")
     assert c1 == c2
-    assert "te(s(temperature, k=7, extrapolate='constant'), c(day_type_week, topo='nominal', unseen='mean'))" in c1
-    assert "s(toy, k=7, extrapolate='constant')" in c1
+    assert "te(s(temperature, k=7, extrapolate='constant', placement='quantile'), c(day_type_week, topo='nominal', unseen='mean'))" in c1
+    assert "s(toy, k=7, extrapolate='constant', placement='quantile')" in c1
     assert "c(day_type_week, topo='nominal', unseen='mean')" in c1
     assert "l(day_type_week)" not in c1
 
     c3, _ = compile_tam_formula("Load ~ e(temperature):day_type_week + e(toy):day_type_week", df, target_basis="s")
-    assert "te(s(temperature, k=7, extrapolate='constant'), c(day_type_week, topo='nominal', unseen='mean'))" in c3
-    assert "te(s(toy, k=7, extrapolate='constant'), c(day_type_week, topo='nominal', unseen='mean'))" in c3
+    assert "te(s(temperature, k=7, extrapolate='constant', placement='quantile'), c(day_type_week, topo='nominal', unseen='mean'))" in c3
+    assert "te(s(toy, k=7, extrapolate='constant', placement='quantile'), c(day_type_week, topo='nominal', unseen='mean'))" in c3
 
 
 def test_compile_d_basis_dim_and_dotted_names_and_univariate_e() -> None:
-    """d= translates to matched basis columns across s/f/p/w, dotted bare names work, and univariate e() stays smooth."""
+    """d= is the number of columns in s/f/p and half that of w (plus its line), dotted bare names work, e() stays smooth."""
     import numpy as np
     from tam import StaticTAM
 
@@ -213,16 +213,17 @@ def test_compile_d_basis_dim_and_dotted_names_and_univariate_e() -> None:
             m = StaticTAM(formula=comp).fit(df)
             g0 = next(iter(m.coefficients_.values())) if isinstance(m.coefficients_, dict) else m.coefficients_
             basis_cols = int(np.asarray(g0).size) - 1
-            assert basis_cols == 10, f"basis={b}, cyclic={cyclic}, comp={comp}, basis_cols={basis_cols}"
+            expected_cols = 10 if b != "w" else 20 + (not cyclic)  # w: two scales of d locations, and the line
+            assert basis_cols == expected_cols, f"basis={b}, cyclic={cyclic}, comp={comp}, basis_cols={basis_cols}"
 
     c_dotted, _ = compile_tam_formula("y ~ e(x, d=8) + log.net.area + day.of.week", df, "s")
-    assert c_dotted == "y ~ s(x, k=5, extrapolate='constant') + l(log.net.area) + c(day.of.week, topo='nominal', unseen='mean')"
+    assert c_dotted == "y ~ s(x, k=5, extrapolate='constant', placement='quantile') + l(log.net.area) + c(day.of.week, topo='nominal', unseen='mean')"
 
     for b, expected in [
         ("s", "y ~ s(month, k=10, cyclic=True, period='auto')"),
-        ("f", "y ~ f(month, m=5, cyclic=True, period='auto')"),
-        ("p", "y ~ p(month, deg=12, cyclic=True, period='auto')"),
-        ("w", "y ~ w(month, n_scales=2, n_locations=5, cyclic=True, period='auto')"),
+        ("f", "y ~ f(month, m=5, cyclic=True, period='auto', s=1)"),
+        ("p", "y ~ p(month, deg=12, cyclic=True, period='auto', s=1)"),
+        ("w", "y ~ w(month, n_scales=2, n_locations=10, cyclic=True, period='auto')"),
     ]:
         c_uni, _ = compile_tam_formula("y ~ e(month, d=10, cyclic=True)", df, b)
         assert c_uni == expected
@@ -242,25 +243,25 @@ def test_compile_default_d10_cat_kwargs_and_extrapolate() -> None:
     })
 
     for b, expected in [
-        ("s", "y ~ s(x, k=7, extrapolate='constant')"),
-        ("f", "y ~ f(x, m=5, extrapolate='constant')"),
-        ("p", "y ~ p(x, deg=10, extrapolate='constant')"),
-        ("w", "y ~ w(x, n_scales=2, n_locations=5, extrapolate='constant')"),
+        ("s", "y ~ s(x, k=7, extrapolate='constant', placement='quantile')"),
+        ("f", "y ~ f(x, m=5, extrapolate='constant', s=1)"),
+        ("p", "y ~ p(x, deg=10, extrapolate='constant', s=1)"),
+        ("w", "y ~ w(x, n_scales=2, n_locations=10, extrapolate='constant', backbone=True)"),
     ]:
         comp, _ = compile_tam_formula("y ~ e(x)", df, b)
         assert comp == expected
 
     c_colon, _ = compile_tam_formula("y ~ e(x):day_type_week", df, "s")
-    assert c_colon == "y ~ te(s(x, k=7, extrapolate='constant'), c(day_type_week, topo='nominal', unseen='mean'))"
+    assert c_colon == "y ~ te(s(x, k=7, extrapolate='constant', placement='quantile'), c(day_type_week, topo='nominal', unseen='mean'))"
 
     c_cats, _ = compile_tam_formula("y ~ ord_cat + nom_cat + day_type_week", df, "s")
     assert c_cats == "y ~ c(ord_cat, topo='ordinal', unseen='mean') + c(nom_cat, topo='nominal', unseen='mean') + c(day_type_week, topo='nominal', unseen='mean')"
 
     for b, expected in [
-        ("s", "y ~ s(x, k=7, extrapolate='linear') + c(nom_cat, topo='ordinal', unseen='zero')"),
-        ("f", "y ~ f(x, m=5, extrapolate='linear') + c(nom_cat, topo='ordinal', unseen='zero')"),
-        ("p", "y ~ p(x, deg=10, extrapolate='linear') + c(nom_cat, topo='ordinal', unseen='zero')"),
-        ("w", "y ~ w(x, n_scales=2, n_locations=5, extrapolate='linear') + c(nom_cat, topo='ordinal', unseen='zero')"),
+        ("s", "y ~ s(x, k=7, extrapolate='linear', placement='quantile') + c(nom_cat, topo='ordinal', unseen='zero')"),
+        ("f", "y ~ f(x, m=5, extrapolate='linear', s=1) + c(nom_cat, topo='ordinal', unseen='zero')"),
+        ("p", "y ~ p(x, deg=10, extrapolate='linear', s=1) + c(nom_cat, topo='ordinal', unseen='zero')"),
+        ("w", "y ~ w(x, n_scales=2, n_locations=10, extrapolate='linear', backbone=True) + c(nom_cat, topo='ordinal', unseen='zero')"),
     ]:
         c_ext, _ = compile_tam_formula(
             "y ~ e(x, extrapolate='linear') + e(nom_cat, topo='ordinal', unseen='zero')", df, b
@@ -309,10 +310,10 @@ def test_wavelet_default_extrapolates_as_constant() -> None:
 
 
 _E_CONSTANT = {
-    "s": "y ~ s(x1, k=7, extrapolate='constant')",
-    "f": "y ~ f(x1, m=5, extrapolate='constant')",
-    "p": "y ~ p(x1, deg=10, extrapolate='constant')",
-    "w": "y ~ w(x1, n_scales=2, n_locations=5, extrapolate='constant')",
+    "s": "y ~ s(x1, k=7, extrapolate='constant', placement='quantile')",
+    "f": "y ~ f(x1, m=5, extrapolate='constant', s=1)",
+    "p": "y ~ p(x1, deg=10, extrapolate='constant', s=1)",
+    "w": "y ~ w(x1, n_scales=2, n_locations=10, extrapolate='constant', backbone=True)",
 }
 
 
@@ -339,13 +340,13 @@ def test_e_tensor_and_pairwise_margins_carry_the_default():
     three, _ = compile_tam_formula("y ~ e(x1, x2, x3)", df, target_basis="s", high_dim_strategy="pairwise", max_te_dim=2)
     assert three.count("extrapolate='constant'") == 6
     mixed, _ = compile_tam_formula("y ~ e(x1, cat)", df, target_basis="s")
-    assert mixed == "y ~ te(s(x1, k=7, extrapolate='constant'), c(cat, topo='nominal', unseen='mean'))"
+    assert mixed == "y ~ te(s(x1, k=7, extrapolate='constant', placement='quantile'), c(cat, topo='nominal', unseen='mean'))"
 
 
 def test_e_colon_interaction_margin_carries_the_default():
     df = _sample_df()
     compiled, _ = compile_tam_formula("y ~ e(x1, d=9):cat", df, target_basis="s")
-    assert compiled == "y ~ te(s(x1, k=6, extrapolate='constant'), c(cat, topo='nominal', unseen='mean'))"
+    assert compiled == "y ~ te(s(x1, k=6, extrapolate='constant', placement='quantile'), c(cat, topo='nominal', unseen='mean'))"
 
 
 def test_e_default_is_not_added_outside_e_or_to_other_bases():

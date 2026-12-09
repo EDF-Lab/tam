@@ -28,7 +28,7 @@ The `estimation/` package mirrors `spectrum/`: a base contract, one file per los
 
 After the first fit, `BaseTAM.fit` asks a family that has `estimate_dispersion` for the dispersion at the fitted means and, if it moved by more than 0.1%, refits the means with the new variance (at most ten rounds). The Tweedie dispersion does not enter the weights, so its estimate returns without a refit. `validate_target` rejects a negative target before the fit. The estimate is exposed as `StaticTAM.dispersion_` (None for the other losses).
 
-The Tweedie family computes the compound Poisson-gamma distribution function with the Poisson jump probabilities up to a tail of 1e-10, and its quantiles by bisection on that function (cost proportional to rows times jumps times 45 steps; a quantile below the mass at zero is exactly 0):
+The Tweedie family computes the compound Poisson-gamma distribution function with the Poisson jump probabilities up to a tail of 1e-10, and its quantiles by bisection on that function (cost proportional to rows times jumps times 45 steps; a quantile below the mass at zero is exactly 0). For rows with a jump rate of 30 or more, where that cost is high, the ratio of the quantile to the jump scale depends on the rate only: it is solved on a grid of rates and interpolated by a cubic spline:
 
 ```{literalinclude} ../../../../src/tam/model/statistics/estimation/_count_families.py
 :language: python

@@ -79,22 +79,53 @@ _DIRECT_EXPECTILE_MESSAGE = (
     "`expectiles=...` explicitly."
 )
 
+#: <family_names>
+#: The loss the engine fits for each family.
 _FAMILY_TO_LOSS = {
     "gaussian": "l2",
-    "normal": "l2",
-    "l2": "l2",
     "binomial": "binomial",
-    "bernoulli": "binomial",
     "poisson": "poisson",
     "gamma": "gamma",
     "negative_binomial": "negative_binomial",
-    "negbin": "negative_binomial",
-    "nb": "negative_binomial",
     "tweedie": "tweedie",
     "huber": "huber",
     "student_t": "student_t",
-    "t": "student_t",
 }
+
+#: The other names of those families.
+_FAMILY_ALIASES = {
+    "normal": "gaussian",
+    "l2": "gaussian",
+    "bernoulli": "binomial",
+    "negbin": "negative_binomial",
+    "nb": "negative_binomial",
+    "compound_poisson": "tweedie",
+    "t": "student_t",
+    "student": "student_t",
+    "studentt": "student_t",
+}
+
+
+def _canonical_family(family: Any) -> str:
+    """The one name of ``family``: case, surrounding spaces, ``-`` or a space for ``_``, aliases and the power of
+    ``"tweedie(1.5)"`` set aside. A name that is not known is returned in that normal form."""
+    name = str(parse_family(family)[0]).strip().lower().replace("-", "_").replace(" ", "_")
+    return _FAMILY_ALIASES.get(name, name)
+#: </family_names>
+
+
+def _check_family(family: Any) -> None:
+    """Raise ``ValueError`` for a family no basis can fit, before any fit is tried."""
+    name = _canonical_family(family)
+    if isinstance(family, str) and (name == "auto" or name in _FAMILY_TO_LOSS):
+        return
+    names = ", ".join(repr(n) for n in [*_FAMILY_TO_LOSS, *_FAMILY_ALIASES])
+    message = f"Unknown family {family!r}. Supported: 'auto', {names}, 'tweedie(1.5)'."
+    if "expectile" in name:
+        message += " An expectile is not a family: ask for levels with expectiles=(0.1, 0.9)."
+    elif "quantile" in name or name == "median":
+        message += " A quantile is not a family: ask for levels with quantiles=(0.1, 0.9)."
+    raise ValueError(message)
 
 
 #: Largest variance of the mean correction of a log target, as a multiple of the training residual variance.
@@ -158,7 +189,7 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         high_dim_strategy: str = "full",
         max_te_dim: int = 2,
         engine_kwargs: Optional[Dict[str, Any]] = None,
-        placement: str = "uniform",
+        placement: str = "auto",
         expectiles: Optional[Sequence[float]] = None,
         auto_categorical: bool = True,
         max_cat_cardinality: int = 50,
@@ -174,8 +205,8 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
             raise ValueError(f"select_candidates must be taken from {CANDIDATES}; got {select_candidates!r}.")
         if cv_folds is not None and int(cv_folds) < 2:
             raise ValueError("cv_folds must be at least 2.")
-        if str(placement).lower() not in ("uniform", "quantile"):
-            raise ValueError(f"placement must be 'uniform' or 'quantile'; got {placement!r}.")
+        if str(placement).lower() not in ("auto", "uniform", "quantile"):
+            raise ValueError(f"placement must be 'auto', 'uniform' or 'quantile'; got {placement!r}.")
         check_cyclic_placement(formula)
         if cv_embargo < 0:
             raise ValueError("cv_embargo must be non-negative.")
@@ -232,6 +263,7 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
             )
         if levels and self.target_transform != "none":
             raise ValueError("expectiles do not commute with a target_transform: fit them on the target itself.")
+        _check_family(family)
         _, self._family_power_ = parse_family(family)
         if self._family_power_ is not None:
             loss_kwargs = dict(self.engine_kwargs.get("loss_kwargs", None) or {})
@@ -335,10 +367,10 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         return identical_compiled(bases, mu_raw, sig_raw, view, compile_kwargs)
 
     def _loss_name(self, y: pd.Series) -> str:
-        if self.family == "auto":
+        name = _canonical_family(self.family)
+        if name == "auto":
             return infer_family(y.to_numpy(float))
-        family, _ = parse_family(self.family)
-        return _FAMILY_TO_LOSS.get(family.lower(), family.lower())
+        return _FAMILY_TO_LOSS.get(name, name)
 
     #: <single_fit_formula>
     def _bases_for(self, df: pd.DataFrame, target_col: str) -> Tuple[str, ...]:

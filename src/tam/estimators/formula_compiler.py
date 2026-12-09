@@ -407,6 +407,7 @@ def _translate_separable_kwargs(
     constant_extrapolation: bool = False,
     drops: Optional["_DropLog"] = None,
     e_context: Optional[Dict[str, Any]] = None,
+    layout: str = "alone",
 ) -> List[Tuple[str, str]]:
     """Translate the keywords of one separable term to ``target_basis``.
 
@@ -414,13 +415,21 @@ def _translate_separable_kwargs(
     ``extrapolate='constant'`` unless the user wrote an ``extrapolate=`` of their own. Terms written as
     ``s``, ``f``, ``p`` or ``w`` keep the defaults of the basis. Keywords the target basis ignores are
     recorded in ``drops``.
+
+    The terms written as ``e(...)`` also take the sizes and orders of :func:`_translate_e_sizes`; ``layout`` says what the
+    margin is part of: ``"alone"`` (a one-dimensional curve), ``"slope"`` (every other factor of the interaction is one
+    linear column) or ``"tensor"`` (another factor has several columns).
     """
     kws = list(kw_items)
     smoothness: Optional[str] = None
     adaptive = False
     if constant_extrapolation:
         kws, smoothness, adaptive = _prepare_e_keys(kws, e_context)
-    out = _translate_separable_core(kws, target_basis, inside_te, default_d=default_d, drops=drops)
+    out = _translate_separable_core(
+        kws, target_basis, inside_te, default_d=default_d, drops=drops,
+        layout=layout if constant_extrapolation else None,
+        n_unique=(e_context or {}).get("n_unique"),
+    )
     if constant_extrapolation and target_basis in SEPARABLE_BASES:
         is_cyclic = any(k == "cyclic" and v.lower() == "true" for k, v in out)
         if not is_cyclic and not any(k == "extrapolate" for k, _ in out):
@@ -432,9 +441,17 @@ def _translate_separable_kwargs(
                 out = [*out, ("s", smoothness)]
             elif drops is not None:
                 drops.add("smoothness")
+        elif target_basis in ("f", "p") and not any(k == "s" for k, _ in out):
+            out = [*out, ("s", str(_E_SOBOLEV_ORDER))]
+        if target_basis == "w" and layout == "alone" and not is_cyclic:
+            out = [*out, ("backbone", "True")]
         if adaptive:
             out = [*out, ("adaptive", "True")]
     return out
+
+
+#: Keywords that give the size of a smooth term.
+_SIZE_KEYS = ("d", "k", "m", "deg", "n_scales", "n_locations")
 
 
 def _prepare_e_keys(
@@ -443,8 +460,9 @@ def _prepare_e_keys(
     """Resolve the keys of ``e()`` that are not translated key by key.
 
     * ``d`` given as an integer or ``'auto'`` is clamped to ``min(d, n_unique - 1, max(4, n_train // 8))`` (at least 2),
-      and the given and used values are reported. ``'auto'`` is the clamp of the default 10. An ``e()`` term without ``d``
-      keeps the default size.
+      and the given and used values are reported. ``'auto'`` is the clamp of the default 10.
+    * An ``e()`` term that gives no size takes the default 10, clamped to the distinct values only:
+      ``min(10, n_unique - 1)`` (at least 2). It is reported when that is less than 10.
     * ``smoothness`` and ``adaptive`` are taken out; the caller maps them once the basis size is known.
     * ``cyclic=True`` without a ``period`` or ``bounds`` gets ``period='auto'``.
     """
@@ -476,9 +494,26 @@ def _prepare_e_keys(
             out.append(("d", str(used)))
         else:
             out.append((k, v))
+    _clamp_default_size(out, ctx)
     if any(k == "cyclic" and v.lower() == "true" for k, v in out) and not any(k in ("period", "bounds") for k, _ in out):
         out.append(("period", "'auto'"))
     return out, smoothness, adaptive
+
+
+#: <default_size_clamp>
+def _clamp_default_size(out: List[Tuple[str, str]], ctx: Optional[Dict[str, Any]]) -> None:
+    """Add ``d`` to the keywords of an ``e()`` term that gives no size, when the feature has too few distinct values for the
+    default 10."""
+    if ctx is None or ctx.get("n_unique") is None or any(k in _SIZE_KEYS for k, _ in out):
+        return
+    used = max(2, int(ctx["n_unique"]) - 1)
+    if used >= 10:
+        return
+    out.append(("d", str(used)))
+    entry = {"term": ctx["label"], "given": "10", "used": used}
+    if ctx.get("report") is not None and entry not in ctx["report"]["clamped_d"]:
+        ctx["report"]["clamped_d"].append(entry)
+#: </default_size_clamp>
 
 
 def _cap_pairwise(kws: List[Tuple[str, str]], basis: str) -> List[Tuple[str, str]]:
@@ -590,7 +625,10 @@ def _translate_placement(kw_items: Sequence[Tuple[str, str]], target_basis: str)
 
 
 def _add_placement(kws: List[Tuple[str, str]], basis: str, placement: str) -> List[Tuple[str, str]]:
-    """The default placement of an ``e()`` term compiled to ``s`` or ``w``: not for a cyclic term, nor over a choice of the term."""
+    """The default placement of an ``e()`` term compiled to ``s`` or ``w``: not for a cyclic term, nor over a choice of the term.
+    With ``placement="auto"`` only the splines are placed at quantiles."""
+    if placement == "auto":
+        placement = "quantile" if basis == "s" else "uniform"
     if placement != "quantile" or basis not in ("s", "w"):
         return kws
     if any(k in ("knots", "locations", "placement") for k, _ in kws):
@@ -607,7 +645,10 @@ def _translate_separable_core(
     *,
     default_d: Optional[int] = None,
     drops: Optional["_DropLog"] = None,
+    layout: Optional[str] = None,
+    n_unique: Optional[int] = None,
 ) -> List[Tuple[str, str]]:
+    """The sizes of a separable term in ``target_basis``; ``layout`` is given for the terms written as ``e(...)``."""
     kw_items = _translate_placement(kw_items, target_basis)
     extra_drop = _EXTRA_DROP.get(target_basis, set())
     if drops is not None:
@@ -631,9 +672,14 @@ def _translate_separable_core(
             m_f = max(1, (d_val + 1) // 2)
             return [("m", str(m_f)), *kept]
         if target_basis == "p":
-            deg_p = max(_cyclic_floor("p", kept), d_val + 2) if is_cyclic else max(2, d_val)
+            deg_p = d_val + 2 if is_cyclic else d_val
+            if layout is not None:
+                deg_p = min(deg_p, _E_TENSOR_DEGREE if layout == "tensor" else _E_DEGREE)
+            deg_p = max(_cyclic_floor("p", kept), deg_p) if is_cyclic else max(2, deg_p)
             return [("deg", str(deg_p)), *kept]
         if target_basis == "w":
+            if layout is not None:
+                return [("n_scales", "2"), ("n_locations", str(_e_wavelet_locations(d_val, layout, n_unique))), *kept]
             if d_val <= 3:
                 return [("n_scales", "1"), ("n_locations", str(max(2, d_val))), *kept]
             n_loc = max(2, (d_val + 1) // 2)
@@ -658,6 +704,25 @@ def _translate_separable_core(
         m_val = min(max(2, (k_val or 6) // 2), 4) if inside_te else max(2, min((k_val or 8) // 2, 8))
         return [("m", str(m_val)), *kept]
     return kept
+
+
+#: <e_basis_sizes>
+#: Sobolev order of an ``e()`` term compiled to Fourier or Chebyshev, unless the term gives ``s=`` or ``smoothness=``.
+_E_SOBOLEV_ORDER = 1
+#: Largest Chebyshev degree that ``d`` gives an ``e()`` curve, and a margin of a tensor product.
+_E_DEGREE, _E_TENSOR_DEGREE = 12, 10
+#: Most wavelet locations of a margin of a tensor product (two scales each).
+_E_TENSOR_LOCATIONS = 5
+
+
+def _e_wavelet_locations(d: int, layout: str, n_unique: Optional[int]) -> int:
+    """Wavelet locations of an ``e()`` term of size ``d`` (two scales each): ``d``, at most 5 for a margin of a tensor
+    product, and never more than the distinct values of the feature."""
+    locations = max(2, d)
+    if layout == "tensor":
+        locations = min(locations, _E_TENSOR_LOCATIONS)
+    return locations if n_unique is None else min(locations, max(2, int(n_unique)))
+#: </e_basis_sizes>
 
 
 def _cyclic_floor(basis: str, kw_items: Sequence[Tuple[str, str]]) -> int:
@@ -943,7 +1008,7 @@ def compile_tam_formula(
     offset_col: Optional[str] = None,
     date_col: Optional[str] = None,
     report: Optional[Dict[str, Any]] = None,
-    placement: str = "uniform",
+    placement: str = "auto",
     bare_routes: Optional[Routes] = None,
 ) -> Tuple[str, Dict[str, List[str]]]:
     """Compile a structural ``TAM`` formula into a ``StaticTAM`` formula for ``target_basis``.
@@ -964,10 +1029,16 @@ def compile_tam_formula(
     as a constant (``extrapolate='constant'``) unless the term sets ``extrapolate=`` itself; terms written directly as
     ``s(...)``, ``f(...)``, ``p(...)`` or ``w(...)`` keep the defaults of their basis.
 
-    ``placement="quantile"`` places the knots or centres of the non-cyclic ``e()`` terms compiled to ``s`` or ``w`` at
-    quantiles of the feature, and in a formula without ``e()`` those of its non-cyclic ``s`` and ``w`` terms, unless the
-    term says otherwise (``placement=``, ``knots=`` or ``locations=``). The targets ``"sq"`` and
-    ``"wq"`` are ``"s"`` and ``"w"`` with that placement; cyclic terms stay evenly spaced.
+    ``placement="auto"`` (the default) places the knots of the non-cyclic ``e()`` splines at quantiles of the feature and
+    leaves everything else evenly spaced. ``placement="quantile"`` places the knots or centres of the non-cyclic ``e()``
+    terms compiled to ``s`` or ``w`` at quantiles, and in a formula without ``e()`` those of its non-cyclic ``s`` and ``w``
+    terms; ``placement="uniform"`` spaces all of them evenly. A term that says otherwise (``placement=``, ``knots=`` or
+    ``locations=``) keeps its choice. The targets ``"sq"`` and ``"wq"`` are ``"s"`` and ``"w"`` with quantile placement;
+    cyclic terms stay evenly spaced.
+
+    An ``e()`` term compiled to ``f`` or ``p`` has Sobolev order 1. ``d`` gives ``p`` a degree of at most 12 (10 in a tensor
+    product) and ``w`` two scales of ``d`` locations (at most 5 in a tensor product), with one clamped linear column on a
+    non-cyclic curve.
 
     The keys of ``e()`` are ``d`` (an integer, or ``'auto'``: clamped by the number of distinct values and rows),
     ``smoothness``, ``extrapolate``, ``cyclic`` with ``period`` (``'auto'`` by default) and ``adaptive``.
@@ -1018,7 +1089,7 @@ class _Compilation:
     has_generic_e: bool
     drops: "_DropLog"
     report: Optional[Dict[str, Any]]
-    placement: str = "uniform"
+    placement: str = "auto"
     bare_routes: Optional[Routes] = None
     compiled_terms: List[str] = field(default_factory=list)
     #: ``(user term, index in compiled_terms)`` of every compiled term that a user term wrote.
@@ -1122,14 +1193,25 @@ def _interaction_factors(
     return [_Factor("written", text)]
 
 
-def _e_margin_kwargs(st: "_Compilation", factor: _Factor, n_unique: Optional[int], pairwise: bool) -> List[Tuple[str, str]]:
+def _has_several_columns(st: "_Compilation", factor: _Factor) -> bool:
+    """Whether a factor of an interaction enters with more than one column (anything but a linear column)."""
+    if factor.kind == "e":
+        return True
+    if factor.kind == "bare":
+        return factor.text in st.df.columns and _routed(factor.text, st.df, st.dates, st.bare_routes)[0] != "l"
+    return _FUNC_RE.match(factor.text).group(1).lower() != "l"
+
+
+def _e_margin_kwargs(
+    st: "_Compilation", factor: _Factor, n_unique: Optional[int], pairwise: bool, layout: str
+) -> List[Tuple[str, str]]:
     """The keywords of the continuous margin of an ``e()`` factor, in the basis compiled for."""
     if st.target_basis not in SEPARABLE_BASES:
         return _drop_smooth_only(factor.kws, st.drops)
     context = {"n_unique": n_unique, "n_train": st.n_train, "label": factor.label, "report": st.report}
     kws = _translate_separable_kwargs(
         factor.kws, st.target_basis, inside_te=True, default_d=10, constant_extrapolation=True,
-        drops=st.drops, e_context=context,
+        drops=st.drops, e_context=context, layout=layout,
     )
     if pairwise:
         kws = _cap_pairwise(kws, st.target_basis)
@@ -1167,7 +1249,8 @@ def _compile_interaction(st: "_Compilation", t: str, logical_key: str) -> None:
     )
     margins: List[str] = []
     names: List[str] = []
-    for factor, is_category, count in zip(factors, categorical, n_unique):
+    several = [_has_several_columns(st, f) for f in factors]
+    for index, (factor, is_category, count) in enumerate(zip(factors, categorical, n_unique)):
         if factor.kind == "bare":
             margins.append(_route_bare_term(st, factor.text, t))
             names.append(factor.text)
@@ -1175,7 +1258,8 @@ def _compile_interaction(st: "_Compilation", t: str, logical_key: str) -> None:
             if is_category:
                 margins.append(_format_cat_term(factor.text, df, factor.kws, drops=drops))
             else:
-                margins.append(_with_kwargs(target_basis, factor.text, _e_margin_kwargs(st, factor, count, pairwise)))
+                layout = "tensor" if any(several[:index] + several[index + 1:]) else "slope"
+                margins.append(_with_kwargs(target_basis, factor.text, _e_margin_kwargs(st, factor, count, pairwise, layout)))
             names.append(factor.text)
         else:
             if st.has_generic_e:
@@ -1335,7 +1419,7 @@ def _compile_tam_formula(
     offset_col: Optional[str] = None,
     date_col: Optional[str] = None,
     report: Optional[Dict[str, Any]] = None,
-    placement: str = "uniform",
+    placement: str = "auto",
     bare_routes: Optional[Routes] = None,
 ) -> Tuple[str, Dict[str, List[str]], List[Tuple[str, str]]]:
     """Implementation of :func:`compile_tam_formula`; also returns the ``(term, keyword)`` pairs that were ignored."""

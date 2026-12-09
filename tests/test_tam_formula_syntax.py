@@ -68,7 +68,7 @@ def test_the_pairs_are_written_on_request_for_every_writing(frame):
 
 def test_a_key_of_the_tensor_product_stays_on_it_and_a_margin_key_reaches_the_margins(frame):
     out = _compiled("te(e(x), e(z, d=9), d=6, ap=-2)", frame, "s")
-    assert out == ("y ~ te(s(x, k=3, extrapolate='constant'), s(z, k=6, extrapolate='constant'), ap=-2)")
+    assert out == ("y ~ te(s(x, k=3, extrapolate='constant', placement='quantile'), s(z, k=6, extrapolate='constant', placement='quantile'), ap=-2)")
 
 
 def test_an_e_inside_te_leaves_the_other_written_terms_as_written(frame):

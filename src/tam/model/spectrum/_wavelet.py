@@ -25,6 +25,8 @@ class WaveletEffect(BaseEffect):
     Attributes:
         n_scales (int): Number of distinct width levels.
         n_locations (int): Number of time centers per scale.
+        backbone (bool): Adds one linear column, unpenalised: the feature held at the edges of its training range and
+            centred on its training mean, so that the effect stays flat beyond the data and apart from the intercept.
     """
 
     def __init__(
@@ -37,6 +39,7 @@ class WaveletEffect(BaseEffect):
         cyclic: bool = False,
         period: Optional[Union[str, float, Tuple[float, float]]] = None,
         loc_strategy: str = "uniform",
+        backbone: bool = False,
     ):
         """Initializes the wavelet effect."""
         super().__init__(feature_name, "wavelet", lambda_p, extrapolate)
@@ -49,6 +52,10 @@ class WaveletEffect(BaseEffect):
             raise ValueError(f"w({feature_name}): quantile locations are not available for a cyclic wavelet.")
         self._cyclic_a = -1.0
         self._cyclic_period = 2.0
+        self.backbone = bool(backbone)
+        if self.cyclic and self.backbone:
+            raise ValueError(f"w({feature_name}): a linear backbone is not available for a cyclic wavelet.")
+        self._backbone_stats = None
         
         self.scale_factors = torch.pow(
             2.0, 
@@ -61,6 +68,7 @@ class WaveletEffect(BaseEffect):
     def summary_details(self) -> str:
         base = f"Scales={self.n_scales}, Locs={self.n_locations}"
         base += ", cyclic" if self.cyclic else ""
+        base += ", linear backbone" if getattr(self, "backbone", False) else ""
         return base + (", quantile" if getattr(self, "loc_strategy", "uniform") == "quantile" else "")
 
     def initialize(self, x_cols: torch.Tensor) -> None:
@@ -69,7 +77,7 @@ class WaveletEffect(BaseEffect):
             self._init_grid(x_cols, is_dummy=False)
 
     def get_n_coeffs(self) -> int:
-        return self.n_scales * self.n_locations
+        return self.n_scales * self.n_locations + int(getattr(self, "backbone", False))
 
     def _init_grid(self, x_data: torch.Tensor, is_dummy: bool = False):
         """Initializes the time-scale grid."""
@@ -125,9 +133,32 @@ class WaveletEffect(BaseEffect):
         if not is_dummy:
             self.locations = locs
             self.real_scales = r_scales
+            if getattr(self, "backbone", False):
+                self._backbone_stats = self._training_range(x_data)
             
         return locs, r_scales
 #: </init_wavelet>
+
+#: <backbone>
+    @staticmethod
+    def _training_range(x_data: torch.Tensor) -> Tuple[float, float, float]:
+        """Lowest, highest and mean value of the feature on the training rows."""
+        valid_x = x_data[torch.isfinite(x_data)]
+        if len(valid_x) == 0:
+            return 0.0, 0.0, 0.0
+        return float(valid_x.min().item()), float(valid_x.max().item()), float(valid_x.double().mean().item())
+
+    def _add_backbone(self, psi: torch.Tensor, x_col: torch.Tensor) -> torch.Tensor:
+        """``psi`` with the linear column appended (zeros while the training range is not known, as in a memory probe)."""
+        if not getattr(self, "backbone", False):
+            return psi
+        if self._backbone_stats is None:
+            line = torch.zeros_like(x_col)
+        else:
+            low, high, mean = self._backbone_stats
+            line = x_col.clamp(min=low, max=high) - mean
+        return torch.cat([psi, line.to(dtype=psi.dtype).unsqueeze(-1)], dim=-1)
+#: </backbone>
 
     def _local_widths(self, locs: torch.Tensor, span: float) -> torch.Tensor:
         r"""Widths ``(n_scales, n_locations)``: the dilation times twice the local spacing of the centres, within
@@ -176,7 +207,7 @@ class WaveletEffect(BaseEffect):
             x_expanded = xv.unsqueeze(-1).unsqueeze(-1)
             z = (x_expanded - locs_expanded) / s
             psi = (1 - z**2) * torch.exp(-0.5 * z**2) / torch.sqrt(s)
-            return psi.reshape(*xv.shape, -1)
+            return self._add_backbone(psi.reshape(*xv.shape, -1), xv)
 
         return eval_1d_dedup(x_col, _eval)
 #: </feature_map>
@@ -194,7 +225,9 @@ class WaveletEffect(BaseEffect):
                 self.n_locations, device=TORCH_DEVICE, dtype=torch.get_default_dtype()
             ) * weight
             blocks.append(block)
-            
+        if getattr(self, "backbone", False):  # the straight line is not penalised
+            blocks.append(torch.zeros(1, device=TORCH_DEVICE, dtype=torch.get_default_dtype()))
+
         diag = torch.cat(blocks)
         return torch.diag(diag)
 #: </penalty_matrix>

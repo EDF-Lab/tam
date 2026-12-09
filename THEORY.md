@@ -235,7 +235,7 @@ Different physical phenomena require different mathematical topologies. TAM flat
 ### [Wavelet (`w`)](math/spectrum/WAVELETS.md)
 
   * **Syntax:** `w(x, n_scales=5, n_locations=20)`, `w(x, placement='quantile')` (extrapolation: `'constant'` by default, `'continue'` when cyclic).
-  * **Hyperparameters:** `n_scales`: Number of logarithmically spaced dilations. `n_locations`: Number of centers. `placement` (or `locations`): `'uniform'` (default) or `'quantile'`; not available for a cyclic wavelet.
+  * **Hyperparameters:** `n_scales`: Number of logarithmically spaced dilations. `n_locations`: Number of centers. `placement` (or `locations`): `'uniform'` (default) or `'quantile'`; not available for a cyclic wavelet. `backbone`: one unpenalised linear column, off by default and not available for a cyclic wavelet.
   * **Atoms:** $\psi$ is the Ricker ("Mexican hat") wavelet (Ricker, 1951).
   * **Quantile centers:** the centers follow the quantiles of the training values and each width follows the local spacing: [Wavelets](math/spectrum/WAVELETS.md).
   * **Mapping function:** $\phi_{wavelet}(x) = \left[ \frac{1}{\sqrt{a_i}} \psi\left(\frac{x - b_j}{a_i}\right) \right]_{i=1, \dots, n_{scales}}^{j=1, \dots, n_{locations}}$
