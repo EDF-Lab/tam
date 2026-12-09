@@ -21,15 +21,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `s()`, `p()` and `w()` terms take `cyclic=True`, alone or as `te()` margins, with `period=` (a positive number, `(low, high)` or `"auto"`) or `bounds=`: wrapped B-splines with a circulant difference penalty, Chebyshev polynomials projected on the periodic constraints (`cyclic_order=1` or `2`) and periodised wavelets. Inputs outside the period are wrapped. Before, the option had no periodic effect on these terms.
 - `StaticTAM({"mu": ..., "sigma": ...}).fit(data, select="reml")`, like `auto_fit(data, criterion="reml")`, selects the smoothing of both the location and the scale by REML; `auto_fit(data)` also works on such a model, selecting the location by GCV. Before, `select="reml"` was ignored and `auto_fit` raised `AttributeError`.
+- Quantile knots: `s(x, placement='quantile')` (or `knots=`) puts the internal knots at quantiles of the training values, with a divided-difference penalty at the Greville abscissae (`knot_penalty='greville'`, or `'index'` for plain differences). `w(x, placement='quantile')` (or `locations=`) does the same for the centres, each with a width following the local spacing. The default of `s()` and `w()` stays `'uniform'`.
 
 ### Changed
 
+- Documentation: the defaults of the effect cheatsheet in `THEORY.md` and the Chebyshev penalty `1 + n^{2s}` are stated as the code applies them, and the quantile placement is derived in `math/spectrum/SPLINES.md` and `WAVELETS.md`.
+- `p(x, k=n)` sets the degree to `n` when `deg` is not given. `k` used to be ignored and the degree stayed 5, so a formula that writes `k` on `p()` now gives other results.
 - `grid_search_fit()` over penalty tokens only (`ap`, `lambda_p`) builds the design and the covariances once and reuses them, also for tokens written inside `te()` margins; effects whose penalty is set from the training rows, alone or as margins, are initialised for every candidate, and the results are the same.
+- Fourier `f()` and Chebyshev `p()` terms now default to Sobolev order `s=2` (they were `s=1` and `s=0`). A non-cyclic wavelet `w()` term now defaults to `extrapolate='constant'`: beyond the training range it holds its value at the edge instead of continuing. A cyclic `w()` keeps `'continue'`. This applies to every model that fits these terms without writing `s=` or `extrapolate=`; pass them to keep the previous behaviour.
+- A non-cyclic Fourier `f()` term now defaults to `extrapolate='constant'` (it was `'continue'`, a periodic continuation that oscillates beyond the training range). A cyclic term keeps `'continue'`, and an explicit `extrapolate=` is kept.
+- A non-cyclic spline `s()` term of a head with a log link now defaults to `extrapolate='constant'` (it was `'linear'`, which grows exponentially on the response scale beyond the training range): `StaticTAM` with `loss='poisson'`, `'negative_binomial'`, `'gamma'` or `'tweedie'`, margins of `te()` included, and the scale model of a location-scale `StaticTAM`. Identity and logit links keep `'linear'`, a cyclic term keeps `'continue'`, and an explicit `extrapolate=` is kept.
+- Circular categories, `c(g, topo='fourier')`, now take a Sobolev order `s` (default 2) in their penalty, so neighbouring levels are tied together; they used to be penalised as `s=0`. Pass `s=0` for the previous behaviour.
 - The summary of a cyclic `f()` term says `cyclic`.
 
 ### Fixed
 
 - A formula with grid-search tokens after a `c()` term, or inside a `te()` margin, is recognised as a grid-search template.
+- A string option such as `unseen='zero'`, `kernel='tps'` or `coords='x:y'`, alone or inside a `te()` margin, was read as a grid-search token, so the model asked for `grid_search_fit()` and raised "Model has grid tokens". The declared list of plain string options is completed, and a test keeps it in step with the options the effect factory reads.
+- The extrapolation warning no longer fires for any effect whose `extrapolate` is already `'constant'` or `'periodic'`, `s`/`f`/`p`/`w` or not, so it stops asking the user to set what is set. This includes `wcal()`, periodic by default, whose regime column is then wrapped without a warning.
 
 ---
 

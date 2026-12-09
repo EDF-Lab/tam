@@ -128,4 +128,7 @@ def test_warped_calendar_regime_keyword_is_a_model_feature():
 def test_warped_calendar_reads_its_columns_out_of_range():
     from tam.model.spectrum._factory import extrapolating_features
 
-    assert extrapolating_features([WarpedCalendarEffect("tod", regime_feature="h")]) == {"tod", "h"}
+    open_ended = WarpedCalendarEffect("tod", regime_feature="h", extrapolate="continue")
+    assert extrapolating_features([open_ended]) == {"tod", "h"}
+    # The default wraps both columns around the trained range: nothing is evaluated outside it.
+    assert extrapolating_features([WarpedCalendarEffect("tod", regime_feature="h")]) == set()

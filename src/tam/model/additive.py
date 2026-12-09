@@ -60,7 +60,7 @@ from .spectrum import (
     build_phi_from_effects,
     build_penalty_from_effects
 )
-from .statistics.estimation import build_strategy, _distributional, _mixture
+from .statistics.estimation import LogLink, build_strategy, _distributional, _mixture
 from .statistics.estimation._reweighting import _linear_predictor
 from .statistics.estimation import _target_transform as _tt
 from .statistics.estimation._count_families import predict_count_quantiles
@@ -103,7 +103,8 @@ class StaticTAM(BaseTAM):
         _internal_effects_list: Optional[List[BaseEffect]] = None,
         _internal_features_config: Optional[dict] = None,
         target_transform: Optional[str] = None,
-        transform_kwargs: Optional[dict] = None
+        transform_kwargs: Optional[dict] = None,
+        _internal_log_head: bool = False
     ):
         """
         Initializes the StaticTAM model.
@@ -134,6 +135,7 @@ class StaticTAM(BaseTAM):
                 (second-order correction ``E[y] = g^-1(z) + (g^-1)''(z) var / 2``) instead of the median-type back-transform.
             _internal_effects_list: (Internal) Used for restoring state during grid search.
             _internal_features_config: (Internal) Used for restoring state during grid search.
+            _internal_log_head: (Internal) The target is already on a log scale (the log-variance model of a location-scale fit).
         """
         super().__init__()
 
@@ -158,6 +160,7 @@ class StaticTAM(BaseTAM):
         
         self.effects_list_ = []
         self.formula_ = formula 
+        self._log_head_ = _internal_log_head
         self.default_alpha_p_ = default_alpha_p
         self.group_col_ = group_col or "__dummy_group__"
         self.date_col_ = date_col or "__dummy_date__"
@@ -242,11 +245,7 @@ class StaticTAM(BaseTAM):
             
             try:
                 # Attempt standard instantiation; valid string hyperparams will pass.
-                self.effects_list_ = create_effects_from_parsed_terms(
-                    self.parsed_terms_, 
-                    token_values={}, 
-                    default_alpha_p=self.default_alpha_p_
-                )
+                self.effects_list_ = self._create_effects({})
             except Exception as e:
                 # Detect grid tokens recursively (including inside te() sub-terms) even if an earlier c() raised "requires 'n_cat'".
                 if self._has_grid_search_tokens(self.parsed_terms_):
@@ -260,6 +259,24 @@ class StaticTAM(BaseTAM):
         else:
             raise ValueError("`formula` must be provided to initialize StaticTAM.")
 #: </init_additive>
+
+    #: <spline_extrapolation_default>
+    def _spline_extrapolation_default(self) -> str:
+        """Extrapolation of a non-cyclic ``s()`` term that writes none: ``'constant'`` when the head has a log link (a straight
+        line there is an exponential on the response scale), else ``'linear'``."""
+        link = getattr(getattr(self, "_reweighting_strategy_", None), "link", None)
+        return "constant" if getattr(self, "_log_head_", False) or isinstance(link, LogLink) else "linear"
+    #: </spline_extrapolation_default>
+
+    def _create_effects(self, token_values: Dict[str, Any], data_info: Optional[Dict[str, Any]] = None) -> List[BaseEffect]:
+        """The effects of the parsed formula, with the defaults of this model."""
+        return create_effects_from_parsed_terms(
+            self.parsed_terms_,
+            token_values=token_values,
+            default_alpha_p=self.default_alpha_p_,
+            data_info=data_info,
+            spline_extrapolate=self._spline_extrapolation_default(),
+        )
 
     def fit(self, data_train: pd.DataFrame, **schedule_kwargs) -> "StaticTAM":
         """Fit, routing to the schedule implied by the constructor inputs.
@@ -722,12 +739,7 @@ class StaticTAM(BaseTAM):
 
         if not self.effects_list_ and not self.is_grid_search_template_:
             data_info = self._get_data_info(data, with_levels=True)
-            self.effects_list_ = create_effects_from_parsed_terms(
-                self.parsed_terms_,
-                token_values={},
-                default_alpha_p=self.default_alpha_p_,
-                data_info=data_info
-            )
+            self.effects_list_ = self._create_effects({}, data_info)
             self._vocabulary_ = {
                 name: np.unique(data[name].dropna().to_numpy(dtype=float))
                 for name in resolve_vocabulary(self.effects_list_, data_info)
@@ -938,12 +950,7 @@ class StaticTAM(BaseTAM):
 
     def _build_combo_from_tokens(self, token_values: Dict[str, Any], data_info: Optional[Dict[str, Any]] = None) -> Dict:
         """Creates a concrete configuration from tokens."""
-        effects_list = create_effects_from_parsed_terms(
-            self.parsed_terms_,
-            token_values,
-            self.default_alpha_p_,
-            data_info=data_info
-        )
+        effects_list = self._create_effects(token_values, data_info)
         return {
             "effects_list": effects_list,
             "token_values": token_values
@@ -953,13 +960,27 @@ class StaticTAM(BaseTAM):
         "basis", "activation", "act", "topo", "topology", "op", "others",
         "extrapolate", "pen", "penalty", "mode", "kind", "type", "cyclic",
         "method", "link", "bounds",
+        # Plain string options of the effects (a word, a list or a tuple, never a grid-search token).
+        "unseen", "coords", "period", "kernel", "prior", "qmc", "measure", "discretization", "readout",
+        "inner", "inner_basis", "slope", "by", "regime_feature", "heat", "cool", "heat_thresholds",
+        "cool_thresholds", "alphas", "alpha", "scales", "split_strategy", "inertia_type", "operator_type",
+        "triads", "bicoherences", "lag_window", "lags", "knots", "locations", "placement", "knot_penalty",
     })
+
+    def _is_plain_string_key(self, key: str) -> bool:
+        """True if ``key`` is a declared string option. Keys of te() margins read ``__sub_<feature>_<key>_<i>_<j>``."""
+        if key in self._NON_TOKEN_STRING_KEYS:
+            return True
+        if isinstance(key, str) and key.startswith("__sub_"):
+            stem = re.sub(r"_\d+_\d+$", "", key)
+            return any(stem.endswith("_" + name) for name in self._NON_TOKEN_STRING_KEYS)
+        return False
 
     def _has_grid_search_tokens(self, terms: List[Dict]) -> bool:
         """Recursively detect symbolic string grid-search tokens in top-level and nested te() terms."""
         for term in terms:
             for key, val in term["params"].items():
-                if isinstance(val, str) and key not in self._NON_TOKEN_STRING_KEYS:
+                if isinstance(val, str) and not self._is_plain_string_key(key):
                     return True
             if term["type"] == "te":
                 for sub_term_raw in term["params"].keys():
@@ -1008,7 +1029,9 @@ class StaticTAM(BaseTAM):
             return any(self._needs_training_rows(margin) for margin in effect.effects)
         if isinstance(effect, CategoricalEffect):
             return effect.topology == "graph"
-        return not isinstance(effect, (LinearEffect, SplineEffect, FourierEffect, ChebyshevEffect, WaveletEffect, OffsetEffect))
+        if isinstance(effect, SplineEffect):
+            return effect.knot_strategy == "quantile"
+        return not isinstance(effect, (LinearEffect, FourierEffect, ChebyshevEffect, WaveletEffect, OffsetEffect))
 
     def _build_penalty_grid_cache(
         self,

@@ -198,3 +198,16 @@ def test_penalty_tokens_of_te_margins_count_as_penalty_only(key):
     model = StaticTAM("y ~ s(x1)")
     assert model._is_penalty_only_terms([margins], {"tok"})
     assert not model._is_penalty_only_terms([structural], {"tok"})
+
+
+@pytest.mark.parametrize(
+    "formula",
+    [
+        "y ~ s(x1, k=8, placement='quantile', ap=ap_0) + l(x2)",
+        "y ~ te(s(x1, k=6, placement='quantile', ap=ap_0), s(x2, k=5))",
+    ],
+    ids=["term", "te_margin"],
+)
+def test_grid_search_cache_quantile_spline_builds_its_penalty_per_candidate(formula):
+    """The divided differences of quantile knots need the knots, which the training rows set."""
+    _assert_cache_used_and_equal(formula, {"ap_0": [-2.0, 0.0, 2.0]}, seed=13)

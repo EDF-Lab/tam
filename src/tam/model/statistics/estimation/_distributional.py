@@ -254,6 +254,7 @@ def _build_scale_submodel(model):
     return type(model)(
         f"__sigma__ ~ {model._sigma_rhs_}", group_col=model._sub_group_col_, date_col=model._sub_date_col_,
         default_alpha_p=model._scale_alpha_p_, loss=scale_loss,
+        _internal_log_head=scale_loss == "l2",  # the gamma loss says it by its log link
     )
 
 

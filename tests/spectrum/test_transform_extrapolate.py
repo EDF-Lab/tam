@@ -93,3 +93,12 @@ def test_constant_extrapolation_with_state_clamps_the_input():
     e2 = _E("continue")
     e2.transform(x, state_in={"y": 1})
     assert torch.equal(seen["x"], x)
+
+
+@pytest.mark.parametrize("extrapolate", ["constant", "periodic"])
+def test_no_extrapolation_warning_for_a_term_that_holds_or_repeats_its_range(extrapolate):
+    from tam.model.spectrum import RBFEffect, extrapolating_features
+
+    held = RBFEffect("x", 10, None, None, 1e-3, [], extrapolate)
+    free = RBFEffect("z", 10, None, None, 1e-3, [], "continue")
+    assert extrapolating_features([held, free]) == {"z"}

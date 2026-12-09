@@ -1264,6 +1264,7 @@ def _predict_from_components(
                 can_batch_splines
                 and type(effect) is SplineEffect
                 and getattr(effect, "_cached_knots", None) is not None
+                and getattr(effect, "_is_uniform_knots", True)
                 and not getattr(effect, "multi_input", False)
                 and effect.spline_degree >= 1
                 and (effect.cyclic or (n_coeffs - effect.spline_degree) >= 1)

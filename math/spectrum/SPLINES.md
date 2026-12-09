@@ -40,6 +40,12 @@ $$P_{spline} = \lambda (\Delta_d^\top \Delta_d)$$
 
 This formulation rigorously conserves the fundamental moments of the data (mean and variance) without the boundary bias typical of standard neural networks {cite:p}`eilers1996flexible`, and is a cornerstone of modern GAM theory {cite:p}`wood2017generalized`.
 
+## Quantile Knots and the Penalty on Non-Uniform Knots
+
+The internal knots sit at equally spaced quantiles of the training values, so each knot interval holds a similar number of observations {cite:p}`ruppert2002selecting`. Tied quantiles are recomputed on the distinct values, a gap below 5% of the uniform spacing is widened by blending with the uniform grid, and a feature with too few distinct values keeps uniform knots. A cyclic spline keeps uniform knots.
+
+With $g_j = \frac{1}{k}\sum_{i=1}^{k} t_{j+i}$ the Greville abscissae of a spline of degree $k$, plain coefficient differences are replaced by divided differences $(D_r c)_j = \left[(D_{r-1}c)_{j+1} - (D_{r-1}c)_j\right] / (g_{j+r} - g_j)$, $D_0 c = c$, so that $P_{spline} = \lambda\, \tilde D_p^T \tilde D_p$ with $\tilde D_p = D_p \, p!\, \overline{\Delta g}^{\,p}$ {cite:p}`li2022general, wand2008osullivan`. For $p = 2$ a straight line is unpenalised whatever the knot spacing, and equally spaced abscissae give back $\Delta_p$. The plain differences $\Delta_p$ remain an alternative. The recursion that defines the B-splines {cite:p}`deboor1978practical` holds on any increasing knot sequence.
+
 ## Locally Adaptive Smoothing
 
 A single $\lambda$ gives the same stiffness to the whole curve: a function that is flat over most of its range and sharply curved in a narrow window (a demand trough at the end of the year, an impact) is either oversmoothed in the window or wiggly elsewhere. The adaptive P-spline {cite:p}`ruppert2000spatially` lets the smoothing parameter vary along the curve by writing the penalty with a weight on every difference:
@@ -52,7 +58,7 @@ where $W_r\in\mathbb R^{K-d}$ holds the values of the $r$-th of $m$ smooth B-spl
 
 A known pathology of unconstrained polynomial basis expansions is Runge's phenomenon, catastrophic oscillatory explosions when evaluating data points outside the training domain (Out-of-Distribution). 
 
-Original GAM frameworks mitigated this using Natural Cubic Splines, which enforce linearity beyond the outermost boundary knots {cite:p}`hastie2017generalized`. The linear extrapolation of a P-spline follows the same principle: beyond a boundary knot the curve is continued by its first-order Taylor expansion at that knot.
+Original GAM frameworks mitigated this using Natural Cubic Splines, which enforce linearity beyond the outermost boundary knots {cite:p}`hastie2017generalized`. The linear extrapolation of a P-spline follows the same principle: beyond a boundary knot the curve is continued by its first-order Taylor expansion at that knot. When the predictor $\eta$ is the logarithm of the mean, $\mu=\exp(\eta)$, that straight continuation grows exponentially on the response scale, $\mu(x_{\max}+\delta)=\mu(x_{\max})\,e^{\delta\,\eta'(x_{\max}^-)}$ for a unit edge-slope scale, whereas holding the edge value keeps $\mu$ bounded.
 
 ### The edge slope of a clamped spline
 

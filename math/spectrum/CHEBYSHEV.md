@@ -42,6 +42,8 @@ $$P_{chebyshev} = \lambda \cdot \text{diag}\left( 1 + n^{2s} \right)_{n=1}^D$$
 
 Where $\lambda$ acts as the global regularization strength. Operationally, this acts as a mathematically exact low-pass filter {cite:p}`boyd2001chebyshev`. As the polynomial degree $n$ increases, the penalty scales aggressively, forcing the global solver to heavily penalize high-degree, high-frequency "wiggles" in favor of smooth, low-degree structural trends.
 
+The default order is $s = 2$; $s = 0$ gives an isotropic ridge, $2\,I$.
+
 ## RKHS Eligibility
 
 By equipping the orthogonal polynomial basis with this strictly positive, degree-dependent diagonal penalty, the functional space is formally bounded within a valid Reproducing Kernel Hilbert Space (RKHS). Because $1 + n^{2s} > 0$ strictly for all evaluated degrees $n \ge 1$, the penalty matrix is strictly positive definite.

@@ -149,38 +149,39 @@ Different physical phenomena require different mathematical topologies. TAM flat
 
 ### [Linear (`l`)](math/spectrum/LINEAR.md)
 
-  * **Syntax:** `l(x, scaled=3.14, ap=-30)`
+  * **Syntax:** `l(x, scaled=3.14, ap=-30)` (extrapolation: `'continue'` by default)
   * **Hyperparameters:** `scaled`: Optional scaling factor applied to the input (defaults to $\pi$ as a weakl legacy). `ap`: The penalty power defining the regularization strength.
   * **Mapping function:** $\phi_{lin}(x) = s \cdot x$
   * **Penalty Matrix:** $P_{lin} = \lambda I$ with $\lambda = 10^{ap}$
 
 ### [Fourier (`f`)](math/spectrum/FOURIER.md)
 
-  * **Syntax:** `f(x, m=10, s=1, cyclic=True)`
+  * **Syntax:** `f(x, m=10, s=2, cyclic=False)`, `f(hour, m=4, cyclic=True, period='auto')` (extrapolation: `'constant'` by default, `'continue'` when cyclic)
   * **Hyperparameters:** `m`: Number of harmonic frequencies. `s`: Smoothness parameter that dictates the algebraic decay rate. `cyclic`: Strict periodic boundary (`True`) or relaxed boundary (`False`).
   * **Mapping function:** $\phi_{fourier}(x) = \left[ \cos(k \pi x), \sin(k \pi x) \right]_{k=1}^m \text{ if cyclic } \left[ \cos\left(\frac{k \pi x}{2}\right), \sin\left(\frac{k \pi x}{2}\right) \right]_{k=1}^m$
   * **Penalty Matrix:** $P_{fourier} = \lambda \cdot \text{diag}\left( [1 + k^{2s}]_{k=1}^m \oplus [1 + k^{2s}]_{k=1}^m \right)$
 
 ### [Spline (`s`)](math/spectrum/SPLINES.md)
 
-  * **Syntax:** `s(x, k=10, deg=3, p=2)`
-  * **Hyperparameters:** `k`: Number of fixed knots. `deg`: Degree of the B-spline polynomial. `p`: Order of the discrete difference operator used for penalization.
-  * **Mapping function:** $\phi_{spline}(x) = [B_{1,m}(x), \dots, B_{K,m}(x)]^T$
+  * **Syntax:** `s(x, k=10, deg=3, p=2)`, `s(x, k=10, placement='quantile', knot_penalty='greville')` (extrapolation: `'linear'` by default, `'constant'` by default with a log link, `'continue'` when cyclic)
+  * **Hyperparameters:** `k`: Number of fixed knots. `deg`: Degree of the B-spline polynomial. `p`: Order of the discrete difference operator used for penalization. `placement` (or `knots`): `'uniform'` (default) or `'quantile'` internal knots. `knot_penalty`: `'greville'` (default) or `'index'`, used with quantile knots.
+  * **Mapping function:** $\phi_{spline}(x) = [B_{1,m}(x), \dots, B_{K,m}(x)]^T$, the B-splines of the Cox-de Boor recursion (de Boor, 1978), penalised by differences of adjacent coefficients (the P-splines of Eilers and Marx, 1996).
   * **Penalty Matrix:** $P_{spline} = \lambda (\Delta_d^T \Delta_d)$
+  * **Quantile knots:** the internal knots sit at quantiles of the training values and the penalty takes divided differences at the Greville abscissae: [Splines](math/spectrum/SPLINES.md).
 
 ### [Chebyshev (`p`)](math/spectrum/CHEBYSHEV.md)
 
-  * **Syntax:** `p(x, deg=5, s=0)`
-  * **Hyperparameters:** `deg`: Maximum evaluated polynomial degree. `s`: Smoothness parameter acting as a low-pass filter.
+  * **Syntax:** `p(x, deg=5, s=2)`, `p(x, k=8)`, `p(x, cyclic=True)` (extrapolation: `'saturation'` by default, `'continue'` when cyclic)
+  * **Hyperparameters:** `deg`: Maximum evaluated polynomial degree (`k` sets it when `deg` is omitted). `s`: Smoothness parameter acting as a low-pass filter. `cyclic`: periodic seam.
   * **Mapping function:** $\phi_{chebyshev}(x) = \left[ T_n(x) \right]_{n=1}^D$
-  * **Penalty Matrix:** $P_{chebyshev} = \lambda \cdot \text{diag}\left( n^{2s} \right)_{n=1}^D$
+  * **Penalty Matrix:** $P_{chebyshev} = \lambda \cdot \text{diag}\left( 1 + n^{2s} \right)_{n=1}^D$
 
 ### [Categorical (`c`)](math/spectrum/CATEGORICAL.md)
 
-  * **Syntax:** `c(x, n_cat=5, topo='ordinal', p_order=1)`
-  * **Hyperparameters:** `topo`: Topological mapping (`nominal`, `ordinal`, or `fourier`). `p_order`: The penalty order applied.
+  * **Syntax:** `c(x)`, `c(x, topo='ordinal', p_order=1)`, `c(x, topo='fourier', s=2)`, `c(x, topo='graph', coords='lon:lat', k_neighbors=6)` (the number of levels is read from the data unless `n_cat` is given)
+  * **Hyperparameters:** `topo`: Topological mapping (`nominal`, the default, `ordinal`, `fourier`, or `graph`). `p_order`: The penalty order applied (default 1). `s`: Sobolev order of the `fourier` topology (default 2). `unseen`: value of an unseen level (`'edge'` by default).
   * **Mapping function:** **Nominal/Ordinal:** $\phi_{cat}(x) = \left[ I(x=c_1), \dots, I(x=c_K) \right]^\top$ | **Fourier:** $\phi_{cat}(x) = \left[ \cos\left(\frac{k \pi x}{2}\right), \sin\left(\frac{k \pi x}{2}\right) \right]_{k=1}^m$
-  * **Penalty Matrix:** **Nominal:** $P_{cat} = \lambda I$ | **Ordinal:** $P_{cat} = \lambda D^\top D$ | **Fourier:** $P_{cat} = \lambda \cdot \text{diag}\left( 1 + k^{2s} \right)$
+  * **Penalty Matrix:** **Nominal:** $P_{cat} = \lambda I$ | **Ordinal:** $P_{cat} = \lambda D^\top D$ | **Fourier:** $P_{cat} = \lambda \cdot \text{diag}\left( 1 + k^{2s} \right)$ | **Graph:** $P_{cat} = \lambda (D - A)$, the Laplacian of the nearest-neighbour graph of the levels
 
 ### [Interaction (`te`)](math/spectrum/CROSS_TENSOR.md)
 
@@ -192,8 +193,8 @@ Different physical phenomena require different mathematical topologies. TAM flat
 
 ### [RBF (`rbf`)](math/spectrum/RBF.md)
 
-  * **Syntax:** `rbf(x, n_centers=50, gamma=0.1, nu=None, seed=42)`
-  * **Hyperparameters:** `n_centers`: Fixed set of strategically chosen prototypes or centroids, sampled from the training points with `seed` (default 42). `gamma`: Bandwidth parameter (inverse squared length-scale). `nu`: Smoothness parameter for the Matérn kernel that strictly controls fractional differentiability.
+  * **Syntax:** `rbf(x, n_centers=50, gamma=None, nu=None, seed=42)`
+  * **Hyperparameters:** `n_centers`: Fixed set of strategically chosen prototypes or centroids, sampled from the training points with `seed` (default 42). `gamma`: Bandwidth parameter (inverse squared length-scale), set by the median heuristic when omitted. `nu`: Smoothness parameter for the Matérn kernel that strictly controls fractional differentiability.
   * **Mapping function:** $\phi_{rbf}(x) = \left[ K(x, c_1), \dots, K(x, c_M) \right]^\top$
   * **Penalty Matrix:** $P_{rbf} = \lambda I$
 
@@ -218,8 +219,10 @@ Different physical phenomena require different mathematical topologies. TAM flat
 
 ### [Wavelet (`w`)](math/spectrum/WAVELETS.md)
 
-  * **Syntax:** `w(x, n_scales=5, n_locations=20)`.
-  * **Hyperparameters:** `n_scales`: Number of logarithmically spaced dilations. `n_locations`: Number of linearly spaced centers.
+  * **Syntax:** `w(x, n_scales=5, n_locations=20)`, `w(x, placement='quantile')` (extrapolation: `'constant'` by default, `'continue'` when cyclic).
+  * **Hyperparameters:** `n_scales`: Number of logarithmically spaced dilations. `n_locations`: Number of centers. `placement` (or `locations`): `'uniform'` (default) or `'quantile'`; not available for a cyclic wavelet.
+  * **Atoms:** $\psi$ is the Ricker ("Mexican hat") wavelet (Ricker, 1951).
+  * **Quantile centers:** the centers follow the quantiles of the training values and each width follows the local spacing: [Wavelets](math/spectrum/WAVELETS.md).
   * **Mapping function:** $\phi_{wavelet}(x) = \left[ \frac{1}{\sqrt{a_i}} \psi\left(\frac{x - b_j}{a_i}\right) \right]_{i=1, \dots, n_{scales}}^{j=1, \dots, n_{locations}}$
   * **Penalty Matrix:** $P_{wavelet} = \lambda \cdot \text{diag}\left( \frac{1}{a_i^2} \right)$
 

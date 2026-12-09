@@ -4,6 +4,7 @@
 
 r"""Implements the P-Spline effect (B-Splines + Difference Penalty)."""
 
+import math
 from typing import Optional, Tuple, Union
 import torch
 import numpy as np
@@ -11,6 +12,7 @@ import numpy as np
 from tam.common.utils import TORCH_DEVICE
 from ._base_effects import BaseEffect
 from ._cyclic import wrap_periodic_tensor
+from ._placement import KNOT_PENALTIES, PLACEMENTS, clean_choice, quantile_grid
 from ._temporal_utils import eval_1d_dedup
 
 #: <init_knots>
@@ -20,6 +22,9 @@ class SplineEffect(BaseEffect):
     
     Robust implementation with manual knot vector construction to handle 
     sparse or constant data distributions.
+
+    B-splines (de Boor, 1978) with a difference penalty on the coefficients (Eilers and Marx, 1996). With
+    ``knot_strategy="quantile"`` the internal knots follow the quantiles of the data (Ruppert, 2002).
     """
 
     def __init__(
@@ -33,6 +38,8 @@ class SplineEffect(BaseEffect):
         m_pen: int = 1,
         cyclic: bool = False,
         period: Optional[Union[str, float, Tuple[float, float]]] = None,
+        knot_strategy: str = "uniform",
+        knot_penalty: Optional[str] = None,
     ):
         super().__init__(feature_name, "spline", lambda_p, extrapolate)
         self.n_knots = int(n_knots)
@@ -40,6 +47,12 @@ class SplineEffect(BaseEffect):
         self.penalty_order = int(penalty_order)
         self.cyclic = bool(cyclic)
         self.period = period
+        self.knot_strategy = clean_choice(knot_strategy, PLACEMENTS, f"knots of s({feature_name})")
+        # the roughness penalty of unequally spaced knots: differences at the Greville abscissae, or plain differences
+        self.knot_penalty = "greville" if knot_penalty is None else clean_choice(knot_penalty, KNOT_PENALTIES, f"knot_penalty of s({feature_name})")
+        if self.cyclic and self.knot_strategy == "quantile":
+            raise ValueError(f"s({feature_name}): quantile knots are not available for a cyclic spline.")
+        self._is_uniform_knots = True
         self._cyclic_a = -1.0
         self._cyclic_period = 2.0
 
@@ -105,7 +118,8 @@ class SplineEffect(BaseEffect):
 
     def summary_details(self) -> str:
         base = f"Knots={self.n_knots}, Diff(d={self.penalty_order})" + (f", m_pen={self.m_pen}" if self.m_pen > 1 else "")
-        return base + (", cyclic" if self.cyclic else "")
+        base += ", cyclic" if self.cyclic else ""
+        return base + (", quantile" if getattr(self, "knot_strategy", "uniform") == "quantile" else "")
 
     def get_n_coeffs(self) -> int:
         return self._n_coeffs
@@ -167,10 +181,16 @@ class SplineEffect(BaseEffect):
             x_max += 1e-3
             x_min -= 1e-3
 
-        internal_knots = torch.linspace(
-            x_min, x_max, self.n_knots + 1,
-            device=x_data.device, dtype=dtype
-        )[1:-1]
+        grid = None
+        if getattr(self, "knot_strategy", "uniform") == "quantile":
+            grid = quantile_grid(valid_x.detach().cpu().double().numpy(), x_min, x_max, self.n_knots, 0.05)
+        if grid is None:
+            internal_knots = torch.linspace(
+                x_min, x_max, self.n_knots + 1,
+                device=x_data.device, dtype=dtype
+            )[1:-1]
+        else:
+            internal_knots = torch.tensor(grid[1:-1], device=x_data.device, dtype=dtype)
 
         k = self.spline_degree
         t_left = torch.full((k + 1,), x_min, device=x_data.device, dtype=dtype)
@@ -179,6 +199,7 @@ class SplineEffect(BaseEffect):
         knots = torch.cat([t_left, internal_knots, t_right])
 
         if not is_dummy:
+            self._is_uniform_knots = grid is None
             self._cached_knots = knots
             self._knots_key = tuple(knots.detach().cpu().tolist()) if knots.numel() <= 256 else None
             self._n_coeffs = len(self._cached_knots) - (self.spline_degree + 1)
@@ -202,6 +223,8 @@ class SplineEffect(BaseEffect):
         """
         if self.cyclic or not getattr(self, "_reml_fitted", False) or getattr(self, "_in_tensor_product", False):
             return 1.0
+        if not getattr(self, "_is_uniform_knots", True) and self.knot_penalty == "greville":
+            return 1.0  # the penalty is already written at the Greville abscissae of the clamped ends
         if self.spline_degree >= 2 and self.penalty_order >= 2:
             return 2.0 / float(self.spline_degree)
         return 1.0
@@ -218,16 +241,21 @@ class SplineEffect(BaseEffect):
             if k_dev is None or k_dev.device != device or k_dev.dtype != dtype:
                 k_dev = knots if (knots.device == device and knots.dtype == dtype) else knots.to(device=device, dtype=dtype)
                 dcache[key] = k_dev
-            return k_dev, True
+            return k_dev, getattr(self, "_is_uniform_knots", True)
         return knots.to(device=device, dtype=dtype), False
 
+    def _keeps_tables_of(self, knots: torch.Tensor) -> bool:
+        """Whether ``knots`` is a tensor the effect holds, whose lookup tables can be reused from call to call."""
+        return knots is self._cached_knots or any(knots is k for k in getattr(self, "_device_knots_cache", {}).values())
+
     def _get_active_span_tables(self, knots: torch.Tensor, degree: int, is_uniform: bool) -> tuple:
-        if is_uniform:
+        cacheable = is_uniform or self._keeps_tables_of(knots)
+        if cacheable:
             tcache = getattr(self, "_active_table_cache", None)
             if tcache is None:
                 tcache = {}
                 self._active_table_cache = tcache
-            key = (id(knots), int(degree), knots.device, knots.dtype)
+            key = (id(knots), int(degree), knots.device, knots.dtype, bool(is_uniform))
             entry = tcache.get(key)
             if entry is not None:
                 return entry
@@ -252,7 +280,7 @@ class SplineEffect(BaseEffect):
         col_offsets = torch.arange(0, degree + 1, device=knots.device, dtype=torch.long)
         search_knots = None if (n_panels <= 1 or (is_uniform and degree >= 1)) else knots[degree + 1 : degree + n_panels].contiguous()
         entry = (n_coeffs, n_panels, t_min_t, t_max_clamp_t, inv_h, search_knots, tuple(tables), col_offsets)
-        if is_uniform:
+        if cacheable:
             tcache[key] = entry
         return entry
 
@@ -303,12 +331,13 @@ class SplineEffect(BaseEffect):
         return out
 
     def _get_dense_inv_tables(self, knots: torch.Tensor, degree: int, is_uniform: bool) -> list:
-        if is_uniform:
+        cacheable = is_uniform or self._keeps_tables_of(knots)
+        if cacheable:
             dcache = getattr(self, "_dense_inv_cache", None)
             if dcache is None:
                 dcache = {}
                 self._dense_inv_cache = dcache
-            key = (id(knots), int(degree), knots.device, knots.dtype)
+            key = (id(knots), int(degree), knots.device, knots.dtype, bool(is_uniform))
             entry = dcache.get(key)
             if entry is not None:
                 return entry
@@ -321,7 +350,7 @@ class SplineEffect(BaseEffect):
             dt_right = k_right_a - k_right_b
             inv_right = torch.where(dt_right > 1e-8, 1.0 / dt_right.clamp_min(1e-8), torch.zeros_like(dt_right))
             steps.append((k_left_b, inv_left, k_right_a, inv_right))
-        if is_uniform:
+        if cacheable:
             dcache[key] = steps
         return steps
 
@@ -582,6 +611,23 @@ class SplineEffect(BaseEffect):
         return phi_matrix.reshape(*x_shape, -1)
 #: </feature_map>
 
+    def _greville_differences(self, identity: torch.Tensor) -> torch.Tensor:
+        r"""Divided differences of order ``p`` of the coefficients at the Greville abscissae ``g_j = mean(t_{j+1}, ..., t_{j+k})``.
+
+        The recursion ``D_r = (D_{r-1}[1:] - D_{r-1}[:-1]) / (g_{j+r} - g_j)`` annihilates the coefficients of the polynomials
+        of degree below ``p`` (a line has coefficients linear in ``g``). The rows are rescaled by ``mean(diff g)^p p!``, so that
+        equally spaced abscissae give back the plain differences (Li and Cao, 2022; see also Wand and Ormerod, 2008).
+        """
+        degree = max(self.spline_degree, 1)
+        knots = self._cached_knots.to(device=identity.device, dtype=identity.dtype)
+        n_coeffs = identity.shape[0]
+        greville = torch.stack([knots[j + 1: j + degree + 1].mean() for j in range(n_coeffs)])
+        D = identity
+        for order in range(1, self.penalty_order + 1):
+            D = (D[1:] - D[:-1]) / (greville[order:] - greville[:-order]).clamp_min(1e-12).unsqueeze(-1)
+        scale = float((greville[1:] - greville[:-1]).mean().item()) ** self.penalty_order * math.factorial(self.penalty_order)
+        return D * scale
+
 #: <penalty_matrix>
     def build_penalty_matrix(self) -> torch.Tensor:
         r"""Builds the finite difference penalty matrix entirely on GPU."""
@@ -594,6 +640,8 @@ class SplineEffect(BaseEffect):
         elif self.cyclic:
             D1 = torch.roll(I, shifts=-1, dims=0) - I
             D = torch.linalg.matrix_power(D1, self.penalty_order)
+        elif not getattr(self, "_is_uniform_knots", True) and self.knot_penalty == "greville":
+            D = self._greville_differences(I)
         else:
             D = torch.diff(I, n=self.penalty_order, dim=0)
 

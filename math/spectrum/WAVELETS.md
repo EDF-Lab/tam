@@ -40,6 +40,10 @@ $$P_{wavelet} = \lambda \cdot \text{diag}\left( \frac{1}{a_i^2} \right)$$
 
 Where $\lambda$ is the global regularization strength. As $a_i \to 0$ (narrow, high-frequency spikes), the penalty scales toward infinity. This algebraically enforces a rigorous sparsity prior, ensuring the model only activates high-frequency wavelets for genuine, statistically significant structural shocks, exactly mimicking the oracle performance proven by Donoho and Johnstone {cite:p}`donoho1994ideal`.
 
+## Quantile Centres
+
+On a skewed variable the centers $b_j$ follow the quantiles of the training values and each width follows the local spacing, $a_{ij} = a_i \cdot \min(\max(2\Delta_j, 0.01 R), 0.5 R)$, with $\Delta_j$ the half distance between the two neighbouring centers and $R$ the range of the feature. The atoms keep their $1/\sqrt{a_{ij}}$ normalisation.
+
 ## RKHS Eligibility & Exact Resolution
 
 By equipping the continuous wavelet frame with this strictly positive, scale-dependent diagonal penalty, the localized basis functions are formally bounded in the resulting Reproducing Kernel Hilbert Space (RKHS). Because $1 / a_i^2 > 0$ strictly for all defined scales, the penalty matrix is strictly positive definite. 

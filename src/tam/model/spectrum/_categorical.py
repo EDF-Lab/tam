@@ -22,6 +22,8 @@ class CategoricalEffect(BaseEffect):
     ``coords`` of the training rows of each level), and penalises the graph Laplacian ``D - A``: a level with few rows borrows strength
     from the levels around it. A level with no training row has no centroid and keeps the zero effect.
 
+    ``topology='fourier'`` penalises the harmonic ``j`` of the circular levels by ``1 + j^(2s)``; ``s`` (default 2) is the Sobolev order, and ``s=0`` penalises every harmonic alike, so neighbouring levels are not tied together.
+
     A code that is none of the levels (outside ``0 .. n_categories - 1`` once normalised) takes, with ``unseen='edge'`` (the default), the effect of the
     nearest edge level; with ``unseen='mean'`` the
     mean of the effects of the levels weighted by their number of training rows (a proxy for an unknown level: the average level), and with
@@ -40,7 +42,8 @@ class CategoricalEffect(BaseEffect):
         extrapolate: str,
         coords: Optional[List[str]] = None,
         k_neighbors: int = 6,
-        unseen: str = 'edge'
+        unseen: str = 'edge',
+        s: int = 2,
     ):
         if str(unseen).lower() not in ('mean', 'zero', 'edge'):
             raise ValueError(f"unseen must be 'mean', 'zero' or 'edge'; got {unseen!r}")
@@ -62,8 +65,10 @@ class CategoricalEffect(BaseEffect):
         self.penalty_order = penalty_order
 
         if self.topology == 'fourier':
+            if int(s) < 0:
+                raise ValueError(f"c({feature_name}, topo='fourier') needs s >= 0; got {s!r}.")
             self.m = self.n_categories // 2 + self.n_categories % 2
-            self.s = 0
+            self.s = int(s)
 
     def summary_details(self) -> str:
         return f"Cats={self.n_categories}, Topo={self.topology}, Unseen={self.unseen}"

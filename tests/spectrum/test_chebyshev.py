@@ -4,6 +4,7 @@
 
 r"""Tests for ``tam.model.spectrum._chebyshev.ChebyshevEffect``."""
 
+import pytest
 import torch
 
 import tam
@@ -27,3 +28,10 @@ def test_chebyshev_first_basis_is_identity(normalized):
     x = normalized(2, 8)
     phi = effect.build_feature_map(x)
     assert torch.allclose(phi[..., 0], x)
+
+
+@pytest.mark.parametrize("term, degree", [("p(x, k=8)", 8), ("p(x, deg=3, k=8)", 3), ("p(x)", 5)])
+def test_k_sets_the_degree_when_deg_is_absent(term, degree):
+    effects = tam.StaticTAM(f"y ~ {term}").effects_list_
+    effect = next(e for e in effects if isinstance(e, ChebyshevEffect))
+    assert effect.degree == degree

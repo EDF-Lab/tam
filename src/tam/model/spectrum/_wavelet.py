@@ -10,12 +10,13 @@ import torch
 from tam.common.utils import TORCH_DEVICE
 from ._base_effects import BaseEffect
 from ._cyclic import wrap_periodic_tensor
+from ._placement import PLACEMENTS, clean_choice, quantile_grid
 from ._temporal_utils import eval_1d_dedup
 
 #: <init_wavelet>
 class WaveletEffect(BaseEffect):
     r"""
-    Implements a Wavelet effect using the Ricker wavelet.
+    Implements a Wavelet effect using the Ricker wavelet (Ricker, 1951).
 
     Unlike Fourier basis functions which are global, wavelets are localized 
     in both time and frequency. This effect generates a grid of wavelets 
@@ -35,6 +36,7 @@ class WaveletEffect(BaseEffect):
         extrapolate: str,
         cyclic: bool = False,
         period: Optional[Union[str, float, Tuple[float, float]]] = None,
+        loc_strategy: str = "uniform",
     ):
         """Initializes the wavelet effect."""
         super().__init__(feature_name, "wavelet", lambda_p, extrapolate)
@@ -42,6 +44,9 @@ class WaveletEffect(BaseEffect):
         self.n_locations = n_locations
         self.cyclic = bool(cyclic)
         self.period = period
+        self.loc_strategy = clean_choice(loc_strategy, PLACEMENTS, f"locations of w({feature_name})")
+        if self.cyclic and self.loc_strategy == "quantile":
+            raise ValueError(f"w({feature_name}): quantile locations are not available for a cyclic wavelet.")
         self._cyclic_a = -1.0
         self._cyclic_period = 2.0
         
@@ -55,7 +60,8 @@ class WaveletEffect(BaseEffect):
 
     def summary_details(self) -> str:
         base = f"Scales={self.n_scales}, Locs={self.n_locations}"
-        return base + (", cyclic" if self.cyclic else "")
+        base += ", cyclic" if self.cyclic else ""
+        return base + (", quantile" if getattr(self, "loc_strategy", "uniform") == "quantile" else "")
 
     def initialize(self, x_cols: torch.Tensor) -> None:
         r"""Sets the time-scale grid from the full training tensor, not from the first chunk or a one-row memory probe."""
@@ -105,6 +111,15 @@ class WaveletEffect(BaseEffect):
             device=x_data.device, dtype=dtype
         )
         r_scales = self.scale_factors.to(x_data.device) * (span * 0.2)
+
+        if getattr(self, "loc_strategy", "uniform") == "quantile" and self.n_locations > 1:
+            valid_x = x_data[torch.isfinite(x_data)].detach().cpu().double().numpy()
+            grid = None
+            if valid_x.size:
+                grid = quantile_grid(valid_x, float(valid_x.min()), float(valid_x.max()), self.n_locations - 1, 0.05)
+            if grid is not None:
+                locs = torch.tensor(grid, device=x_data.device, dtype=dtype)
+                r_scales = self._local_widths(locs, float(grid[-1] - grid[0]))
         
         # Safeguard: Do not permanently save the grid if probed by the memory estimator
         if not is_dummy:
@@ -113,6 +128,14 @@ class WaveletEffect(BaseEffect):
             
         return locs, r_scales
 #: </init_wavelet>
+
+    def _local_widths(self, locs: torch.Tensor, span: float) -> torch.Tensor:
+        r"""Widths ``(n_scales, n_locations)``: the dilation times twice the local spacing of the centres, within
+        ``[0.01, 0.5]`` of the span."""
+        gaps = locs[1:] - locs[:-1]
+        spacing = torch.cat([gaps[:1], 0.5 * (gaps[1:] + gaps[:-1]), gaps[-1:]])
+        base = (2.0 * spacing).clamp(min=0.01 * span, max=0.5 * span)
+        return self.scale_factors.to(device=locs.device, dtype=locs.dtype)[:, None] * base[None, :]
 
 #: <feature_map>
     def build_feature_map(self, x_col: torch.Tensor) -> torch.Tensor:
@@ -125,7 +148,9 @@ class WaveletEffect(BaseEffect):
         else:
             locs, r_scales = self.locations, self.real_scales
             
-        s = r_scales.to(device=x_col.device, dtype=torch.get_default_dtype()).view(1, -1, 1)
+        s = r_scales.to(device=x_col.device, dtype=torch.get_default_dtype())
+        # one width per scale, or (quantile locations) one per scale and location
+        s = s.view(1, s.shape[0], -1)
         locs_expanded = locs.to(device=x_col.device, dtype=torch.get_default_dtype()).view(1, 1, -1)
 
         if self.cyclic:

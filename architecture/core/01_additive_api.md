@@ -118,7 +118,7 @@ When every grid token is a penalty weight (`ap` or `lambda_p`), the design matri
 then builds the effects, the design and the covariances once, and each candidate only rebuilds the penalty and solves. A GLM
 loss reuses the dense design in the same way. Any other token, a design above 4000 coefficients or a failure while building the
 shared tensors falls back to the candidate-by-candidate path; the results are the same on both paths. Effects whose penalty needs
-a state learned from the training rows (centres, trees, the neighbour graph of a graph category), alone or as a `te()` margin,
+a state learned from the training rows (centres, trees, the neighbour graph of a graph category, the knots of a quantile spline), alone or as a `te()` margin,
 are still initialised for each candidate.
 
 ```{literalinclude} ../../../../src/tam/model/additive.py
