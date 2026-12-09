@@ -61,7 +61,16 @@ class _ModelScalePredictions:
     def _z_predict_quantiles(self, df_new: pd.DataFrame, taus: Optional[Sequence[float]] = None) -> pd.DataFrame:
         use_taus = tuple(taus) if taus is not None else self.taus_
         if not use_taus:
-            raise ValueError("No quantile levels configured.")
+            raise ValueError(
+                "No quantile levels configured: fit with distributional=True, or give levels with quantiles=(...) "
+                "or predict_quantiles(taus=...)."
+            )
+        # Without a predictive distribution, quantiles are the direct fits asked for with quantiles=(...), and nothing else.
+        if self.quantile_method_ == "expectile" and any(t not in self.taus_ for t in use_taus):
+            raise ValueError(
+                f"No quantile fit for the levels {[float(t) for t in use_taus]}: fit with distributional=True, or give "
+                "them as quantiles=(...). Fits asked for with expectiles=... are read with predict_expectiles()."
+            )
 
         if self.aggregator_ is not None:
             def _q_provider(b: str, q_taus: Sequence[float]) -> np.ndarray:

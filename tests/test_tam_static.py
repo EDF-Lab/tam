@@ -763,7 +763,8 @@ def test_the_codec_fits_and_predicts_strings_categoricals_and_booleans():
     out = model.predict_mean(df)
     assert np.all(np.isfinite(out))
     terms = {e["column"]: e for e in model.summary()["inferred_terms"]}
-    assert terms["cls"]["rule"] == 4 and terms["ordc"]["rule"] == 3 and terms["flag"]["rule"] == 1
+    assert terms["cls"]["rule"] == 4 and terms["ordc"]["rule"] == 3
+    assert terms["flag"]["rule"] == 4 and terms["flag"]["compiled"].startswith("c(flag,")  # a bool is a category
     assert "topo='ordinal'" in terms["ordc"]["compiled"]
     # the order of an ordered Categorical is the order of its categories
     assert model.codec_.maps["ordc"]["categories"] == ["c", "b", "a"]

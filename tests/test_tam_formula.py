@@ -175,7 +175,9 @@ def test_compile_integer_categorical_and_colon_interactions():
         "day_type_week": rng.integers(0, 7, size=n),
     })
 
-    c1, _ = compile_tam_formula("Load ~ e(temperature, day_type_week) + e(toy) + day_type_week", df, target_basis="s")
+    surface, _ = compile_tam_formula("Load ~ e(temperature, day_type_week)", df, target_basis="s")
+    assert surface.startswith("Load ~ te(s(temperature,") and ", s(day_type_week," in surface and "c(" not in surface
+    c1, _ = compile_tam_formula("Load ~ te(e(temperature), day_type_week) + e(toy) + day_type_week", df, target_basis="s")
     c2, _ = compile_tam_formula("Load ~ e(temperature): day_type_week + e(toy) + day_type_week", df, target_basis="s")
     assert c1 == c2
     assert "te(s(temperature, k=7, extrapolate='constant'), c(day_type_week, topo='nominal', unseen='mean'))" in c1

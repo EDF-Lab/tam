@@ -63,7 +63,8 @@ REFERENCE = {
 def test_explicit_validation_data_gives_the_reference_predictions(name, make):
     d = _frame()
     train, val, test = d.iloc[:300].reset_index(drop=True), d.iloc[300:380].reset_index(drop=True), d.iloc[380:388].reset_index(drop=True)
-    kw = {} if name == "scale_head" else {"distributional": False}
+    # without a predictive distribution the levels are direct fits, made only when they are asked for
+    kw = {} if name == "scale_head" else {"distributional": False, "quantiles": (0.05, 0.10, 0.50, 0.90, 0.95)}
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         model = make(formula="y ~ e(x) + z + k", date_col="date", **kw).fit(train, val_data=val)

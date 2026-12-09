@@ -60,6 +60,8 @@ _V1_DEFAULTS: Dict[str, Any] = {
     "max_te_dim": 2,
     "engine_kwargs": None,
     "placement": "uniform",
+    "auto_categorical": True,
+    "max_cat_cardinality": 50,
 }
 
 PRESET_REGISTRY: Dict[str, PresetSpec] = {

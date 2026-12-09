@@ -196,7 +196,13 @@ class TAMv1(TAM):
 
     Expert options, as keyword arguments: ``criterion``, ``quantile_method``, ``val_size``, ``cv_folds``,
     ``cv_embargo``, ``select_candidates``, ``ordered``, ``min_ls_samples``, ``transform_kwargs``, ``scale_by_group``,
-    ``refit_rounds``, ``placement``, ``tail_family``, ``high_dim_strategy``, ``max_te_dim`` and ``engine_kwargs``.
+    ``refit_rounds``, ``placement``, ``tail_family``, ``high_dim_strategy``, ``max_te_dim``, ``engine_kwargs``,
+    ``auto_categorical`` and ``max_cat_cardinality``.
+
+    With ``auto_categorical=True`` a bare column is a category when it is text, boolean or categorical, a whole-number
+    column of two values, or an integer of at most ``max_cat_cardinality`` values with three rows each, unless it never
+    decreases in time (``year``, a trend). ``l(x)`` and ``c(x)`` always win; ``inferred_categoricals_`` lists the numeric
+    columns that became categories.
     """
 
     def __init__(

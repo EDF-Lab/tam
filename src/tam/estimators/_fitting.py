@@ -193,6 +193,7 @@ class _FitContext:
     placement: str = "uniform"
     expectiles: Tuple[float, ...] = ()
     single_fit: bool = False  # a formula without e(): one learner, whatever the bases asked
+    bare_routes: Optional[Mapping[str, Tuple[str, int]]] = None  # auto_categorical: the routes fixed on the training rows
 
     @property
     def compile_kwargs(self) -> Dict[str, Any]:
@@ -202,6 +203,7 @@ class _FitContext:
             "offset_col": self.offset_col,
             "date_col": self.date_col,
             "placement": self.placement,
+            "bare_routes": self.bare_routes,
         }
 
     @property
@@ -229,6 +231,7 @@ class _FitResult:
     n_train_: int
     n_val_: int
     promoted_terms_: List[str] = field(default_factory=list)
+    inferred_categoricals_: Tuple[str, ...] = ()
     short_circuit_: bool = False
     location_models_: Dict[str, StaticTAM] = field(default_factory=dict)
     dist_models_: Dict[str, StaticTAM] = field(default_factory=dict)
@@ -508,6 +511,19 @@ def _refit_tail_family(ls_model: StaticTAM, df_tr: pd.DataFrame) -> None:
         ls_model.log_likelihood_ = _distributional._log_likelihood(ls_model, df_tr, residual)
 
 
+def _record_categoricals(ctx: _FitContext, result: _FitResult, report: Mapping[str, Any], view: pd.DataFrame) -> None:
+    """Add the bare numeric columns of ``report`` that ``auto_categorical`` made categories to ``inferred_categoricals_``."""
+    if ctx.bare_routes is None:
+        return
+    found = [
+        entry["column"] for entry in report["inferred_terms"]
+        if entry["compiled"].startswith("c(") and entry["column"] in view.columns
+        and pd.api.types.is_numeric_dtype(view[entry["column"]].dtype)
+        and not pd.api.types.is_bool_dtype(view[entry["column"]].dtype)
+    ]
+    result.inferred_categoricals_ = tuple(dict.fromkeys((*result.inferred_categoricals_, *found)))
+
+
 def _fit_entry(
     ctx: _FitContext,
     result: _FitResult,
@@ -524,6 +540,7 @@ def _fit_entry(
     comp_mu, tg_map = compile_tam_formula(mu_raw, view, b, report=report, **ctx.compile_kwargs)
     positions = report.pop("term_positions")
     result.compile_reports_[b] = report
+    _record_categoricals(ctx, result, report, view)
     result.compiled_formulas_[b] = comp_mu
     target, loss_name = ctx.target_col, ctx.loss_name
 
@@ -556,6 +573,7 @@ def _fit_entry(
             if sig_raw is not None:
                 sig_report: Dict[str, Any] = {}
                 comp_sig, sig_map = compile_tam_formula(sig_raw, view, b, report=sig_report, **ctx.compile_kwargs)
+                _record_categoricals(ctx, result, sig_report, view)
                 comp_sig = _resolve_tokens(comp_sig, tokens or {})
             else:
                 comp_sig, sig_map = "~ " + comp_mu.split("~", 1)[1].strip(), None
@@ -715,7 +733,8 @@ def fit_learners(ctx: _FitContext, df_tr: pd.DataFrame, df_va: Optional[pd.DataF
     view = ctx.decode(df_tr)
     if ctx.formula is None:
         formula = synthesize_tam_formula(
-            view, ctx.target_col, group_col=ctx.group_col, date_col=ctx.date_col, offset_col=ctx.offset_col
+            view, ctx.target_col, group_col=ctx.group_col, date_col=ctx.date_col, offset_col=ctx.offset_col,
+            bare_routes=ctx.bare_routes,
         )
     else:
         formula = ctx.expand_formula(ctx.formula, view)
@@ -741,9 +760,9 @@ def fit_learners(ctx: _FitContext, df_tr: pd.DataFrame, df_va: Optional[pd.DataF
     sig_raw = formula["sigma"] if isinstance(formula, dict) else None
     if ctx.promote == "continuous":
         protected = {c for c in (ctx.target_col, ctx.group_col, ctx.date_col, ctx.offset_col) if c}
-        mu_raw, promoted = promote_continuous_terms(mu_raw, view, protected, ctx.date_col)
+        mu_raw, promoted = promote_continuous_terms(mu_raw, view, protected, ctx.date_col, ctx.bare_routes)
         if sig_raw is not None:
-            sig_raw, more = promote_continuous_terms(sig_raw, view, protected, ctx.date_col)
+            sig_raw, more = promote_continuous_terms(sig_raw, view, protected, ctx.date_col, ctx.bare_routes)
             promoted = promoted + [c for c in more if c not in promoted]
         result.promoted_terms_ = promoted
 

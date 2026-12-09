@@ -61,7 +61,7 @@ y ~ x1 + e(x2) + e(x3, x4) + e(x5):x6 | g
 | `e(x)` | A smooth curve in `x`. |
 | `e(x3, x4)` | A smooth surface in `x3` and `x4` (one tensor product, also with 3 or more columns). `e(x3):e(x4)` and `te(e(x3), e(x4))` are the same. |
 | `e(x5):x6` | A curve in `x5` that changes with `x6`: with its level when `x6` is a category, in proportion to it when it is a number. `te(e(x5), x6)` is the same. |
-| `x1` (a bare column) | Yes/no or 0/1 columns, and integers growing with time such as `year`: a straight line. Text and categorical columns: one effect per level. Other numbers: a straight line. |
+| `x1` (a bare column) | A category (one effect per level) for text, boolean and categorical columns, 0/1 flags, and integers with few values (at most 50, three rows each) such as a month or a day of week. A straight line for the other numbers, and for integers growing with time such as `year`. |
 | `\| g` | One model per level of `g` (for example time of day). |
 | `y ~ .` | Every column except the target and the date. |
 | `c(region, topo='graph', coords='lat:lon')` | A categorical effect where nearby levels (regions with close coordinates) share information. |
@@ -76,8 +76,10 @@ y ~ x1 + e(x2) + e(x3, x4) + e(x5):x6 | g
 | `te(e(x), y)` | `e(x):y`: `y` enters as a bare column, so a category gives `c(y)` and a number `l(y)` |
 | `te(x, y)` | `x:y` |
 
-A key written on `te()`, such as `d`, goes to its `e()` factors; `ap` stays on the tensor product. A tensor of many
-columns is large: `high_dim_strategy="pairwise"` replaces an interaction of 3 or more numeric `e()` columns by all its
+A key written on `te()`, such as `d`, goes to its `e()` factors; `ap` stays on the tensor product. An `e()` factor over a
+numeric column of more than two values is always a smooth, whole numbers included: write `c(x)`, or the bare column, for
+a category (`e(x):day`, not `e(x, day)`, for one curve per level of an integer-coded `day`). A tensor of many columns is
+large: `high_dim_strategy="pairwise"` replaces an interaction of 3 or more numeric `e()` columns by all its
 pairs. A formula that cannot be read raises.
 
 A category never seen in training gets the average effect.
@@ -151,14 +153,27 @@ model.fit(df_fit, dev_data=df_dev, val_data=df_val, refit_on_full=True)   # your
 ## 5. Outputs, families and transforms
 
 Text, categorical and boolean columns are passed as they are, in training, validation and prediction; an unseen level
-gets the mean effect. An integer column that codes categories is written `c(col)`. A formula without any `e()` term is
+gets the mean effect. Integer codes of categories need no `c()`: see
+below. A formula without any `e()` term is
 fitted once, as written, with no blend: write `e(x)` instead of `s(x)` to blend the bases. A real-valued target of tiny variance (below `1e-4`) is standardised inside the model and every
 output is in its own units.
+
+**Which bare columns are categories.** With `auto_categorical=True` (default) the formula below needs no `c()` and no
+change of dtype: `month`, `day_type_week` and the two flags are categories, `Load_d7` and `trend` are straight lines.
+
+```text
+Load ~ e(temperature, d=10) + e(toy, d=12, cyclic=True) + Load_d7 + trend + day_type_week + month + period_holiday:day_type_jf
+```
+
+The choice is made once, on the training rows, and `inferred_categoricals_` lists the numeric columns that became
+categories. `l(x)` forces a straight line and `c(x)` a category, even above `max_cat_cardinality` (default 50). A rounded
+measurement, such as a temperature in whole degrees, has few values and becomes a category: write `l(x)` or `e(x)` for it.
+`auto_categorical=False` keeps text and categorical columns, and integers with 3 to 12 values, as the only categories.
 
 | Parameter | Default | Meaning |
 |---|---|---|
 | `mean` | `True` | The mean forecast, `y_pred`. |
-| `quantiles` | `True` | The 5, 10, 50, 90 and 95% quantiles (`q_05` ... `q_95`), or your own tuple, read from the predictive distribution. With `distributional=False` they are direct asymmetric-L2 fits, which are expectiles, and a warning says so. |
+| `quantiles` | `True` | The 5, 10, 50, 90 and 95% quantiles (`q_05` ... `q_95`), or your own tuple, read from the predictive distribution. With `distributional=False` the default fits no level; levels you give are direct asymmetric-L2 fits, which are expectiles, and a warning says so. |
 | `expectiles` | `None` | Levels fitted directly by asymmetric least squares, read with `predict_expectiles`. |
 | `distributional` | `True` | A full predictive distribution and its spread, `sigma`. |
 | `family` | `"auto"` | Read from the target: yes/no, counts, positive with zeros, or real values. You can also name one, for example `"gamma"`, `"huber"` or `"student_t"`. `"tweedie(1.3)"` sets the Tweedie power; `"tweedie"` estimates it. With a modelled scale, a gamma target has gamma intervals. |
@@ -173,10 +188,10 @@ output is in its own units.
 |---|---|
 | `predict(df)` | `y_pred`, the `q_XX` columns and `sigma`. |
 | `predict_mean`, `predict_quantiles`, `predict_quantile` | One output at a time. |
-| `cdf(df)`, `crps(df)` | The probability below the observed value, and the CRPS per row (for a 0/1 target, the Brier score of the predicted probability). |
+| `cdf(df)`, `crps(df)` | The probability below the observed value, and the CRPS per row (for a 0/1 target, the Brier score of the predicted probability). With `distributional=False` both use the constant residual scale of the family. |
 | `anomaly_score(df)` | How surprising each observation is, and on which side. |
 | `decompose(df)` | One column per formula term, plus the intercept; the columns add up to the forecast. |
-| `predict_expectiles(df, taus=...)` | One `e_XX` column per level: the direct fits of `expectiles=`, else the expectiles of the predictive distribution. |
+| `predict_expectiles(df, taus=...)` | One `e_XX` column per level: the direct fits of `expectiles=`, else the expectiles of the predictive distribution. A model with neither raises, and so does `predict_quantiles` when `distributional=False` and the level was not given in `quantiles`. |
 | `edf()` | The effective number of parameters, a float; `edf(by_term=True)` gives `{basis: {term: value}}`. |
 | `describe()`, `summary()` | A text report, and the same facts as a dict. `summary()["scale_guard"]` gives per basis `train_clamp_row_share`, `train_clamp_cap_hit`, `constant_fallback` and `fallback_reason`. |
 
@@ -193,6 +208,7 @@ Fitted models can be saved with `pickle`.
 | `mean`, `quantiles`, `distributional`, `family` | Section 5 |
 | `target_transform`, `transform_ref`, `scale_guard` | Section 5 |
 | `promote` | `None`; `"continuous"` turns bare numeric columns into `e()` |
+| `auto_categorical`, `max_cat_cardinality` | `True`, 50 (Section 5) |
 | `offset_col`, `random_state` | `None`, 42 |
 
 Expert options are listed by `help(TAMv1)`, and changes by `CHANGELOG.md`. The low-level models `StaticTAM`,

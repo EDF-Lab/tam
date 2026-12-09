@@ -10,7 +10,7 @@ import itertools
 import re
 import warnings
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -79,7 +79,9 @@ def _is_strict_categorical_series(s: pd.Series) -> bool:
 
 
 #: <bare_router>
-def route_bare_column(series: pd.Series, date_values: Optional[Any] = None, *, promote: bool = False) -> Tuple[str, int]:
+def route_bare_column(
+    series: pd.Series, date_values: Optional[Any] = None, *, promote: bool = False, max_cat_cardinality: Optional[int] = None
+) -> Tuple[str, int]:
     """Route a bare column of a formula to a term kind, by dtype and geometry.
 
     Returns ``(kind, rule)``; ``kind`` is ``"l"`` (linear), ``"c_ordinal"``, ``"c_nominal"`` or ``"e"`` (smooth). The first
@@ -93,10 +95,15 @@ def route_bare_column(series: pd.Series, date_values: Optional[Any] = None, *, p
     5. Anything else numeric: ``"l"``, or ``"e"`` when ``promote`` is set.
 
     A float column whose values are all whole numbers counts as an integer.
+
+    With ``max_cat_cardinality`` (the ``auto_categorical`` option of the estimators) rules 1 and 4 change: a ``bool`` and
+    a whole-number column of at most two values are ``"c_nominal"``, and so is an integer with at most
+    ``max_cat_cardinality`` distinct values and at least three rows per value. Rule 2 still comes first for an integer.
     """
+    wide = max_cat_cardinality is not None
     dtype = series.dtype
     if pd.api.types.is_bool_dtype(dtype):
-        return "l", 1
+        return ("c_nominal", 4) if wide else ("l", 1)
     if isinstance(dtype, pd.CategoricalDtype):
         return ("c_ordinal", 3) if dtype.ordered else ("c_nominal", 4)
     if pd.api.types.is_object_dtype(dtype) or pd.api.types.is_string_dtype(dtype):
@@ -107,22 +114,60 @@ def route_bare_column(series: pd.Series, date_values: Optional[Any] = None, *, p
     present = numeric.notna().to_numpy()
     values = numeric.to_numpy(dtype=float)[present]
     unique = np.unique(values)
-    if len(unique) == 2 and unique[0] == 0.0 and unique[1] == 1.0:
+    if not wide and len(unique) == 2 and unique[0] == 0.0 and unique[1] == 1.0:
         return "l", 1
     whole = len(values) > 0 and bool(np.all(np.isfinite(values))) and bool(np.allclose(values, np.round(values), atol=1e-9))
+    if wide and whole and len(unique) <= 2:
+        return "c_nominal", 4  # the levels of a category are whole-number codes
     if whole and len(unique) >= 3:
         if date_values is not None:
             order = np.argsort(np.asarray(date_values)[present], kind="stable")
             if bool(np.all(np.diff(values[order]) >= 0)):
                 return "l", 2
-        if len(unique) <= 12 and len(unique) < len(values):
+        few = (
+            len(unique) <= max_cat_cardinality and len(values) >= 3 * len(unique)
+            if wide else len(unique) <= 12 and len(unique) < len(values)
+        )
+        if few:
             return "c_nominal", 4
     return ("e" if promote else "l"), 5
 #: </bare_router>
 
 
+#: The route of each column, ``{column: (kind, rule)}``, as :func:`route_bare_column` gave it on the training rows.
+Routes = Mapping[str, Tuple[str, int]]
+
+
+def bare_column_routes(df: pd.DataFrame, date_col: Optional[str], max_cat_cardinality: int) -> Dict[str, Tuple[str, int]]:
+    """The route of every column of ``df`` with the wider categories, to be reused unchanged by every fit on parts of it."""
+    dates = _date_values(df, date_col)
+    return {
+        column: route_bare_column(df[column], dates, max_cat_cardinality=max_cat_cardinality)
+        for column in df.columns if column != date_col
+    }
+
+
+def _routed(
+    column: str, df: pd.DataFrame, dates: Optional[Any], routes: Optional[Routes], promote: bool = False
+) -> Tuple[str, int]:
+    """The route of ``column``: the one fixed in ``routes``, else the router on the rows of ``df``."""
+    if routes is None or column not in routes:
+        return route_bare_column(df[column], dates, promote=promote)
+    kind, rule = routes[column]
+    if promote and (kind, rule) == ("l", 5) and pd.api.types.is_numeric_dtype(df[column].dtype):
+        return "e", rule
+    return kind, rule
+
+
 def _is_te_categorical(series: pd.Series, date_values: Optional[Any] = None) -> bool:
-    """Whether a margin of ``e(a, b)`` is a category: the router says so, or the column is binary."""
+    """Whether an ``e()`` factor of an interaction is a category: the column is not a number, or is binary.
+
+    A numeric column of more than two values is a smooth, as ``e()`` on its own: the router is for bare columns.
+    """
+    if _is_strict_categorical_series(series):
+        return True
+    if series.nunique(dropna=True) > 2:
+        return False
     kind, rule = route_bare_column(series, date_values)
     return kind in ("c_ordinal", "c_nominal") or rule == 1
 
@@ -196,6 +241,7 @@ def synthesize_tam_formula(
     group_col: Optional[str] = None,
     date_col: Optional[str] = None,
     offset_col: Optional[str] = None,
+    bare_routes: Optional[Routes] = None,
 ) -> str:
     """Synthesize a structural formula from DataFrame dtypes, with the bare-term router (smooth when numeric)."""
     exclude = {target_col}
@@ -211,7 +257,7 @@ def synthesize_tam_formula(
     for col in df.columns:
         if col in exclude:
             continue
-        kind, _ = route_bare_column(df[col], dates, promote=True)
+        kind, _ = _routed(col, df, dates, bare_routes, promote=True)
         if kind == "e":
             terms.append(f"e({col})")
         elif kind == "l":
@@ -258,7 +304,8 @@ def split_group_routing(formula: str) -> Tuple[str, Optional[str]]:
 
 
 def promote_continuous_terms(
-    formula: str, df: pd.DataFrame, protected: Optional[set] = None, date_col: Optional[str] = None
+    formula: str, df: pd.DataFrame, protected: Optional[set] = None, date_col: Optional[str] = None,
+    bare_routes: Optional[Routes] = None,
 ) -> Tuple[str, List[str]]:
     """Rewrite each bare continuous column of a formula as ``e(column)``.
 
@@ -284,7 +331,7 @@ def promote_continuous_terms(
             and t in df.columns
             and pd.api.types.is_numeric_dtype(df[t].dtype)
             and not pd.api.types.is_bool_dtype(df[t].dtype)
-            and route_bare_column(df[t], dates, promote=True)[0] == "e"
+            and _routed(t, df, dates, bare_routes, promote=True)[0] == "e"
             and df[t].nunique(dropna=True) > 2
         ):
             out.append(f"e({t})")
@@ -869,12 +916,11 @@ def _record_route(report: Optional[Dict[str, Any]], term: str, column: str, rule
         report["inferred_terms"].append({"term": term, "column": column, "rule": rule, "compiled": compiled})
 
 
-def _route_bare_term(
-    col: str, df: pd.DataFrame, dates: Optional[Any], drops: "_DropLog", report: Optional[Dict[str, Any]], term: str
-) -> str:
+def _route_bare_term(st: "_Compilation", col: str, term: str) -> str:
     """Compile a bare column with the router and record the rule that produced it."""
+    df, drops, report = st.df, st.drops, st.report
     if col in df.columns:
-        kind, rule = route_bare_column(df[col], dates)
+        kind, rule = _routed(col, df, st.dates, st.bare_routes)
     else:
         kind, rule = "l", 5
     compiled = f"l({col})" if kind == "l" else _format_cat_term(col, df, drops=drops)
@@ -898,6 +944,7 @@ def compile_tam_formula(
     date_col: Optional[str] = None,
     report: Optional[Dict[str, Any]] = None,
     placement: str = "uniform",
+    bare_routes: Optional[Routes] = None,
 ) -> Tuple[str, Dict[str, List[str]]]:
     """Compile a structural ``TAM`` formula into a ``StaticTAM`` formula for ``target_basis``.
 
@@ -912,7 +959,8 @@ def compile_tam_formula(
     factors as all its pairs instead.
 
     A bare column is routed by dtype and geometry (:func:`route_bare_column`); ``date_col`` lets a date-ordered integer
-    such as ``year`` be a linear term. A non-cyclic ``e(...)`` term compiled to ``s``, ``f``, ``p`` or ``w`` extrapolates
+    such as ``year`` be a linear term. ``bare_routes`` fixes the routes of the bare columns (:func:`bare_column_routes`), so
+    that parts of one frame compile alike. A non-cyclic ``e(...)`` term compiled to ``s``, ``f``, ``p`` or ``w`` extrapolates
     as a constant (``extrapolate='constant'``) unless the term sets ``extrapolate=`` itself; terms written directly as
     ``s(...)``, ``f(...)``, ``p(...)`` or ``w(...)`` keep the defaults of their basis.
 
@@ -944,6 +992,7 @@ def compile_tam_formula(
         date_col=date_col,
         report=report,
         placement=placement,
+        bare_routes=bare_routes,
     )
     if dropped:
         details = "; ".join(f"{key} in {term!r}" for term, key in dropped)
@@ -970,6 +1019,7 @@ class _Compilation:
     drops: "_DropLog"
     report: Optional[Dict[str, Any]]
     placement: str = "uniform"
+    bare_routes: Optional[Routes] = None
     compiled_terms: List[str] = field(default_factory=list)
     #: ``(user term, index in compiled_terms)`` of every compiled term that a user term wrote.
     claims: List[Tuple[str, int]] = field(default_factory=list)
@@ -1119,7 +1169,7 @@ def _compile_interaction(st: "_Compilation", t: str, logical_key: str) -> None:
     names: List[str] = []
     for factor, is_category, count in zip(factors, categorical, n_unique):
         if factor.kind == "bare":
-            margins.append(_route_bare_term(factor.text, df, dates, drops, st.report, t))
+            margins.append(_route_bare_term(st, factor.text, t))
             names.append(factor.text)
         elif factor.kind == "e":
             if is_category:
@@ -1155,16 +1205,9 @@ def _compile_interaction(st: "_Compilation", t: str, logical_key: str) -> None:
 
 def _compile_bare_term(st: _Compilation, t: str) -> None:
     """A bare column, routed by its dtype and geometry."""
-    df = st.df
-    dates = st.dates
-    drops = st.drops
-    report = st.report
-    formula = st.formula
-    compiled_terms = st.compiled_terms
     if not _IDENT_RE.match(t):
-        raise ValueError(f"Malformed formula term {t!r} in {formula!r}")
-    compiled = _route_bare_term(t, df, dates, drops, report, t)
-    compiled_terms.append(compiled)
+        raise ValueError(f"Malformed formula term {t!r} in {st.formula!r}")
+    st.compiled_terms.append(_route_bare_term(st, t, t))
     st.claim(t, f"effect_{t}")
 
 
@@ -1293,6 +1336,7 @@ def _compile_tam_formula(
     date_col: Optional[str] = None,
     report: Optional[Dict[str, Any]] = None,
     placement: str = "uniform",
+    bare_routes: Optional[Routes] = None,
 ) -> Tuple[str, Dict[str, List[str]], List[Tuple[str, str]]]:
     """Implementation of :func:`compile_tam_formula`; also returns the ``(term, keyword)`` pairs that were ignored."""
     if target_basis in QUANTILE_TWINS:
@@ -1316,7 +1360,7 @@ def _compile_tam_formula(
     st = _Compilation(
         formula=formula, df=df, target_basis=target_basis, dates=dates, n_train=n_train,
         high_dim_strategy=high_dim_strategy, max_te_dim=max_te_dim, has_generic_e=has_generic_e, drops=drops, report=report,
-        placement=placement,
+        placement=placement, bare_routes=bare_routes,
     )
     compiled_terms, term_group_map = st.compiled_terms, st.term_group_map
     has_offset = False

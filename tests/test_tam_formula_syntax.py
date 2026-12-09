@@ -26,8 +26,10 @@ SAME_WRITINGS = (
     ("te(e(x), z)", "e(x):z"),
     ("te(e(x), c(g))", "e(x):c(g)"),
     ("te(e(x), g)", "e(x):g", "e(x, g)", "e(x):e(g)", "te(e(x), e(g))"),
-    ("e(x, month)", "e(x):e(month)", "te(e(x), e(month))", "e(x):month"),
-    ("e(g, month)", "e(g):e(month)", "g:month"),
+    ("e(x, month)", "e(x):e(month)", "te(e(x), e(month))"),  # month inside e() is a smooth, integer codes included
+    ("te(e(x), month)", "e(x):month"),  # the bare month is a category
+    ("e(g, month)", "e(g):e(month)", "te(e(g), e(month))"),
+    ("e(g):month", "g:month"),
     ("te(x, z)", "x:z"),
     ("te(s(x, k=5), z)", "s(x, k=5):z"),
     ("e(x, z, d=6)", "te(e(x), e(z), d=6)", "e(x, d=6):e(z, d=6)", "te(e(x, d=6), e(z, d=6))"),

@@ -108,12 +108,13 @@ TAMV1_DEFAULTS = {
     "random_state": 42, "quantile_method": "auto", "val_size": None, "cv_folds": None, "cv_embargo": 0,
     "select_candidates": ("holdout_refit", "cv"), "ordered": None, "min_ls_samples": 100, "refit_rounds": 0,
     "tail_family": "auto", "high_dim_strategy": "full", "max_te_dim": 2, "engine_kwargs": None, "placement": "uniform", "expectiles": None,
+    "auto_categorical": True, "max_cat_cardinality": 50,
 }
 #: What the preset gets from its method or from the facade, whatever the defaults of the estimator become.
 EXPERT_DEFAULTS = (
     "basis", "strategy", "criterion", "quantile_method", "val_size", "cv_folds", "cv_embargo", "select_candidates",
     "ordered", "min_ls_samples", "transform_kwargs", "scale_by_group", "refit_rounds", "tail_family",
-    "high_dim_strategy", "max_te_dim", "engine_kwargs", "placement",
+    "high_dim_strategy", "max_te_dim", "engine_kwargs", "placement", "auto_categorical", "max_cat_cardinality",
 )
 
 
@@ -145,6 +146,12 @@ def test_the_rules_the_preset_has_no_argument_for_are_pinned_by_what_they_give()
     routed = {name: route_bare_column(series)[0] for name, series in columns.items()}
     assert routed == {
         "binary": "l", "text": "c_nominal", "levels": "c_nominal", "more_levels": "l", "real": "l", "ordered": "c_ordinal",
+    }, FIX
+    # with auto_categorical, on by default in the presets
+    routed = {name: route_bare_column(series, max_cat_cardinality=50)[0] for name, series in columns.items()}
+    assert routed == {
+        "binary": "c_nominal", "text": "c_nominal", "levels": "c_nominal", "more_levels": "c_nominal", "real": "l",
+        "ordered": "c_ordinal",
     }, FIX
     quantiles = ta.TAMv1("y ~ e(x)", family="poisson").fit(frame).estimator_.predict_quantiles(frame.iloc[:20], taus=[0.1, 0.9])
     np.testing.assert_array_equal(quantiles.to_numpy(), np.round(quantiles.to_numpy()))  # a count target has count quantiles

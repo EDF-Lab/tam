@@ -75,6 +75,36 @@ through unchanged, and the engine default of `c()` stays `unseen='edge'`. The fo
 formula `y ~ .` use the same router, so they never disagree. `y ~ .` and `y ~ . | g` are written from the dtypes of the
 training columns, leaving out the target, `date_col`, `group_col` and `offset_col`.
 
+**Wider categories (`auto_categorical`).** `sTAM`, and so `TAM` and `TAMv1`, route bare columns with
+`auto_categorical=True` by default; `compile_tam_formula` on its own follows the table above. Rules 2, 3 and 5 are
+unchanged, and these replace rules 1 and 4:
+
+| Column | Compiles to |
+|---|---|
+| `bool`, string, unordered Categorical | `c(x, topo='nominal', unseen='mean')` |
+| whole numbers with at most two values (0/1 flags) | `c(x, topo='nominal', unseen='mean')` |
+| integer with at most `max_cat_cardinality` (50) values and at least 3 rows per value, not caught by rule 2 | `c(x, topo='nominal', unseen='mean')` |
+
+- A column of two values that are not whole numbers stays linear: the levels of a category are whole-number codes.
+- The routes are fixed once per `fit`, on all the training rows, and used by every fold, candidate and refit; the
+  compiled formulas then serve every prediction. `val_data` does not enter them.
+- They apply to bare columns, including the bare factors of `a:b` and `te()`, to `y ~ .` and to `promote="continuous"`.
+  Neither table applies to an `e()` feature, and `l(x)` and `c(x)` are taken as written.
+- An `e()` feature is a category only when its column is text, categorical or boolean, or, in an interaction, binary. A
+  numeric column of more than two values is a smooth, alone, in `te()` and in `a:b`.
+- `inferred_categoricals_` lists the numeric bare columns that entered as categories.
+- A rounded measurement (whole degrees, whole percents) with few enough values is a category: write `l(x)` or `e(x)`,
+  or set `auto_categorical=False`.
+- A column of codes below zero that is read by `c()` and also by another term loses the categorical effect of those
+  levels (the engine then takes the levels to be `0 .. max`); shift the codes, or use the column once.
+
+```{literalinclude} ../../../../src/tam/estimators/stam.py
+:language: python
+:start-after: "#: <fixed_routes>"
+:end-before: "#: </fixed_routes>"
+:caption: src/tam/estimators/stam.py (routes fixed at fit)
+```
+
 **Keys of `e()`.** A key with no target on a basis is dropped, and the dropped-keyword warning names it.
 
 | Key | `s` | `f` | `p` | `w` | `c` (categorical) |
@@ -93,7 +123,7 @@ spline of 3, a Fourier term of `m = 3`, a Chebyshev term of degree 6, a wavelet 
 
 **Interactions.** `a:b`, `te(a, b)` with an `e()` or a bare factor, and `e(a, b)` go through one function. It opens nested
 `te()` and colons, gives `e(a, b)` one factor per feature, and compiles each factor on its own: an `e()` feature to a margin
-of the basis, or to `c()` when the router of the bare columns (below) or its two values make it a category; a bare column
+of the basis, or to `c()` when its column is text, categorical, boolean or binary; a bare column
 through that router; a term as written, rewritten to the basis in a formula without `e()` fitted with a single basis. The margin keys of a `te()`
 (sizes, `smoothness`, `cyclic`, `extrapolate`, placement) go to its `e()` factors that do not set them, the other keys stay on
 the tensor product. The factors give one `te()`; a linear basis writes them one by one, and a multivariate basis writes
@@ -377,8 +407,8 @@ the formula as written.
 
 ## Columns, single fits, families and units
 
-- **Columns.** The codec above makes text, categorical and bool columns usable as they are; an integer column of categories is
-  written `c(col)`.
+- **Columns.** The codec above makes text, categorical and bool columns usable as they are; integer columns of categories
+  follow the wider categories above, or are written `c(col)`.
 - **No `e()` term.** The blend of several bases is triggered by `e()` terms only (write `e(x)` rather than `s(x)` to get it). When neither head holds one and several bases are asked, one learner
   is fitted under the key `"s"`, which leaves written terms as they are; there is no blend
   and `summary()["short_circuit"]` is `True`. A single basis still rewrites `s()` terms into it (`basis="sq"` places their knots).

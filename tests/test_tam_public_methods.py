@@ -74,10 +74,52 @@ def test_the_all_in_one_fit_agrees_with_the_separate_fits():
     assert np.allclose(both.predict_quantiles(TEST), dist_only.predict_quantiles(TEST))
 
 
-@pytest.mark.parametrize("quantiles", [TAUS, True])
-def test_the_direct_path_says_that_it_fits_expectiles(quantiles):
+@pytest.mark.parametrize("keywords", [{}, {"distributional": False}])
+def test_no_asymmetric_model_is_fitted_without_being_asked(keywords):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        model = TAMv1("y ~ e(x)", family="gaussian", **keywords).fit(TRAIN)
+    assert not model.expectile_models_
+    expected = ["y_pred"] if keywords else ["y_pred", "q_05", "q_10", "q_50", "q_90", "q_95", "sigma"]
+    assert list(model.predict(TEST).columns) == expected
+
+
+def test_the_calls_of_a_model_without_levels_or_distribution():
+    model = TAMv1("y ~ e(x)", basis="s", distributional=False).fit(TRAIN)
+    for call, message in [
+        (lambda: model.predict_quantiles(TEST), "No quantile levels configured"),
+        (lambda: model.predict_quantiles(TEST, taus=TAUS), "No quantile fit for the levels"),
+        (lambda: model.predict_quantile(TEST, 0.5), "No quantile fit for the levels"),
+        (lambda: model.predict_expectiles(TEST), "none is configured"),
+        (lambda: model.predict_expectiles(TEST, taus=TAUS), "No expectile fit for the levels"),
+    ]:
+        with pytest.raises(ValueError, match=message):
+            call()
+    # the distribution function and the CRPS use the constant residual scale
+    assert np.all(np.isfinite(model.crps(TEST))) and np.all((model.cdf(TEST) >= 0.0) & (model.cdf(TEST) <= 1.0))
+
+
+def test_expectile_fits_are_not_handed_out_as_quantiles():
+    model = TAMv1("y ~ e(x)", basis="s", distributional=False, expectiles=TAUS).fit(TRAIN)
+    with pytest.raises(ValueError, match="predict_expectiles"):
+        model.predict_quantiles(TEST, taus=TAUS)
+
+
+def test_a_level_that_was_not_fitted_directly_is_refused():
+    with pytest.warns(UserWarning):
+        model = TAMv1("y ~ e(x)", basis="s", distributional=False, quantiles=[0.1, 0.9]).fit(TRAIN)
+    with pytest.raises(ValueError, match="No quantile fit for the levels"):
+        model.predict_quantiles(TEST, taus=[0.5])
+
+
+def test_nothing_to_fit_is_an_error():
+    with pytest.raises(ValueError, match="At least one of mean, quantiles, or distributional"):
+        TAMv1("y ~ e(x)", mean=False, distributional=False)
+
+
+def test_the_direct_path_says_that_it_fits_expectiles():
     with pytest.warns(UserWarning) as caught:
-        model = TAMv1("y ~ e(x)", basis="s", distributional=False, quantiles=quantiles).fit(TRAIN, val_data=VAL)
+        model = TAMv1("y ~ e(x)", basis="s", distributional=False, quantiles=TAUS).fit(TRAIN, val_data=VAL)
     assert [str(w.message) for w in caught if str(w.message).startswith("Direct fitting")] == [MESSAGE]
     assert np.all(np.isfinite(model.predict_quantiles(TEST)))
 

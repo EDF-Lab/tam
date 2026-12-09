@@ -63,6 +63,7 @@ from .formula_compiler import (
     promote_continuous_terms,
     split_group_routing,
     synthesize_tam_formula,
+    bare_column_routes,
 )
 from .otam import CRPS_TAUS_19, infer_family, pinball_loss, tau_col
 
@@ -115,9 +116,11 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
     wavelets). The blend of several bases comes from ``e()`` terms only: write ``e(x)`` rather than ``s(x)`` to get it.
     With a single basis, the ``s()`` terms of a formula without ``e()`` are rewritten to it.
 
-    Text, categorical and boolean columns are used as they are. ``family`` also takes ``"tweedie(1.3)"``; with
+    Text, categorical and boolean columns are used as they are; with ``auto_categorical`` the integer-coded categories
+    are read as such too (see :func:`~tam.estimators.formula_compiler.route_bare_column`). ``family`` also takes ``"tweedie(1.3)"``; with
     ``"tweedie"`` the power is estimated from the training rows. ``quantiles`` are read from the predictive distribution
-    when ``distributional=True``; ``expectiles`` asks for direct asymmetric-L2 fits, read with
+    when ``distributional=True``; with ``distributional=False`` only levels given as a tuple are fitted (``True`` fits
+    none); ``expectiles`` asks for direct asymmetric-L2 fits, read with
     :meth:`predict_expectiles`. A Gaussian target whose training variance is below ``1e-4`` is fitted standardised and
     every output is given back in its own units.
     """
@@ -157,13 +160,13 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         engine_kwargs: Optional[Dict[str, Any]] = None,
         placement: str = "uniform",
         expectiles: Optional[Sequence[float]] = None,
+        auto_categorical: bool = True,
+        max_cat_cardinality: int = 50,
     ) -> None:
         self._init_params = {k: v for k, v in locals().items() if k not in ("self", "__class__")}
         levels = tuple(sorted({float(t) for t in expectiles})) if expectiles is not None else ()
         if any(not 0.0 < t < 1.0 for t in levels):
             raise ValueError(f"expectiles are levels in (0, 1); got {expectiles!r}.")
-        if not (mean or quantiles or distributional or levels):
-            raise ValueError("At least one of mean, quantiles, or distributional must be True.")
         if strategy not in STRATEGIES:
             raise ValueError(f"strategy must be one of {STRATEGIES}; got {strategy!r}.")
         candidates = tuple(select_candidates)
@@ -176,6 +179,9 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         check_cyclic_placement(formula)
         if cv_embargo < 0:
             raise ValueError("cv_embargo must be non-negative.")
+        if int(max_cat_cardinality) < 2:
+            raise ValueError(f"max_cat_cardinality must be at least 2; got {max_cat_cardinality!r}.")
+        self.auto_categorical, self.max_cat_cardinality = bool(auto_categorical), int(max_cat_cardinality)
         clean_formula, routed_group = self._split_routing(formula)
         if routed_group is not None:
             if group_col is not None and group_col != routed_group:
@@ -214,11 +220,16 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         self.placement = str(placement).lower()
         self.engine_kwargs = dict(engine_kwargs) if engine_kwargs is not None else {}
         if quantiles is True:
-            # The default levels are not added to expectiles asked for on their own.
-            self.taus_: Tuple[float, ...] = () if levels and not self.distributional else _DEFAULT_TAUS
+            # The default levels are read from a predictive distribution; without one, no level is fitted unasked.
+            self.taus_: Tuple[float, ...] = _DEFAULT_TAUS if self.distributional else ()
         else:
             self.taus_ = () if quantiles is False else tuple(float(t) for t in quantiles)
         self.expectiles_: Tuple[float, ...] = levels
+        if not (self.mean or self.taus_ or self.distributional or levels):
+            raise ValueError(
+                "At least one of mean, quantiles, or distributional must be True (with distributional=False, quantiles=True "
+                "fits no level: give the levels, or expectiles=...)."
+            )
         if levels and self.target_transform != "none":
             raise ValueError("expectiles do not commute with a target_transform: fit them on the target itself.")
         _, self._family_power_ = parse_family(family)
@@ -273,6 +284,21 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         self.date_col_, self.group_col_, self._pooled_group_term_, self.auto_detection_ = resolved
         self.group_routing_["group_col"] = self.group_col_
 
+    #: <fixed_routes>
+    def _fix_routes(self, df: pd.DataFrame, target_col: str) -> None:
+        """Route every column once, on all the training rows, so that folds, candidates and refits compile alike.
+
+        A candidate or a refit of ``strategy="select"`` takes the routes of the estimator it was cloned from.
+        """
+        locked = self._init_params.get("_bare_routes")
+        if locked is not None:
+            self.bare_routes_: Optional[Dict[str, Tuple[str, int]]] = locked
+        elif self.auto_categorical:
+            self.bare_routes_ = bare_column_routes(df.drop(columns=[target_col]), self.date_col_, self.max_cat_cardinality)
+        else:
+            self.bare_routes_ = None
+    #: </fixed_routes>
+
     def _encode(self, frame: pd.DataFrame) -> pd.DataFrame:
         codec = getattr(self, "codec_", None)
         return codec.encode(frame) if codec is not None else frame
@@ -290,7 +316,10 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
             lhs, rhs = text.split("~", 1)
             if rhs.strip() != ".":
                 return text
-            full = synthesize_tam_formula(view, target_col, group_col=self.group_col_, date_col=self.date_col_, offset_col=None)
+            full = synthesize_tam_formula(
+                view, target_col, group_col=self.group_col_, date_col=self.date_col_, offset_col=None,
+                bare_routes=self.bare_routes_,
+            )
             rhs = full.split("~", 1)[1].strip()
             return f"{lhs.strip()} ~ {rhs}" if lhs.strip() else f"~ {rhs}"
 
@@ -323,7 +352,8 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         formula = self._formula_clean_
         if formula is None:
             formula = synthesize_tam_formula(
-                view, target_col, group_col=self.group_col_, date_col=self.date_col_, offset_col=self.offset_col
+                view, target_col, group_col=self.group_col_, date_col=self.date_col_, offset_col=self.offset_col,
+                bare_routes=self.bare_routes_,
             )
         else:
             formula = self._expand_dot(formula, view, target_col)
@@ -332,7 +362,7 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
             if not isinstance(text, str) or "~" not in text:
                 return bases
             if self.promote == "continuous":
-                text, _ = promote_continuous_terms(text, view, protected, self.date_col_)
+                text, _ = promote_continuous_terms(text, view, protected, self.date_col_, self.bare_routes_)
             terms = split_args_respecting_parentheses(text.split("~", 1)[1], delimiter="+")
             if any(_term_has_e(term.strip()) for term in terms):
                 return bases
@@ -356,6 +386,7 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
             max_te_dim=self.max_te_dim, placement=getattr(self, "placement", "uniform"), decode=self._decoded, expand_formula=lambda f, v: self._expand_dot(f, v, target_col),
             fit_single=self._fit_single_stam, identical=self._identical_compiled_formulas,
             expectiles=self.expectiles_, single_fit=len(bases) < len(resolve_bases(self.basis)),
+            bare_routes=self.bare_routes_,
         )
 
     # --- fit ---------------------------------------------------------------------------------------------------------
@@ -405,6 +436,7 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
 
         df, target_col = self._normalize_input(X, y)
         self._resolve_auto(df, target_col)
+        self._fix_routes(df, target_col)
         folds = None if blocks is None else block_folds(blocks, self.date_col_, self.ordered)
         overlap = None if val_data is None else self._shared_rows(df, val_data)
         df_fit = self._preprocess(df, target_col)
@@ -596,6 +628,7 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         locked = (self.date_col_, self.group_col_, self._pooled_group_term_, self.auto_detection_)
         model._init_params = {
             **model._init_params, "_resolved_columns": locked, "_parts_of_one_frame": parts_of_one_frame, "_is_clone": True,
+            "_bare_routes": self.bare_routes_,
         }
         return model
     #: </stam_strategies>
@@ -639,6 +672,7 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         spec = parse_split(split, "select", self.val_size)
         df, target_col = self._normalize_input(X, y)
         self._resolve_auto(df, target_col)
+        self._fix_routes(df, target_col)
         group = self.group_col_
         one_frame = val is None
         if one_frame:
@@ -830,7 +864,12 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         """
         self._check_fitted()
         levels = [float(t) for t in (taus if taus is not None else self.expectiles_ or self.taus_)]
-        if not levels or any(not 0.0 < t < 1.0 for t in levels):
+        if not levels:
+            raise ValueError(
+                "predict_expectiles needs levels in (0, 1) and none is configured: pass taus=..., or fit with "
+                "expectiles=... or distributional=True."
+            )
+        if any(not 0.0 < t < 1.0 for t in levels):
             raise ValueError(f"predict_expectiles needs levels in (0, 1); got {levels}.")
         df_new = self._encode(df_new)
         unique = sorted(set(levels))
