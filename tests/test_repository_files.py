@@ -48,3 +48,26 @@ def test_contributing_describes_shared_feature_branches_and_the_print_rule():
     text = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
     assert "Shared Feature Branches" in text and "feat/*" in text and "three working days" in text and "No `print()` in new code" in text
     assert "student" not in text.lower()
+
+
+def test_the_readme_counts_the_effect_classes_of_the_spectrum():
+    spectrum = pytest.importorskip("tam.model.spectrum")
+    members = [getattr(spectrum, name) for name in spectrum.__all__]
+    effects = [m for m in members if isinstance(m, type) and issubclass(m, spectrum.BaseEffect) and m is not spectrum.BaseEffect]
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert {int(n) for n in re.findall(r"(\d+)-effect", readme)} == {len(effects)}
+    assert "the effect classes exported by `tam.model.spectrum`" in readme
+
+
+def test_the_version_and_its_doi_agree_across_the_release_files():
+    tam = pytest.importorskip("tam")
+    read = {name: (ROOT / name).read_text(encoding="utf-8") for name in ("README.md", "references.bib", "CITATION.cff", "CHANGELOG.md")}
+    version = tam.__version__
+    assert re.search(r"(?m)^## \[(\d[^\]]*)\]", read["CHANGELOG.md"]).group(1) == version
+    assert re.search(r"(?m)^version:\s*(\S+)", read["CITATION.cff"]).group(1) == version
+    assert f"release = '{version}'" in (ROOT / "docs" / "source" / "conf.py").read_text(encoding="utf-8")
+    entry = r"title=\{TAM: Time series Additive Model \(v" + re.escape(version) + r"\)\},[^@]*?doi=\{([^}]+)\}"
+    in_readme, in_bib = (re.search(entry, read[name]).group(1) for name in ("README.md", "references.bib"))
+    assert in_readme == in_bib
+    # the citation file keeps the DOI of all versions only
+    assert in_readme not in read["CITATION.cff"] and len(re.findall(r"10\.5281/zenodo\.\d+", read["CITATION.cff"])) == 1

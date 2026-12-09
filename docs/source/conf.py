@@ -20,7 +20,7 @@ copyright = (
 )
 
 author = 'Yann Allioux'
-release = '1.6.2'
+release = '1.6.3'
 
 # -- General Configuration ---------------------------------------------------
 extensions = [
@@ -130,6 +130,10 @@ latex_documents = [
 ]
 
 # -- Build Hooks -------------------------------------------------------------
+# README.md and THEORY.md name the images of docs/source/_static by their repository path; the copies the build makes under
+# docs/source name them from there.
+STATIC_PATH = re.compile(r'docs/source/_static/')
+
 def clean_markdown_for_latex(app, docname, source):
     """
     Intercepts the Markdown parsing ONLY during PDF (latex) builds.
@@ -220,7 +224,7 @@ def setup(app):
             if filename == 'README.md' or filename == 'THEORY.md':
                 with open(src, 'r', encoding='utf-8') as f:
                     content = f.read()
-                content = content.replace('docs/source/_static/', '_static/')
+                content = STATIC_PATH.sub('_static/', content)
                 with open(dst, 'w', encoding='utf-8') as f:
                     f.write(content)
             else:

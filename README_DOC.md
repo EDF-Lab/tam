@@ -163,6 +163,9 @@ TAM/
 ├── README.md                # Home (Auto-copied by Sphinx)
 ├── paper.md                 # Software paper (Independent from Sphinx)
 │
+├── docs/                    # Sphinx configuration, and the two scripts that draw figures:
+│                            # generate_spectrum_math_figures.py, generate_architecture_diagram.py
+│
 ├── src/tam/                 # 🐍 SOURCE CODE 
 │
 └───                         # 📚 DOCUMENTATION (Sphinx)
@@ -182,6 +185,12 @@ TAM/
     │   │   │                            # Scope scripts: _dispatcher_gcv.py
     │   │   └── 07_the_statistics_api.md # One Atom, Many Statistics: the P-WLS atom + IRLS/distributional contract.
     │   │                                # Scope scripts: _base.py (_solve_pwls_step), statistics/estimation/_base_strategy.py
+    │   │
+    │   ├── estimators/      # -> Theory of the multi-basis estimators
+    │   │   ├── 01_multibasis_static.md   # One formula in several bases; validation as risk estimation; scale guard.
+    │   │   │                             # Scope: estimators/{tam,stam,formula_compiler,_fitting,_splitting,_transforms}.py
+    │   │   └── 02_simplex_aggregation.md # Simplex weights by CRPS, pinball or deviance; mixture quantiles.
+    │   │                                 # Scope: estimators/otam.py
     │   │
     │   ├── spectrum/        # -> Mathematical definition of Bases (Formulas for Φ and P)
     │   │   ├── LINEAR.md                # Scope scripts: _linear.py
@@ -246,6 +255,12 @@ TAM/
         │   │                            # Scope scripts contained in model/spectrum folder
         │   └── 07_the_statistics_api.md # The IRLS and distributional API contract (One Atom, Many Statistics).
         │                                # Scope scripts: statistics/__init__.py, estimation/_base_strategy.py, _factory.py
+        │
+        ├── estimators/      # -> Implementation of the multi-basis estimators
+        │   ├── 01_multibasis_static_code.md   # The TAM facade, the TAMv1 preset, sTAM and its strategies.
+        │   │                                  # Scope: estimators/{tam,stam,formula_compiler,_fitting,_splitting,_transforms}.py
+        │   └── 02_simplex_aggregation_code.md # The simplex solver and the mixture of the bases.
+        │                                      # Scope: estimators/otam.py
         │
         ├── statistics/      # -> Implementation of the Statistics Engine
         │   ├── 01_reweighted_estimation_code.md  # Strategy pattern for losses + the IRLS driver.

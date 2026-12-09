@@ -6,6 +6,21 @@ This document serves as the central mathematical reference and directory for the
 
 ---
 
+## System Architecture: Core Engine & Research Lab
+
+For standard mean, quantile, and distributional forecasting, start with the high-level [**`TAMv1` API**](TAM.md). Below that facade, TAM's low-level engine is organized into four tiers: Data Ingestion & Preprocessing, the `StaticTAM` Primal Core, Meta-Learner Orchestrators, and Output/Evaluation Management.
+
+<div align="center">
+  <img src="docs/source/_static/architecture_diagram.png" width="960" alt="Low-Level TAM Engine Architecture Diagram">
+</div>
+
+* **Stable Core (`tam.estimators` & `tam.model`):** `TAMv1`, `StaticTAM` (primal P-WLS/IRLS with REML/GCV, group-chunking, and matrix-free Sparse CG), `AdaptiveTAM`, `OperaTAM`, `BenchmarkTracker`, and the `statistics` ecosystem (GLMs, Location-Scale, EM Mixtures, Gaussian Copulas, Conformal/ACI, and EVT).
+* **Experimental Research Lab (`BETA` / `EXP`):** `UniversalPhysicsEffect` (`phys()`, BETA), `KalmanTAM` (BETA), `HierarchicalTAM` (BETA), `AutoTAM` (EXP), `NeuralTAM` (EXP), `DiagnosticsTAM` (EXP), `SafetyTAM` (EXP), and the research spectrum bases marked `(BETA)` below.
+
+**Status flags.** **(BETA)**: active research module, mostly functional but not fully validated. **(EXP)**: experimental or incomplete, may not work reliably.
+
+---
+
 ## The Core Primal Equation
 
 At the heart of TAM's exact resolution is a global convex optimization problem. Rather than relying on black-box gradient descent or scaling-limited dual kernel matrices, the framework projects all functional bases explicitly into a finite Reproducing Kernel Hilbert Space (RKHS). 
@@ -507,6 +522,12 @@ TAM enforces a strict **Mirror Architecture** in its documentation: every mathem
 * **GCV & Auto-ML:** [🧠 Theory](math/core/05_gcv_theory.md) | [💻 Architecture](architecture/core/05_gcv_implementation.md)
 * **The Spectrum of Effects:** [💻 Architecture](architecture/core/06_the_spectrum_api.md)
 * **The Statistics Dictionary:** [🧠 Theory](math/core/07_the_statistics_api.md) | [💻 Architecture](architecture/core/07_the_statistics_api.md)
+
+
+### 🧩 Estimators
+* **User guide:** [📘 `TAM` and `TAMv1`](TAM.md)
+* **Multi-Basis Static Estimation:** [🧠 Theory](math/estimators/01_multibasis_static.md) | [💻 Architecture](architecture/estimators/01_multibasis_static_code.md)
+* **Simplex Aggregation of the Bases:** [🧠 Theory](math/estimators/02_simplex_aggregation.md) | [💻 Architecture](architecture/estimators/02_simplex_aggregation_code.md)
 
 
 ### 🛡️ Meta-Learners & Inference
