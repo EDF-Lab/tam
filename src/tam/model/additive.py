@@ -1143,6 +1143,7 @@ class StaticTAM(BaseTAM):
                     adaptive_coeffs_batch = self.coefficients_
                     mean = self._reweighting_strategy_.inverse_link(_linear_predictor(self, x_val, adaptive_coeffs_batch).cpu())
                 rmse = torch.sqrt(torch.mean((mean - y_val.cpu().to(mean.dtype)) ** 2))
+                combo["strategy"] = self._reweighting_strategy_  # with the dispersion this candidate estimated
             elif penalty_cache is not None and penalty_cache.get("mode") == "l2":
                 adaptive_coeffs_batch = solve_linear_system(
                     penalty_cache["cov_x"], penalty_cache["cov_xy"], penalty_M_star_M, num_samples_train
@@ -1208,7 +1209,7 @@ class StaticTAM(BaseTAM):
             _, balanced_data_val = _balance_groups(dataset=data_val, group_col=self.group_col_, date_col=self.date_col_, method="drop")
             
             search_axes, token_names = self._parse_grid_axes(grid_search_config)
-            data_info = self._get_data_info(balanced_data_train)
+            data_info = self._get_data_info(balanced_data_train, with_levels=True)
             if not temp_model.effects_list_:
                 dummy_tokens = {t: vals[0] for t, vals in search_axes.items()}
                 temp_model.effects_list_ = self._build_combo_from_tokens(dummy_tokens, data_info=data_info)["effects_list"]
@@ -1341,7 +1342,9 @@ class StaticTAM(BaseTAM):
             model.coefficients_ = optimal_coeffs
             model.validation_rmse_ = float(min_global_rmse)
             model.token_values_ = dict(optimal_params_combo.get('token_values') or {})
-            model.dispersion_ = getattr(self._reweighting_strategy_, "dispersion", None)
+            if optimal_params_combo.get("strategy") is not None:
+                model._reweighting_strategy_ = optimal_params_combo["strategy"]
+            model.dispersion_ = getattr(model._reweighting_strategy_, "dispersion", None)
             model.target_col_ = self.target_col_ 
             model.norm_params_ = temp_model.norm_params_
             model._vocabulary_ = getattr(temp_model, "_vocabulary_", {})
@@ -1520,7 +1523,9 @@ class StaticTAM(BaseTAM):
             self._reml_pass_info_ = [stop_info]
         else:
             offset = self._offset_of(x_train)
+            weight_column = getattr(self, "_weight_col_", None)
             self.coefficients_, best_lambda_ps, gcv_score = smart_solve_gcv(
+                sample_weights=None if weight_column is None else self._stacked_column(balanced_data, weight_column),
                 x_data=x_train,
                 y_data=y_train if offset is None else y_train - offset.to(y_train.dtype),
                 effects_list=self.effects_list_,
@@ -1579,12 +1584,12 @@ class StaticTAM(BaseTAM):
                 "Token": "s(x)", 
                 "Effect": "P-Spline", 
                 "Syntax Example": "s(temp, k=12, deg=3, p=2)",
-                "Specific Params": "k (knots), deg (degree), p (penalty order), m_pen (locally adaptive penalty, m smoothing parameters)"
+                "Specific Params": "k (knots), deg (degree), p (penalty order), cyclic (bool), period, placement ('uniform' default, 'quantile'), m_pen (locally adaptive penalty, m smoothing parameters); extrapolate: 'constant' under a log link, else 'linear' (cyclic: 'continue')"
             },
             {
                 "Token": "f(x)", 
                 "Effect": "Fourier", 
-                "Syntax Example": "f(hour, m=6, s=1, cyclic=True, period='auto')",
+                "Syntax Example": "f(hour, m=6, s=2, cyclic=True, period='auto')",
                 "Specific Params": "m (harmonics), s (smoothness), cyclic (bool), period (None: training range; 'auto': first to last value + one step; (low, high): given)"
             },
             {
@@ -1603,8 +1608,8 @@ class StaticTAM(BaseTAM):
             {
                 "Token": "p(x)", 
                 "Effect": "Chebyshev", 
-                "Syntax Example": "p(time, deg=5, s=0)",
-                "Specific Params": "deg (degree), s (smoothness)",
+                "Syntax Example": "p(time, deg=5, s=2)",
+                "Specific Params": "deg (degree), s (smoothness, default 2), cyclic (bool), cyclic_order, period",
                 "Usage": "Secular trends, stable extrapolation (Anti-Runge)"
             },
             {
@@ -1629,7 +1634,7 @@ class StaticTAM(BaseTAM):
                 "Token": "w(x)", 
                 "Effect": "Wavelet (Ricker)", 
                 "Syntax Example": "w(signal, n_scales=5, n_locations=20)",
-                "Specific Params": "n_scales, n_locations"
+                "Specific Params": "n_scales, n_locations, cyclic (bool), period, placement ('uniform' default, 'quantile')"
             },
             {
                 "Token": "phys(x)", 
@@ -1785,8 +1790,8 @@ class StaticTAM(BaseTAM):
         print("=" * 120)
         print("GLOBAL ARGUMENTS (Applicable to ALL effects):")
         print("  * 'ap'          : log10(lambda_p) regularization strength (e.g., ap=-5 means lambda_p = 1e-5).")
-        print("  * 'extrapolate' : OOD behavior ('continue', 'constant', 'linear', 'saturation').")
-        print("                  Note: Defaults vary logically by effect topology (e.g., Splines default to 'linear',")
+        print("  * 'extrapolate' : OOD behavior ('continue', 'constant', 'linear', 'saturation', 'periodic').")
+        print("                  Note: Defaults vary by effect (e.g., Splines default to 'linear', 'constant' under a log link,")
         print("                        Chebyshev defaults to 'saturation', Trees default to 'continue').\n")
         
         with pd.option_context('display.max_rows', None, 'display.max_columns', None, 'display.width', 1200):

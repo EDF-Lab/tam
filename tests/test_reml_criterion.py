@@ -188,3 +188,14 @@ def test_penalty_basis_block_spectral_matches_reduced_penalty():
     assert float(sign) > 0.0
     assert np.isclose(ldet_blk, float(ldet_ref), rtol=1e-11, atol=1e-11)
     assert np.allclose(tr_blk, tr_ref, rtol=1e-10, atol=1e-10)
+
+
+@pytest.mark.parametrize("rows", [1, 2])
+def test_reml_on_fewer_rows_than_the_null_space_still_has_a_finite_criterion(rows, capsys):
+    frame = pd.DataFrame({"x": [0.1, 0.9, 0.4][:rows], "y": [1.0, 2.0, 1.5][:rows]})
+    model = ta.StaticTAM("y ~ s(x, k=5)")
+    model.auto_fit(frame, criterion="reml")
+    printed = capsys.readouterr().out
+    criterion = float(printed.split("Final REML criterion:")[1].split()[0])
+    assert np.isfinite(criterion) and abs(criterion) < 1e12
+    assert np.isfinite(model.coefficients_.cpu().numpy()).all()

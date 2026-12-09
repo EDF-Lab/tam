@@ -519,12 +519,3 @@ TAM enforces a strict **Mirror Architecture** in its documentation: every mathem
 * **Evolutionary AutoML (AutoTAM)** (EXP) : [🧠 Theory](math/meta/08_auto_orchestrator.md) | [💻 Architecture](architecture/meta/08_auto_orchestrator_code.md)
 * **Data Topology (AutoTAM)** (EXP) : [🧠 Theory](math/meta/09_auto_data_topology.md) | [💻 Architecture](architecture/meta/09_auto_data_topology_code.md)
 * **MLOps Evaluation:** [🧠 Theory](math/meta/10_mlops_evaluation.md) | [💻 Architecture](architecture/meta/10_mlops_tracking_code.md)
-
------
-
-## Status flags
-
-- **(BETA)**: Research modules under active development. Mostly functional but not fully validated. API may change.
-- **(EXP)**: Experimental or incomplete features. May not function correctly.
-
-The model analysis `DiagnosticsTAM` (EXP) and the anomaly guards `SafetyTAM` (EXP) are experimental.

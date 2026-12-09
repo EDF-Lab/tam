@@ -255,3 +255,12 @@ def test_the_joint_solver_evaluates_the_criterion_once_per_smoothing_step(monkey
     model = _model(solver="joint_efs").fit(frame, select="reml")
     # an evaluation takes the two penalty blocks: one evaluation per smoothing step and the first one (a halved step adds one)
     assert len(calls) / 2 <= model.joint_n_iter_ + 3
+
+
+@pytest.mark.parametrize("loss", ["huber", "student_t"])
+def test_a_weighted_refit_of_a_robust_location_is_refused(loss):
+    with pytest.raises(ValueError, match="refit_rounds"):
+        _model(refit_rounds=1, loss={"mu": loss, "sigma": "gamma"})
+    frame, _ = _data(300)
+    with pytest.raises(ValueError, match="refit_rounds"):
+        TAM(method="static", basis="s", formula="y ~ e(x)", family=loss, refit_rounds=1).fit(frame)

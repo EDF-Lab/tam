@@ -28,6 +28,7 @@ _DISPERSION_TOL: float = 1e-3
 _JUMP_TAIL: float = 1e-10
 _MAX_JUMPS: int = 2000
 _BISECTION_STEPS: int = 45
+_BRACKET_STEPS: int = 64
 _CHUNK: int = 4000
 
 
@@ -120,7 +121,10 @@ class TweedieFamily(GLMFamily):
             raise ValueError(f"The Tweedie power must lie in (1, 2) (compound Poisson-gamma); got {power!r}")
         self.power = float(power)
         self.dispersion = 1.0
-        super().__init__(LogLink(), lambda mu: mu.clamp_min(_TINY) ** self.power, self._unit_deviance, "tweedie")
+        super().__init__(LogLink(), self._variance, self._unit_deviance, "tweedie")
+
+    def _variance(self, mu: torch.Tensor) -> torch.Tensor:
+        return mu.clamp_min(_TINY) ** self.power
 
     def _unit_deviance(self, y: torch.Tensor, mu: torch.Tensor) -> torch.Tensor:
         p = self.power
@@ -150,29 +154,54 @@ class TweedieFamily(GLMFamily):
         return np.exp(-rate)
 
     def cdf(self, y: np.ndarray, mu: np.ndarray) -> np.ndarray:
-        """``F(y) = P(0) + sum_n P(N = n) GammaCDF(y; n a, b)`` for ``y >= 0``, summed over the jumps that carry mass."""
-        mu = np.clip(np.asarray(mu, dtype=float), _TINY, None)
-        y = np.asarray(y, dtype=float)
+        """``F(y) = P(0) + sum_n P(N = n) GammaCDF(y; n a, b)`` for ``y >= 0``, summed over the jumps that carry mass.
+
+        A row whose jumps do not fit in the first ``_MAX_JUMPS`` terms takes the translated gamma law with the same mean,
+        variance and third cumulant. A non-finite ``mu`` gives NaN.
+        """
+        mu, y = np.broadcast_arrays(np.clip(np.asarray(mu, dtype=float), _TINY, None), np.asarray(y, dtype=float))
+        out = np.full(mu.shape, np.nan)
         rate, shape, scale = self._jump_parameters(mu)
-        top = int(min(max(float(np.max(stats.poisson.ppf(1.0 - _JUMP_TAIL, rate))), 1.0) + 1.0, _MAX_JUMPS))
-        jumps = np.arange(1, top + 1)[None, :]
-        weight = stats.poisson.pmf(jumps, rate[:, None])
-        mass = special.gammainc(jumps * shape, np.maximum(y, 0.0)[:, None] / scale[:, None])
-        return np.where(y < 0.0, 0.0, np.exp(-rate) + np.sum(weight * mass, axis=1))
+        finite = np.isfinite(rate) & np.isfinite(scale)
+        last = np.full(mu.shape, np.inf)
+        last[finite] = stats.poisson.ppf(1.0 - _JUMP_TAIL, rate[finite])
+        exact = finite & (last < _MAX_JUMPS)
+        if exact.any():
+            top = int(max(float(np.max(last[exact])), 1.0) + 1.0)
+            jumps = np.arange(1, top + 1)[None, :]
+            weight = stats.poisson.pmf(jumps, rate[exact][:, None])
+            mass = special.gammainc(jumps * shape, np.maximum(y[exact], 0.0)[:, None] / scale[exact][:, None])
+            out[exact] = np.exp(-rate[exact]) + np.sum(weight * mass, axis=1)
+        large = finite & ~exact
+        if large.any():
+            out[large] = self._large_rate_cdf(y[large], mu[large], rate[large], shape)
+        return np.where(y < 0.0, 0.0, out)
+
+    def _large_rate_cdf(self, y: np.ndarray, mu: np.ndarray, rate: np.ndarray, shape: float) -> np.ndarray:
+        """CDF of the translated gamma law matching the first three cumulants of the compound Poisson-gamma law."""
+        spread = np.sqrt(self.dispersion * mu ** self.power)
+        skew = (shape + 2.0) / np.sqrt(rate * shape * (shape + 1.0))
+        standardized = (y - mu) / spread
+        order = 4.0 / skew ** 2
+        gamma = special.gammainc(order, np.maximum(order + standardized * np.sqrt(order), 0.0))
+        return np.where(skew > 1e-4, gamma, special.ndtr(standardized))
 
     def quantiles(self, mu: np.ndarray, taus: Sequence[float]) -> np.ndarray:
         """Quantiles of the compound Poisson-gamma law by bisection on the CDF; ``0`` where ``tau <= P(y = 0)``."""
         mu = np.clip(np.asarray(mu, dtype=float), _TINY, None)
         levels = _check_levels(taus)
-        zero = self.probability_of_zero(mu)
-        out = np.zeros((len(mu), len(levels)))
-        spread = np.sqrt(self.dispersion * mu ** self.power)
+        finite = np.isfinite(mu)
+        zero = np.full(mu.shape, np.nan)
+        zero[finite] = self.probability_of_zero(mu[finite])
+        out = np.where(finite, 0.0, np.nan)[:, None].repeat(len(levels), axis=1)
+        spread = np.full(mu.shape, np.nan)
+        spread[finite] = np.sqrt(self.dispersion * mu[finite] ** self.power)
         for column, tau in enumerate(levels):
-            rows = np.flatnonzero(tau > zero)
+            rows = np.flatnonzero(finite & np.isfinite(spread) & (tau > zero))
             for start in range(0, len(rows), _CHUNK):
                 chunk = rows[start:start + _CHUNK]
                 low, high = np.zeros(len(chunk)), mu[chunk] + 12.0 * spread[chunk] + 1e-9
-                while True:
+                for _ in range(_BRACKET_STEPS):
                     short = self.cdf(high, mu[chunk]) < tau
                     if not short.any():
                         break

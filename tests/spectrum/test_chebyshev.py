@@ -35,3 +35,18 @@ def test_k_sets_the_degree_when_deg_is_absent(term, degree):
     effects = tam.StaticTAM(f"y ~ {term}").effects_list_
     effect = next(e for e in effects if isinstance(e, ChebyshevEffect))
     assert effect.degree == degree
+
+
+@pytest.mark.parametrize(("degree", "s"), [(0, 2), (5, -1)])
+def test_a_degree_or_an_order_out_of_range_is_refused(degree, s):
+    from tam.model.spectrum import ChebyshevEffect
+
+    with pytest.raises(ValueError):
+        ChebyshevEffect("x", degree, s, 1e-3, "linear")
+
+
+def test_a_high_sobolev_order_does_not_overflow_the_integer_degrees():
+    from tam.model.spectrum import ChebyshevEffect
+
+    penalty = ChebyshevEffect("x", 100, 5, 1.0, "linear").build_penalty_matrix()
+    assert float(penalty.diagonal()[-1]) == pytest.approx(1.0 + 100.0**10, rel=1e-6)

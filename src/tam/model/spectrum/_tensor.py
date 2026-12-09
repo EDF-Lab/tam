@@ -127,7 +127,7 @@ class TensorProductEffect(BaseEffect):
         r"""Initialises each margin from its columns, sliced as in ``build_feature_map``."""
         col_idx = 0
         for effect in self.effects:
-            n_cols = len(getattr(effect, 'input_features', [effect.feature_name]))
+            n_cols = len(effect.required_features)
             effect.initialize(x_cols[..., col_idx : col_idx + n_cols])
             col_idx += n_cols
 

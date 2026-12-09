@@ -23,7 +23,7 @@ import numpy as np
 import torch
 from scipy.ndimage import maximum_filter1d, minimum_filter1d
 
-from tam.common.utils import TORCH_DEVICE
+from tam.common.utils import TORCH_DEVICE, _ensure_dummies
 from .spectrum._factory import categorical_range
 
 
@@ -344,6 +344,8 @@ def _coefficients_of_groups(coefficients: torch.Tensor, groups_stacked: List, un
     if list(groups_stacked) == list(unique_groups):
         return coefficients
     positions = [list(unique_groups).index(g) for g in groups_stacked]
+    if not positions:
+        raise ValueError("The frame has no row to predict.")
     return coefficients[torch.tensor(positions, device=coefficients.device)]
 
 
@@ -433,6 +435,15 @@ def _all_group_positions(
 
 
 #: <reassemble>
+def _in_row_order(values: np.ndarray, data: pd.DataFrame, group_col: str, date_col: Optional[str], groups: List) -> np.ndarray:
+    r"""``values`` of a single group, computed in date order, put back on the rows of ``data`` (first axis)."""
+    framed = _ensure_dummies(data, group_col, date_col)
+    positions = _all_group_positions(framed, group_col, list(groups)[:1], date_col, _date_keys(framed, date_col))[0]
+    out = np.full((len(data),) + values.shape[1:], np.nan)
+    out[positions[-len(values):]] = values
+    return out
+
+
 def _reassemble_predictions(
     original_data: pd.DataFrame,
     predictions_stacked: torch.Tensor,

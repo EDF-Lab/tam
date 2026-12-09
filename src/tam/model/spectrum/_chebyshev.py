@@ -53,6 +53,10 @@ class ChebyshevEffect(BaseEffect):
         super().__init__(feature_name, "chebyshev", lambda_p, extrapolate)
         self.degree = int(degree)
         self.s = int(s)
+        if self.degree < 1:
+            raise ValueError(f"The Chebyshev degree must be at least 1, not {degree}.")
+        if self.s < 0:
+            raise ValueError(f"The Sobolev order s of a Chebyshev effect must be 0 or more, not {s}.")
         self.cyclic = bool(cyclic)
         self.cyclic_order = int(cyclic_order)
         self.period = period
@@ -107,7 +111,8 @@ class ChebyshevEffect(BaseEffect):
         Builds a diagonal spectral penalty matrix.
         P_{kk} = lambda_p * (1 + k^{2s})
         """
-        degrees = torch.arange(1, self.degree + 1, device=TORCH_DEVICE)
+        # In floating point: the integers overflow int64 from degree**(2 s) > 9.2e18.
+        degrees = torch.arange(1, self.degree + 1, device=TORCH_DEVICE, dtype=torch.get_default_dtype())
         diag_values = self.lambda_p * (1 + degrees**(2 * self.s))
         penalty = torch.diag(diag_values)
         if self._cyclic_proj is not None:

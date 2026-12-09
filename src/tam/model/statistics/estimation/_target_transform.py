@@ -24,6 +24,8 @@ _TINY: float = 1e-12
 _LOGIT_EPS: float = 1e-6
 # Margin added on each side of the observed range when the bounds of a logit target are estimated.
 _LOGIT_MARGIN: float = 0.05
+# Largest Box-Cox power, in absolute value, that the maximum likelihood search may keep.
+_LAMBDA_BOUND: float = 5.0
 _LAMBDA_ZERO: float = 1e-8
 
 _KWARGS = {
@@ -104,8 +106,18 @@ def estimate_params(name: str, y: np.ndarray, kwargs: Optional[dict] = None) -> 
     shift = float(kwargs.get("shift", 0.0))
     _require_above(finite, -shift, name)
     lam = kwargs.get("lam")
-    lam = float(stats.boxcox_normmax(finite + shift, method="mle")) if lam is None else float(lam)
+    lam = _boxcox_power(finite + shift) if lam is None else float(lam)
     return {"shift": shift, "lam": lam}
+
+
+def _boxcox_power(shifted: np.ndarray) -> float:
+    """The maximum likelihood Box-Cox power, kept within ``[-_LAMBDA_BOUND, _LAMBDA_BOUND]``.
+
+    A target without spread has no likelihood to maximise: it is left as it is (power 1).
+    """
+    if np.ptp(shifted) == 0.0:
+        return 1.0
+    return float(np.clip(stats.boxcox_normmax(shifted, method="mle"), -_LAMBDA_BOUND, _LAMBDA_BOUND))
 
 
 def forward(name: str, params: dict, y: np.ndarray) -> np.ndarray:
@@ -146,7 +158,8 @@ def inverse(name: str, params: dict, z: np.ndarray) -> np.ndarray:
             if abs(lam) < _LAMBDA_ZERO:
                 return np.exp(values) - params["shift"]
             base = np.clip(lam * values + 1.0, 0.0, None)  # outside the range of g the inverse is 0
-            return base ** (1.0 / lam) - params["shift"]
+            with np.errstate(divide="ignore"):  # a negative power sends the edge of the range to infinity
+                return base ** (1.0 / lam) - params["shift"]
     return values
 
 

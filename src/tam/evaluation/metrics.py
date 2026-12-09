@@ -98,16 +98,19 @@ _DEVIANCE_METRICS = {
 }
 
 
-def deviance_metric(metric: str, y_true: np.ndarray, y_pred: np.ndarray) -> Optional[float]:
+def deviance_metric(
+    metric: str, y_true: np.ndarray, y_pred: np.ndarray, *, power: float = 1.5, dispersion: float = 0.1
+) -> Optional[float]:
     """
     Mean unit deviance for a metric name of the model-selection code (``poisson_deviance``, ``gamma_deviance``,
     ``binomial_deviance`` or ``logloss``, ``negative_binomial_deviance``, ``tweedie_deviance``); None for any other name.
-    ``logloss`` is half the binomial deviance, the average negative log-likelihood.
+    ``logloss`` is half the binomial deviance, the average negative log-likelihood. ``power`` (Tweedie) and ``dispersion``
+    (negative binomial) are those of :func:`unit_deviance`.
     """
     key = str(metric).lower()
     if key not in _DEVIANCE_METRICS:
         return None
-    mean_deviance = float(np.mean(unit_deviance(y_true, y_pred, _DEVIANCE_METRICS[key])))
+    mean_deviance = float(np.mean(unit_deviance(y_true, y_pred, _DEVIANCE_METRICS[key], power=power, dispersion=dispersion)))
     return mean_deviance / 2.0 if key in ("logloss", "log_loss") else mean_deviance
 #: </deviance_scores>
 

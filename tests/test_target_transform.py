@@ -163,3 +163,22 @@ def test_the_back_transform_inverts_the_transform():
     logit = _model(target_transform="logit", bounds=(0.0, 1.0)).fit(bounded)
     back = logit._from_model_scale(logit._to_model_scale(bounded["y"].to_numpy()), "round trip")
     np.testing.assert_allclose(back, bounded["y"].to_numpy(), rtol=1e-8, atol=1e-8)
+
+
+@pytest.mark.parametrize("target", [np.full(20, 3.0), np.r_[np.ones(19), 1.0000001]])
+def test_boxcox_of_a_target_without_spread_keeps_a_usable_power(target):
+    from tam.model.statistics.estimation import _target_transform
+
+    lam = _target_transform.estimate_params("boxcox", target, {})["lam"]
+    assert np.isfinite(lam) and abs(lam) <= 5.0
+
+
+def test_the_inverse_of_a_negative_boxcox_power_is_silent_at_the_edge_of_its_range():
+    import warnings
+
+    from tam.model.statistics.estimation import _target_transform
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        out = _target_transform.inverse("boxcox", {"shift": 0.0, "lam": -0.5}, np.array([2.0, 0.0]))
+    assert np.isinf(out[0]) and out[1] == 1.0

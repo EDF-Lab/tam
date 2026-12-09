@@ -81,6 +81,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `sTAM(family="huber")` and `family="student_t"` with `distributional=True` no longer raise `KeyError`.
 - `GaussianCopulaTAM.fit` no longer refits a margin that is an already fitted `TAM`.
 - The extrapolation warning no longer fires for any effect whose `extrapolate` is already `'constant'` or `'periodic'`, `s`/`f`/`p`/`w` or not, so it stops asking the user to set what is set. This includes `wcal()`, periodic by default, whose regime column is then wrapped without a warning.
+- The Tweedie distribution function and quantiles are bounded in time and memory for large rates (a translated gamma law with the first three cumulants takes over), give NaN for a non-finite mean, and a Tweedie model can be pickled.
+- The out-of-memory handler of the solver reduces the batch of the device that failed, also when it is not the default one.
+- `SafetyTAM` returns its quantile columns in the order of the levels given, sorted or not.
+- Mixture models and `posterior_prediction` return rows in the order of the input frame (they came back in date order), work with the model on a GPU, follow the default precision, and `posterior_prediction` includes the offset.
+- Predicting an empty frame raises a `ValueError` that says so.
+- `deviance_metric()` takes the Tweedie `power` and the negative binomial `dispersion`.
+- A REML fit with no more rows than unpenalised coefficients no longer returns a criterion of `-1e300`.
+- A tensor-product margin that reads several columns is initialised with all of them.
+- The Box-Cox power estimated from the data stays within [-5, 5], and a constant target is left as it is.
+- `grid_search_fit()` keeps the reweighting state (dispersion) of the winning candidate and sees categorical levels like `fit()`; GCV forwards the observation weights.
+- Tree effects: the summary works with `max_leaves`, and their tensors follow the default precision (devices without float64).
+- Chebyshev terms refuse `deg < 1` and `s < 0`, and a high Sobolev order no longer overflows the integer degrees.
+- `plot_component` and `plot_effect_with_model_and_data` raise a `TypeError` that points to `decompose()` for an estimator they cannot read, and recognise the component names of every effect type.
+- A `+` inside the parentheses of a term no longer splits a formula, and `StaticTAM.show_syntax()` shows the current defaults.
 
 ---
 

@@ -4,6 +4,7 @@
 
 r"""Implements the P-Spline effect (B-Splines + Difference Penalty)."""
 
+import copy
 import math
 from typing import Optional, Tuple, Union
 import torch
@@ -108,7 +109,10 @@ class SplineEffect(BaseEffect):
         internal = torch.linspace(0.0, 1.0, n_internal + 2, dtype=dtype)[1:-1]
         knots = torch.cat([torch.zeros(degree + 1, dtype=dtype), internal, torch.ones(degree + 1, dtype=dtype)])
         position = torch.linspace(0.0, 1.0, n_rows, dtype=dtype) if n_rows > 1 else torch.full((1,), 0.5, dtype=dtype)
-        weights = self._cox_de_boor(position, knots, degree)
+        # The weights are B-splines on the index of the difference, which does not wrap: evaluate them as not cyclic.
+        evaluator = copy.copy(self)
+        evaluator.cyclic = False
+        weights = evaluator._cox_de_boor(position, knots, degree)
         return (weights / weights.sum(dim=-1, keepdim=True)).to(TORCH_DEVICE)
 
     def initialize(self, x_cols: torch.Tensor) -> None:

@@ -2711,7 +2711,7 @@
 29_errors.formula.no_effect = ValueError: Invalid formula. No terms found after '~'. Received: load ~
 29_errors.formula.no_target = ValueError: Invalid formula. Must contain exactly one '~'. Received: s(temperature, k=8)
 29_errors.formula.trailing_comma = ValueError: Delimiter integrity error in 'temperature, k=8,': trailing delimiter ','.
-29_errors.formula.unbalanced_parenthesis = ValueError: Term 's(temperature, k=8' is malformed. All terms must be function calls (e.g., 'l(s(tempe
+29_errors.formula.unbalanced_parenthesis = ValueError: Unbalanced parentheses in 's(temperature, k=8': unclosed opening parenthesis (depth 1).
 29_errors.formula.unknown_column = KeyError: "Missing required features: ['nothing_like_it']"
 29_errors.formula.unknown_effect = ValueError: Unknown effect type identifier: 'zz'
 29_errors.formula.unknown_extrapolation = ValueError: Unknown extrapolation mode: 'explode'. Use 'continue', 'constant', 'linear', or 'saturatio

@@ -14,7 +14,7 @@ heavy linear algebra operations.
 import warnings
 import psutil
 import torch
-from typing import Tuple
+from typing import Optional, Tuple
 
 
 class HardwareManager:
@@ -197,7 +197,8 @@ class HardwareManager:
         self, 
         current_batch: int, 
         context: str, 
-        allow_cpu_fallback: bool = False
+        allow_cpu_fallback: bool = False,
+        device: Optional[torch.device] = None
     ) -> Tuple[int, torch.device]:
         """
         Handles Out-Of-Memory events by clearing cache and reducing batch sizes.
@@ -206,14 +207,16 @@ class HardwareManager:
             current_batch: The batch size that triggered the OOM.
             context: String describing the operation that failed.
             allow_cpu_fallback: Whether to attempt execution on CPU if batch hits 1.
+            device: The device of the operation that failed; the manager's own device when None.
             
         Returns:
             Tuple[int, torch.device]: The new safe batch size and compute device.
         """
         self.empty_cache()
+        run_device = self.device if device is None else torch.device(device)
 
         if current_batch <= 1:
-            if allow_cpu_fallback and self.backend != "cpu":
+            if allow_cpu_fallback and run_device.type != "cpu":
                 warnings.warn(
                     f"[OOM] VRAM exhausted during {context}. "
                     "Falling back to CPU execution."
@@ -231,7 +234,7 @@ class HardwareManager:
             f"Reducing batch from {current_batch} to {new_batch}."
         )
         
-        return new_batch, self.device
+        return new_batch, run_device
 
 
 # Global instantiation for the framework

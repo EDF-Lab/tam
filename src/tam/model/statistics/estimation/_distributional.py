@@ -115,6 +115,10 @@ def init_config(model, formulas, loss, group_col, date_col, default_alpha_p,
 
     losses = loss if isinstance(loss, dict) else {"mu": loss}
     model._location_loss_ = losses.get("mu", "l2")
+    if int(refit_rounds) > 0 and str(model._location_loss_).lower() in ("huber", "student_t"):
+        raise ValueError(
+            f"refit_rounds > 0 refits the location by weighted least squares, which drops the {model._location_loss_!r} loss."
+        )
     # 'gamma' -> Gamma GLM on r^2; anything else ('l2') -> L2 on log(r^2) with chi-square bias correction.
     model._scale_loss_ = "gamma" if str(losses.get("sigma", "gamma")).lower() == "gamma" else "l2"
 

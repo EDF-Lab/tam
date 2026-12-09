@@ -144,3 +144,16 @@ def test_signed_quantiles_need_signed_scores():
     engine = SafetyTAM().calibrate_scores(np.abs(np.random.default_rng(4).standard_normal(100)))
     with pytest.raises(ValueError, match="signed"):
         engine.predict_quantiles(np.zeros(3), _LEVELS, signed=True)
+
+
+@pytest.mark.parametrize("signed", [False, True])
+def test_the_quantile_columns_keep_the_order_the_caller_asked_for(signed):
+    rng = np.random.default_rng(0)
+    y_pred = rng.normal(size=300)
+    engine = SafetyTAM()
+    engine.calibrate(y_pred + rng.normal(size=300), y_pred)
+    ordered = engine.predict_quantiles(y_pred, levels=[0.1, 0.5, 0.9], signed=signed)
+    shuffled = engine.predict_quantiles(y_pred, levels=[0.9, 0.1, 0.5], signed=signed)
+    assert list(shuffled.columns) == ["q0.9", "q0.1", "q0.5"]
+    for column in ordered.columns:
+        np.testing.assert_allclose(shuffled[column], ordered[column])
