@@ -1,10 +1,9 @@
-import os
 import numpy as np
 import matplotlib.pyplot as plt
-import matplotlib.patches as patches
 
-output_folder = "slides/output"
-os.makedirs(output_folder, exist_ok=True)
+from tam.estimators.registry import PRESET_REGISTRY, resolve_bases
+
+from _theme import CARD, DARK, draw_container, save
 
 plt.style.use('seaborn-v0_8-whitegrid')
 fig, ax = plt.subplots(figsize=(16, 9), dpi=150)
@@ -12,26 +11,21 @@ ax.set_xlim(0, 1)
 ax.set_ylim(0, 1)
 ax.axis('off')
 
-c_dark = '#2c3e50'
+c_dark = DARK
 c_mgcv = '#e67e22'
 c_tam = '#27ae60'
-c_bg_card = '#f8f9fa'
+c_bg_card = CARD
 
-def draw_container(ax_parent, x, y, width, height, edgecolor, facecolor='#ffffff'):
-    box = patches.FancyBboxPatch(
-        (x, y), width, height, 
-        boxstyle="round,pad=0.0,rounding_size=0.015", 
-        linewidth=1.5, edgecolor=edgecolor, facecolor=facecolor, zorder=1
-    )
-    ax_parent.add_patch(box)
 
 ax.text(0.04, 0.94, "StaticTAM: The Primal Solver", fontsize=28, fontweight='bold', color=c_dark, va='top')
 ax.text(0.04, 0.89, "Algorithmic Architecture: mgcv vs. tam", fontsize=14, color='#7f8c8d', va='top')
 
 draw_container(ax, 0.46, 0.85, 0.50, 0.11, edgecolor='#bdc3c7', facecolor='#2c3e50')
-ax.text(0.48, 0.93, "The core TAM innovation lies in the 14 Mathematical Effects compared to mgcv & WeaKL", fontsize=9.5, color='#95a5a6', fontweight='bold')
-ax.text(0.48, 0.90, "Offset • Linear • Categorical • Chebyshev • Fourier • Splines • Wavelets", fontsize=10.5, color='#f1c40f', fontweight='bold')
-ax.text(0.48, 0.88, "NEPT (Neural) • Trees • Linear Trees • Tensor • RBF • PID • PIKL (Physics)", fontsize=10.5, color='#f1c40f', fontweight='bold')
+BASES = resolve_bases(PRESET_REGISTRY["v1"].defaults["basis"])
+
+ax.text(0.48, 0.93, "One formula, one penalised primal solver, composable effect bases", fontsize=9.5, color='#95a5a6', fontweight='bold')
+ax.text(0.48, 0.90, f"TAMv1: {len(BASES)} classical bases, primal REML, simplex blend", fontsize=10.5, color='#f1c40f', fontweight='bold')
+ax.text(0.48, 0.88, "Losses: Gaussian, GLMs, quantiles, location-scale", fontsize=10.5, color='#f1c40f', fontweight='bold')
 
 draw_container(ax, 0.04, 0.685, 0.92, 0.16, edgecolor=c_dark, facecolor=c_bg_card)
 ax.text(0.06, 0.81, r"The Unified Goal: Solve $Y = \mu(X) + \epsilon$", fontsize=16, fontweight='bold', color=c_dark)
@@ -88,11 +82,8 @@ ax.text(x_right + 0.03, 0.125, 'it is free from optimization errors. It relies s
 ax.text(x_right + 0.03, 0.10, "N. Doumèche and F. Bach and E. Bedek and G. Biau, C. Boyer, Y. Goude (arXiv:2502.10485)", fontsize=8, color='#7f8c8d', fontweight='bold')
 
 ax.text(0.5, 0.04, "Conclusion: A Complementary Approach", ha='center', fontsize=14, fontweight='bold', color=c_dark)
-ax.text(0.5, 0.01, "mgcv provides superior probabilistic comprehension for complex distributions, while tam delivers massive GPU scaling for Gaussian Gigadata.", ha='center', fontsize=11, color='#34495e')
+ax.text(0.5, 0.01, "mgcv provides superior probabilistic comprehension for complex distributions, while tam solves penalised primal systems in batches on CPU or GPU.", ha='center', fontsize=11, color='#34495e')
 
 plt.subplots_adjust(left=0, right=1, top=1, bottom=0)
 
-output_path = os.path.join(output_folder, "solver_comparison_slide.png")
-plt.savefig(output_path, dpi=300, bbox_inches='tight')
-
-plt.close()
+save("solver_comparison_slide.png")

@@ -44,6 +44,8 @@ Where $\lambda$ acts as the global regularization strength. Operationally, this 
 
 The default order is $s = 2$; $s = 0$ gives an isotropic ridge, $2\,I$.
 
+![Chebyshev columns along a cold wave, and the diagonal Sobolev penalty](assets/chebyshev_geometry.png)
+
 ## RKHS Eligibility
 
 By equipping the orthogonal polynomial basis with this strictly positive, degree-dependent diagonal penalty, the functional space is formally bounded within a valid Reproducing Kernel Hilbert Space (RKHS). Because $1 + n^{2s} > 0$ strictly for all evaluated degrees $n \ge 1$, the penalty matrix is strictly positive definite.
@@ -57,3 +59,5 @@ For a periodic variable the input is wrapped onto $[-1, 1)$ and $C^r$ continuity
 $$\tilde{\Phi}(u) = \Phi(u) Z, \qquad \tilde{S} = Z^\top S Z.$$
 
 The projected basis spans a periodic polynomial subspace with a symmetric positive definite penalty $\tilde{S}$.
+
+![Boundary-projected periodic Chebyshev columns, and the projected penalty](assets/chebyshev_cyclic_geometry.png)

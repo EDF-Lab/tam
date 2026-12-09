@@ -43,6 +43,8 @@ $$P_{cross} = \lambda_1 (\tilde P_1 \otimes I_2) + \lambda_2 (I_1 \otimes \tilde
 
 This explicit formulation reveals how the first term isolates structural roughness strictly along the $x_1$ axis (mathematically bypassing $x_2$ via the Identity matrix $I_2$), while the second term strictly penalizes $x_2$. Summing these orthogonal matrices generates a geometrically complete, scale-invariant regularization surface whose smoothness along each axis is estimated separately {cite:p}`wood2006low`.
 
+![Tensor-product columns along the path where both features are equal, and the Kronecker-sum penalty](assets/tensor_geometry.png)
+
 ## The Geometric Scale of the Kronecker Product
 
 Understanding the precise linear algebra of the tensor product is critical to understanding the hardware limitations of classical solvers. The dimension of the resulting feature space scales strictly multiplicatively, the covariance and penalty matrices $P_{cross}$ expand as the product of their squared marginal dimensions (yielding a $(D_A \times D_B) \times (D_A \times D_B)$ matrix)..

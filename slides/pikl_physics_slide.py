@@ -1,10 +1,7 @@
-import os
 import numpy as np
 import matplotlib.pyplot as plt
-import matplotlib.patches as patches
 
-output_folder = "slides/output"
-os.makedirs(output_folder, exist_ok=True)
+from _theme import CARD, DARK, draw_container, save
 
 plt.style.use('seaborn-v0_8-whitegrid')
 fig, ax = plt.subplots(figsize=(16, 9), dpi=150)
@@ -13,18 +10,11 @@ ax.set_ylim(0, 1)
 ax.axis('off')
 
 c_primary = '#f1c40f'
-c_dark = '#2c3e50'
+c_dark = DARK
 c_accent = '#f39c12'
 c_penalty = '#c0392b'
-c_bg_card = '#f8f9fa'
+c_bg_card = CARD
 
-def draw_container(ax_parent, x, y, width, height, edgecolor, facecolor='#ffffff'):
-    box = patches.FancyBboxPatch(
-        (x, y), width, height, 
-        boxstyle="round,pad=0.0,rounding_size=0.015", 
-        linewidth=1.5, edgecolor=edgecolor, facecolor=facecolor, zorder=1
-    )
-    ax_parent.add_patch(box)
 
 ax.text(0.04, 0.94, "The Physics Effect (PIKL)", fontsize=28, fontweight='bold', color=c_dark, va='top')
 ax.text(0.04, 0.89, "Physics-Informed Kernel Learning & Exact Analytical Constraints", fontsize=14, color='#7f8c8d', va='top')
@@ -107,7 +97,4 @@ ax.text(0.5, 0.01, msg, ha='center', va='bottom', fontsize=11, style='italic', c
 
 plt.subplots_adjust(left=0, right=1, top=1, bottom=0)
 
-output_path = os.path.join(output_folder, "pikl_physics_slide.png")
-plt.savefig(output_path, dpi=300, bbox_inches='tight')
-
-plt.close()
+save("pikl_physics_slide.png")

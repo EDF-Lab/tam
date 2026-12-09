@@ -40,11 +40,15 @@ $$P_{spline} = \lambda (\Delta_d^\top \Delta_d)$$
 
 This formulation rigorously conserves the fundamental moments of the data (mean and variance) without the boundary bias typical of standard neural networks {cite:p}`eilers1996flexible`, and is a cornerstone of modern GAM theory {cite:p}`wood2017generalized`.
 
+![Cubic B-spline columns on uniform knots along a cold wave, and the second-difference penalty](assets/spline_geometry.png)
+
 ## Quantile Knots and the Penalty on Non-Uniform Knots
 
 The internal knots sit at equally spaced quantiles of the training values, so each knot interval holds a similar number of observations {cite:p}`ruppert2002selecting`. Tied quantiles are recomputed on the distinct values, a gap below 5% of the uniform spacing is widened by blending with the uniform grid, and a feature with too few distinct values keeps uniform knots. A cyclic spline keeps uniform knots.
 
 With $g_j = \frac{1}{k}\sum_{i=1}^{k} t_{j+i}$ the Greville abscissae of a spline of degree $k$, plain coefficient differences are replaced by divided differences $(D_r c)_j = \left[(D_{r-1}c)_{j+1} - (D_{r-1}c)_j\right] / (g_{j+r} - g_j)$, $D_0 c = c$, so that $P_{spline} = \lambda\, \tilde D_p^T \tilde D_p$ with $\tilde D_p = D_p \, p!\, \overline{\Delta g}^{\,p}$ {cite:p}`li2022general, wand2008osullivan`. For $p = 2$ a straight line is unpenalised whatever the knot spacing, and equally spaced abscissae give back $\Delta_p$. The plain differences $\Delta_p$ remain an alternative. The recursion that defines the B-splines {cite:p}`deboor1978practical` holds on any increasing knot sequence.
+
+![Cubic B-spline columns on quantile knots, and the penalty weighted by the knot geometry](assets/spline_quantile_geometry.png)
 
 ## Locally Adaptive Smoothing
 
@@ -85,3 +89,5 @@ For a periodic variable the basis is a periodic P-spline of degree $d$ on $[a, a
 $$B^{\mathrm{cyc}}_{:, j} = B_{:, j} + B_{:, j + K}, \quad j = 0, \dots, d - 1.$$
 
 Smoothness is enforced by the $K \times K$ circulant forward-difference matrix $(D_1^{\mathrm{cyc}})_{i, i} = -1$, $(D_1^{\mathrm{cyc}})_{i, (i+1) \bmod K} = 1$, giving $S^{\mathrm{cyc}} = (D_p^{\mathrm{cyc}})^\top D_p^{\mathrm{cyc}}$ with $\operatorname{rank}(S^{\mathrm{cyc}}) = K - 1$ and $\ker(S^{\mathrm{cyc}}) = \operatorname{span}(\mathbf{1})$. Because $\mathbb{S}^1$ has no clamped endpoints, clamped Greville edge-slope scaling is disabled.
+
+![Periodic cubic B-spline columns, and the circular difference penalty](assets/spline_cyclic_geometry.png)

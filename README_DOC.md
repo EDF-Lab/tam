@@ -98,6 +98,17 @@ This script will automatically:
 
 ---
 
+## Regenerating the Figures
+
+Two scripts draw figures that the pages embed. Run them from the repository root; both are deterministic and read no dataset file.
+
+```bash
+# the design columns and the penalty of every spectrum effect -> math/spectrum/assets/
+python docs/generate_spectrum_math_figures.py
+# the engine diagram of THEORY.md -> docs/source/_static/architecture_diagram.png
+python docs/generate_architecture_diagram.py
+```
+
 ## Viewing the Results
 
 If the generation is successful, you will find your two distinct documentation formats in the `docs/build/` directory. You can open them directly:

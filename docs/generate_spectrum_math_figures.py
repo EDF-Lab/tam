@@ -1,13 +1,17 @@
 # SPDX-FileCopyrightText: 2026 EDF (Electricité De France)
 # SPDX-FileContributor: Yann Allioux
 # SPDX-License-Identifier: LGPL-3.0-or-later
-"""Draws the basis and penalty figure ``[Phi_l | P_l]`` of every spectrum effect of the release.
+"""Draws the basis and penalty figure ``[Phi_l | P_l]`` of the spectrum effects, the seven classical bases included.
 
-For each effect the script instantiates the live class from ``tam.model.spectrum`` on one deterministic cold-wave signal (a 10-day hourly
+Every figure has the same two panels. For each effect the script instantiates the live class from ``tam.model.spectrum`` on one deterministic cold-wave signal (a 10-day hourly
 temperature series, no dataset file), calls ``initialize``, ``build_feature_map`` and ``build_penalty_matrix``, and draws
 
 * left: a few representative columns of the design block ``Phi_l`` over the cold-wave trajectory (with its causal memory when the effect has one);
 * right: the penalty ``P_l`` as a heat map of ``log10 |P_l|``, with the flat ridge ``lambda I`` of the same trace as the reference.
+
+An option of a classical basis (cyclic, quantile placement, another category topology) has its own figure with the same two panels.
+The classical effects read the same cold wave; categories are the day of the week, and the tensor product is drawn along the path
+where both of its features equal the temperature.
 
 The figures are written to ``math/spectrum/assets/<effect>_geometry.png``. Run it from the repository root: ``python docs/generate_spectrum_math_figures.py``.
 """
@@ -40,6 +44,8 @@ class _Lazy:
 
 _bispectrum, _fno, _foundation, _hippo, _hurst, _inertia, _kan, _koopman, _patch_basis, _prior_spectral = (
     _Lazy(n) for n in ("_bispectrum", "_fno", "_foundation", "_hippo", "_hurst", "_inertia", "_kan", "_koopman", "_patch_basis", "_prior_spectral"))
+_categorical, _chebyshev, _fourier, _linear, _spline, _tensor, _wavelet = (
+    _Lazy(n) for n in ("_categorical", "_chebyshev", "_fourier", "_linear", "_spline", "_tensor", "_wavelet"))
 _scattering, _signature, _single_index, _ssa, _temporal_operator, _tjepa, _transformer = (
     _Lazy(n) for n in ("_scattering", "_signature", "_single_index", "_ssa", "_temporal_operator", "_tjepa", "_transformer"))
 
@@ -62,8 +68,32 @@ def _normalized(x: np.ndarray) -> torch.Tensor:
     return torch.tensor(2.0 * (x - lo) / (hi - lo) - 1.0, dtype=torch.float64)
 
 
-# name -> (release, class factory, input kind, memory note). The input kind is "series" (the cold wave) or "phase" (hour of the day with a day-type regime).
+def _tensor_effect():
+    margins = [_spline.SplineEffect("x", 4, 3, 2, 1.0, "constant"), _fourier.FourierEffect("z", 2, 2, 1.0, True, "continue")]
+    return _tensor.TensorProductEffect(margins, 1e-6, "continue")
+
+
+def _category(topology: str):
+    return _categorical.CategoricalEffect("x", 7, topology, 1.0, 1, "continue", s=2)
+
+
+# name -> (release, class factory, input kind, memory note). The input kind is "series" (the cold wave), "phase" (hour of the day with a day-type
+# regime), "values" (the cold wave as one column), "weekday" (the day of the week as a category) or "pair" (the cold wave on two features).
 EFFECTS = {
+    "linear": ("classical", lambda: _linear.LinearEffect("x", np.pi, 1.0, "continue"), "values", "memoryless"),
+    "spline": ("classical", lambda: _spline.SplineEffect("x", 7, 3, 2, 1e-4, "constant"), "values", "memoryless"),
+    "spline_quantile": ("classical", lambda: _spline.SplineEffect("x", 7, 3, 2, 1e-4, "constant", knot_strategy="quantile"), "values", "memoryless"),
+    "spline_cyclic": ("classical", lambda: _spline.SplineEffect("x", 8, 3, 2, 1e-4, "continue", cyclic=True), "values", "memoryless"),
+    "fourier": ("classical", lambda: _fourier.FourierEffect("x", 6, 2, 1e-5, False, "constant"), "values", "memoryless"),
+    "fourier_cyclic": ("classical", lambda: _fourier.FourierEffect("x", 6, 2, 1e-5, True, "continue"), "values", "memoryless"),
+    "chebyshev": ("classical", lambda: _chebyshev.ChebyshevEffect("x", 5, 2, 1.0, "saturation"), "values", "memoryless"),
+    "chebyshev_cyclic": ("classical", lambda: _chebyshev.ChebyshevEffect("x", 7, 2, 1.0, "continue", cyclic=True), "values", "memoryless"),
+    "wavelet": ("classical", lambda: _wavelet.WaveletEffect("x", 3, 7, 1.0, "constant"), "values", "memoryless"),
+    "wavelet_quantile": ("classical", lambda: _wavelet.WaveletEffect("x", 3, 7, 1.0, "constant", loc_strategy="quantile"), "values", "memoryless"),
+    "categorical": ("classical", lambda: _category("nominal"), "weekday", "memoryless"),
+    "categorical_ordinal": ("classical", lambda: _category("ordinal"), "weekday", "memoryless"),
+    "categorical_circular": ("classical", lambda: _category("fourier"), "weekday", "memoryless"),
+    "tensor": ("classical", _tensor_effect, "pair", "memoryless"),
     "sig": ("1.6.0", lambda: _signature.SignatureEffect("x", w=9, N=3), "series", "window w = 9"),
     "si": ("1.6.0", lambda: _single_index.SingleIndexEffect("x", k=8, lag_window=24), "series", "lag window 24"),
     "kan": ("1.6.0", lambda: _kan.KANEffect("x", n_nodes=3, k_inner=5, k_outer=6), "series", "memoryless"),
@@ -93,10 +123,18 @@ def _inputs(kind: str) -> torch.Tensor:
         phase = 2.0 * ((t % 24.0) / 24.0) - 1.0
         regime = ((t // 24.0) % 7 >= 5).astype(float)  # a weekend indicator
         return torch.tensor(np.stack([phase, regime], axis=-1), dtype=torch.float64)[None]  # (1, T, 2)
+    if kind == "weekday":
+        day = (np.arange(HOURS) // 24) % 7
+        return torch.tensor(2.0 * day / 6.0 - 1.0, dtype=torch.float64)[None]  # (1, T)
+    if kind == "values":
+        return _normalized(cold_wave())[None]  # (1, T)
+    if kind == "pair":
+        return torch.stack([_normalized(cold_wave())] * 2, dim=-1)[None]  # (1, T, 2)
     return _normalized(cold_wave())[None, :, None]  # (1, T, 1)
 
 
-def figure(name: str, release: str, factory, kind: str, memory: str) -> Path:
+def design(name: str, factory, kind: str) -> tuple[np.ndarray, np.ndarray]:
+    """The design block ``Phi_l`` (one row per hour) and the penalty ``P_l`` of the effect."""
     # A memoryless effect reads the series as (B, T); a temporal one as (B, T, D). Take the layout whose feature map has one row per hour.
     for layout in ("btd", "bt"):
         torch.manual_seed(0)
@@ -117,7 +155,11 @@ def figure(name: str, release: str, factory, kind: str, memory: str) -> Path:
     penalty = effect.build_penalty_matrix()
     if penalty.is_sparse:
         penalty = penalty.to_dense()
-    penalty = penalty.detach().cpu().numpy()
+    return phi, penalty.detach().cpu().numpy()
+
+
+def _two_panel(name: str, phi: np.ndarray, penalty: np.ndarray, memory: str) -> Path:
+    """The one layout of every figure: representative columns of ``Phi_l`` on the left, ``log10 |P_l|`` on the right."""
     n_cols = phi.shape[1]
     picks = sorted(set(np.linspace(0, n_cols - 1, min(5, n_cols)).round().astype(int)))
 
@@ -131,7 +173,7 @@ def figure(name: str, release: str, factory, kind: str, memory: str) -> Path:
         ax_phi.plot(hours, phi[:, j], lw=1.3, label=rf"$\phi_{{l,{j + 1}}}(x_{{1:t}})$", color=plt.cm.viridis(rank / max(1, len(picks) - 1) * 0.9))
     ax_phi.set_xlabel("hour of the 10-day cold wave", fontsize=10)
     ax_phi.set_ylabel(r"columns of $\Phi_l$", fontsize=10)
-    ax_phi.set_title(rf"$\Phi_l$ ({n_cols} columns, {memory})", fontsize=10)
+    ax_phi.set_title(rf"$\Phi_l$ ({n_cols} column{'s' if n_cols > 1 else ''}, {memory})", fontsize=10)
     ax_phi.legend(fontsize=8, ncol=5, loc="upper center", bbox_to_anchor=(0.5, -0.2), frameon=False)
     ax_phi.tick_params(labelsize=9)
 
@@ -140,6 +182,10 @@ def figure(name: str, release: str, factory, kind: str, memory: str) -> Path:
     image = ax_pen.imshow(magnitude, cmap="magma", aspect="equal", vmin=max(float(magnitude.min()), float(magnitude.max()) - 6.0))
     ax_pen.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(integer=True))
     ax_pen.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(integer=True))
+    if n_cols == 1:
+        image.set_clim(float(magnitude.max()) - 6.0, float(magnitude.max()))
+        ax_pen.set_xticks([0])
+        ax_pen.set_yticks([0])
     ridge = float(np.trace(np.abs(penalty))) / max(1, n_cols)
     diag = np.diag(penalty)
     ax_pen.set_title(rf"$P_l$: $\log_{{10}}|P_l|$; diagonal {diag.min():.1e} to {diag.max():.1e}, flat ridge {ridge:.1e}", fontsize=8.5)
@@ -157,9 +203,15 @@ def figure(name: str, release: str, factory, kind: str, memory: str) -> Path:
     return path
 
 
+def figure(name: str, factory, kind: str, memory: str) -> Path:
+    phi, penalty = design(name, factory, kind)
+    return _two_panel(name, phi, penalty, memory)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--release", default="all", choices=["all", "1.6.0", "1.6.1"], help="only the effects first shipped in this release")
+    parser.add_argument("--release", default="all", choices=["all", "classical", "1.6.0", "1.6.1"],
+                        help="only the classical bases, or only the effects first shipped in a release")
     parser.add_argument("--only", default=None, help="comma-separated effect names")
     args = parser.parse_args()
     wanted = set(args.only.split(",")) if args.only else None
@@ -167,7 +219,7 @@ def main() -> None:
         if (args.release != "all" and release != args.release) or (wanted and name not in wanted):
             continue
         try:
-            print(figure(name, release, factory, kind, memory))
+            print(figure(name, factory, kind, memory))
         except ModuleNotFoundError:
             print(f"{name}: not in this version of the package, skipped")
 

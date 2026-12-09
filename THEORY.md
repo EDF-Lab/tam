@@ -226,7 +226,7 @@ Different physical phenomena require different mathematical topologies. TAM flat
   * **Mapping function:** $\phi_{wavelet}(x) = \left[ \frac{1}{\sqrt{a_i}} \psi\left(\frac{x - b_j}{a_i}\right) \right]_{i=1, \dots, n_{scales}}^{j=1, \dots, n_{locations}}$
   * **Penalty Matrix:** $P_{wavelet} = \lambda \cdot \text{diag}\left( \frac{1}{a_i^2} \right)$
 
-### [Physics (`phys`)](math/spectrum/PHYSICS_PIKL.md)
+### [Physics (`phys`)](math/spectrum/PHYSICS_PIKL.md) (BETA)
 
   * **Syntax:** `phys(x, basis='spline', k=20, D1=0.5, D2=1.0)`
   * **Hyperparameters:** `basis`: The underlying feature map utilized (`spline`, `fourier`, or `neural`). `D0/D1/D2`: Explicit weights for the differential equation operator.
@@ -526,3 +526,5 @@ TAM enforces a strict **Mirror Architecture** in its documentation: every mathem
 
 - **(BETA)**: Research modules under active development. Mostly functional but not fully validated. API may change.
 - **(EXP)**: Experimental or incomplete features. May not function correctly.
+
+The model analysis `DiagnosticsTAM` (EXP) and the anomaly guards `SafetyTAM` (EXP) are experimental.

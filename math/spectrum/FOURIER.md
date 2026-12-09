@@ -48,6 +48,10 @@ Because $1 + k^{2s} > 0$ strictly for all $k \ge 1$, the penalty matrix is stric
 
 The default order is $s = 2$, the order of the curvature penalty of a cubic spline.
 
+![Fourier columns along a cold wave, and the diagonal Sobolev penalty](assets/fourier_geometry.png)
+
+![Columns of the periodic Fourier basis, and the diagonal Sobolev penalty](assets/fourier_cyclic_geometry.png)
+
 ## Theoretical Integration & Hardware Translation
 
 Classical spectral convolutions typically rely on the Fast Fourier Transform (FFT). However, FFTs strictly require perfectly spaced, equidistant temporal grids {cite:p}`boyd2001chebyshev`, which frequently fails in real-world time series marred by missing data or irregular sampling.
