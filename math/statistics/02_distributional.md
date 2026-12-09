@@ -79,6 +79,9 @@ and normalised again. A few rows with a very small estimated variance cannot the
 
 **Rollback.** After each round the log-likelihood of the training rows is computed at the new location and scale. A round is kept only if that value is finite and does not fall by more than a relative $10^{-8}$; otherwise the location and scale of the previous round are restored and the rounds stop. The kept values are therefore non-decreasing up to that tolerance. When the smoothing is selected by restricted maximum likelihood, it is selected again for both heads at every round.
 
+The bounds put on the scale head of a multi-basis forecast, and the capped mean of a logarithmic target, are derived in
+[Multi-basis static estimation](../estimators/01_multibasis_static.md).
+
 ## The tail law and quantiles
 
 The standardized residual law $F$ (Normal or Student-t) is selected from the residual excess kurtosis. Conditional quantiles are then, by construction non-crossing:

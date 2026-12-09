@@ -19,7 +19,7 @@ Passing `select="reml"` to `fit()` — or calling `StaticTAM({"mu": ..., "sigma"
 
 ## Weighted refit of the location and debiased scale
 
-`dist_kwargs` takes the options of the weighted refit: `refit_rounds` (0), `refit_tol` (1e-4), `weight_range` (25) and `scale_correction` (`"none"`, the default of `StaticTAM`, `"leverage"` or `"edf"`). With the defaults of `StaticTAM` no refit is run.
+`dist_kwargs` takes the options of the weighted refit: `refit_rounds` (0), `refit_tol` (1e-4), `weight_range` (25) and `scale_correction` (`"none"`, the default of `StaticTAM`, `"leverage"` or `"edf"`; the `estimators` package sets `"leverage"`). With the defaults of `StaticTAM` no refit is run.
 
 - **Weights.** A plain `StaticTAM` has a private attribute `_weight_col_`; when it names a column of the training frame, `BaseTAM.fit` stacks that column exactly like the target (`_stacked_column`: same balancing, groups and order), checks it (finite, non-negative, not all zero) and passes it to the penalized least-squares atom (`_solve_prepared(..., weights)`). `predict` ignores it.
 - **Loop.** After the first location and scale fits, each round computes the unshrunk conditional variance of the scale model, turns its inverse into weights (normalised to unit mean so that the `n P` penalty keeps its scale, then kept within a factor `weight_range` of the median and normalised again: `_weight_function`, `InverseVarianceWeights`), refits the same location sub-model with them, and refits the scale on the new residuals. With `select="reml"` (`fit(data, select="reml")` or `auto_fit(data, criterion="reml")`) the smoothing of both sub-models is selected again at every round (1.6.3); otherwise it is kept. A round whose log-likelihood is not finite or falls by more than a relative 1e-8 is rolled back: the previous sub-models are restored, the loop stops, `converged_` is `False` and a `UserWarning` is given. Otherwise the loop stops when the relative change of the fitted location is below `refit_tol`; if the cap `refit_rounds` is reached first, a `UserWarning` gives the last change and the last round is kept.
@@ -67,6 +67,9 @@ The weights as a function of the rows, and the loop with its rollback:
 :end-before: "#: </solve_joint>"
 :caption: src/tam/model/statistics/estimation/_joint_lss.py (penalised solve and smoothing updates)
 ```
+
+The guard that `sTAM` puts on the scale head, and its transformed targets, are described in
+[Multi-basis static estimators](../estimators/01_multibasis_static_code.md).
 
 ## The tail law and the location/scale predictions
 

@@ -410,6 +410,13 @@ Equations: [Distributional (math)](math/statistics/02_distributional.md). Implem
 
 ---
 
+## The Scale Head and the Transformed Targets of `sTAM`
+
+**Variance guard.** With `scale_guard=True`, the scale head of each basis is held to the range it showed on the training rows, and replaced by the constant residual variance when its fit is unusable. With `target_transform="log"` or `"log1p"`, `transform_kwargs={"mean_correction": True}` gives the log-normal mean with a capped variance; `"growth"` and `"level"` model the target relative to a reference column.
+Rules and equations: [Multi-basis static estimation (math)](math/estimators/01_multibasis_static.md). Implementation: [Multi-basis static estimators (architecture)](architecture/estimators/01_multibasis_static_code.md).
+
+---
+
 ## 📊 Benchmark Proof: The Power of Topology & Meta-Learning
 
 *(To reproduce these results, execute `python use_cases/cheatsheet.py` located in the repository, note: results of BETA/EXP modules may differ, timing depends on the hardware configuration).*

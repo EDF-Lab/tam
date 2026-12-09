@@ -1340,6 +1340,7 @@ class StaticTAM(BaseTAM):
             
             model.coefficients_ = optimal_coeffs
             model.validation_rmse_ = float(min_global_rmse)
+            model.token_values_ = dict(optimal_params_combo.get('token_values') or {})
             model.dispersion_ = getattr(self._reweighting_strategy_, "dispersion", None)
             model.target_col_ = self.target_col_ 
             model.norm_params_ = temp_model.norm_params_

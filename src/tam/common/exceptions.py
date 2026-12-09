@@ -15,9 +15,20 @@ class TAMExtrapolationWarning(UserWarning):
     A forecast evaluates an effect outside the range it was trained on.
 
     Raised once per model and feature when, after normalisation, a feature read by a non-linear effect
-    (``s``, ``f``, ``p``, ``w``, ``rbf``, ``n``, ``t``, ``phys``, or a ``te`` margin) leaves [-1, 1], and when a categorical
-    level was not seen in training. ``l()`` never warns. Use ``extrapolate='constant'`` to hold the effect at the edge of the
-    trained range by more than 1% of its half-range, or escalate it in tests with ``warnings.simplefilter("error", ta.TAMExtrapolationWarning)``.
+    (``s``, ``f``, ``p``, ``w``, ``rbf``, ``n``, ``t``, ``phys``, or a ``te`` margin) leaves [-1, 1] by more than 1% of its
+    half-range, and when a categorical level was not seen in training. ``l()`` never warns, nor does a cyclic term or one
+    with ``extrapolate='constant'`` or ``'periodic'``: use ``'constant'`` to hold an effect at the edge of the trained range.
+    Escalate the warning in tests with ``warnings.simplefilter("error", ta.TAMExtrapolationWarning)``.
+    """
+
+
+class ValidationOverlapWarning(UserWarning):
+    r"""
+    Rows of the validation set given to ``sTAM.fit(..., val_data=...)`` are also training rows.
+
+    The base learners are then fitted on the rows their simplex weights are scored on, so the weights favour the most
+    flexible basis. Use ``refit_on_full=True`` to fit the weights on a model that never saw those rows and keep the
+    final models fitted on all the rows.
     """
 
 

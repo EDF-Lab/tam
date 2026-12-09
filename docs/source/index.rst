@@ -19,6 +19,7 @@ Time series Additive Model (TAM) Official Documentation
    :caption: 🚀 Getting Started
 
    README
+   TAM
    THEORY
 
 .. raw:: latex
@@ -36,6 +37,8 @@ Time series Additive Model (TAM) Official Documentation
    math/core/04_complexity
    math/core/05_gcv_theory
    math/core/07_the_statistics_api
+   math/estimators/01_multibasis_static
+   math/estimators/02_simplex_aggregation
 
 .. raw:: latex
 
@@ -125,6 +128,8 @@ Time series Additive Model (TAM) Official Documentation
    :caption: 💻 Architecture: Core Implementation
 
    architecture/core/01_additive_api
+   architecture/estimators/01_multibasis_static_code
+   architecture/estimators/02_simplex_aggregation_code
    architecture/core/02_data_pipeline
    architecture/core/03_math_dispatcher
    architecture/core/04_hardware_memory

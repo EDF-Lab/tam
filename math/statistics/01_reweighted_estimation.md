@@ -47,6 +47,8 @@ $$ N\sim\text{Poisson}(\nu_{\text{jump}}),\quad \nu_{\text{jump}}=\frac{\mu^{2-p
 
 which puts the mass $P(y=0)=e^{-\nu_{\text{jump}}}$ on zero and a continuous positive law elsewhere. The weights are $\mu^{2-p}$ and do not depend on $\phi$, so the mean is fitted once and $\phi$ is read from the Pearson residuals, $\hat\phi=\operatorname{mean}\,(y-\mu)^2/\mu^{p}$. The distribution function is $F(y)=e^{-\nu_{\text{jump}}}+\sum_{n\ge1}P(N=n)\,G_{na}(y/b)$ with $G$ the Gamma distribution function; the quantile of level $\tau$ is $0$ when $\tau\le e^{-\nu_{\text{jump}}}$ and otherwise the root of $F(y)=\tau$.
 
+**Choosing the family from the target.** When the family is inferred, the rules apply in this order: a target in $\{0,1\}$ is binomial; non-negative integers whose variance exceeds $1.5$ times their mean are negative binomial; other non-negative integers are Poisson; a non-negative, non-integer target with at least $5\%$ of exact zeros is Tweedie; any other target is Gaussian.
+
 ## Robust M-estimators
 
 $z=y$; the loss enters through a bounded-influence weight {cite:p}`huber1964robust` against a MAD robust scale $s$:

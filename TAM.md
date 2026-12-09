@@ -1,0 +1,184 @@
+# 📘 TAMv1 User Guide
+
+[⬅️ `README`](README.md) | [📚 `THEORY & CORE ENGINE`](THEORY.md) | [🧪 `EXAMPLES`](EXAMPLES.md) | [🆕 `CHANGELOG`](CHANGELOG.md)
+
+`tam-ml` builds forecasts as a sum of readable effects: trend, daily and yearly shapes, temperature response,
+holidays. Each effect can be plotted and explained. `TAMv1` fits your formula with four kinds of smooth curves
+(splines, Fourier, Chebyshev, wavelets) and blends them. One call gives a mean, quantiles and a full predictive
+distribution.
+
+```bash
+pip install tam-ml
+```
+
+## 1. Quickstart
+
+```python
+from tam import TAMv1
+
+f = "load ~ e(temperature) + e(doy, cyclic=True) + holiday"
+
+model = TAMv1(f).fit(train)                                   # mean, quantiles and distribution
+pred = model.predict(test)                                    # y_pred, q_05 ... q_95, sigma
+
+model = TAMv1(f, quantiles=False, distributional=False).fit(train)   # point forecast only
+
+model = TAMv1(f + " | tod", date_col="date").fit(train)       # one model per time of day
+
+model = TAMv1(f, strategy="select", date_col="date").fit(train)      # let a fair test pick the strategy
+```
+
+`print(model)` gives a one-line status, and `print(model.describe())` gives a full readable report.
+
+## 2. `TAMv1` or `TAM`?
+
+`TAMv1` keeps its defaults fixed forever, so a script gives the same model in every future release. `TAM(method=...)`
+is the general door: it hosts future methods (online updating, adaptive and Kalman models) whose defaults may improve
+over time.
+
+| Use | When |
+|---|---|
+| `TAMv1(formula, ...)` | Reproducible results. Same as `TAM("v1", formula, ...)`. |
+| `TAM(method="static", formula, ...)` | You want the current best defaults. |
+
+## 3. Writing a formula
+
+```text
+y ~ x1 + e(x2) + e(x3, x4) + e(x5):x6 | g
+```
+
+| You write | You get |
+|---|---|
+| `e(x)` | A smooth curve in `x`. |
+| `e(x3, x4)` | A smooth surface in `x3` and `x4` (one tensor product, also with 3 or more columns). `e(x3):e(x4)` and `te(e(x3), e(x4))` are the same. |
+| `e(x5):x6` | A curve in `x5` that changes with `x6`: with its level when `x6` is a category, in proportion to it when it is a number. `te(e(x5), x6)` is the same. |
+| `x1` (a bare column) | Yes/no or 0/1 columns, and integers growing with time such as `year`: a straight line. Text and categorical columns: one effect per level. Other numbers: a straight line. |
+| `\| g` | One model per level of `g` (for example time of day). |
+| `y ~ .` | Every column except the target and the date. |
+| `c(region, topo='graph', coords='lat:lon')` | A categorical effect where nearby levels (regions with close coordinates) share information. |
+| `l()`, `c()`, `s()`, `f()`, `p()`, `w()`, `te()` | Low-level terms. Next to an `e()` term they are used exactly as written; in a formula without any `e()`, `s()` terms are rewritten to each basis. |
+
+**Interactions.** `a:b`, `te(a, b)` and `e(a, b)` mean the same thing, and the writings can be mixed:
+
+| You write | Same as |
+|---|---|
+| `e(x, y, z)` | `te(e(x), e(y), e(z))`, `e(x):e(y):e(z)`, `e(x, y):e(z)` |
+| `te(e(x), l(y))`, `te(e(x), c(g))` | `e(x):l(y)`, `e(x):c(g)` |
+| `te(e(x), y)` | `e(x):y`: `y` enters as a bare column, so a category gives `c(y)` and a number `l(y)` |
+| `te(x, y)` | `x:y` |
+
+A key written on `te()`, such as `d`, goes to its `e()` factors; `ap` stays on the tensor product. A tensor of many
+columns is large: `high_dim_strategy="pairwise"` replaces an interaction of 3 or more numeric `e()` columns by all its
+pairs. A formula that cannot be read raises.
+
+A category never seen in training gets the average effect.
+
+**Options of `e()`:**
+
+| Option | Default | Meaning |
+|---|---|---|
+| `d` | 10 | Flexibility of the curve. It is reduced automatically for small data. |
+| `cyclic=True` | off | The end joins the start (hour of day, day of year); the period is found automatically. |
+| `smoothness` | 2 | Higher means smoother. |
+| `extrapolate` | `'constant'` | Beyond the training range the curve stays flat. Use `'linear'` to extend the trend. |
+| `adaptive=True` | off | The curve may be smoother in some places than in others. |
+
+Knots and wavelet centres are evenly spaced. On request they follow the quantiles of the data, which gives more
+flexibility where the data are dense:
+
+- `TAMv1(..., placement="quantile")` for the non-cyclic `e()` curves of every basis (in a formula without `e()`, for its
+  non-cyclic `s()` and `w()` terms);
+- `basis="s|sq|f|p|w|wq"` (or the preset `"classic_q"`) to add quantile versions of the spline (`sq`) and wavelet
+  (`wq`) bases next to the even ones, so that the blend picks between them; they follow the same rule;
+- `placement='quantile'` on a single `s(...)` or `w(...)` term.
+
+Cyclic curves stay evenly spaced.
+
+## 4. Combining the bases: `strategy` and `split`
+
+The bases are fitted separately and then blended. `strategy` says how the data is used, and `split` says how it is
+cut. Shares are normalised, so `(80, 20)` and `(0.8, 0.2)` are the same.
+
+| `strategy` | What it does | Default `split` | Cost |
+|---|---|---|---|
+| `"auto"` (default) | Small data: `cv`. Point forecast only: `holdout_refit`. Otherwise: `holdout`. | (from the choice) | — |
+| `"holdout"` | Fits on the first part and learns the blending weights on the last part. | `(80, 20)` | 1× |
+| `"holdout_refit"` | Same, then refits the bases on all the data. | `(80, 20)` | 1.5× |
+| `"cv"` | Fits on all the data, then learns the weights from K time blocks. | `5`, the same as `(20, 20, 20, 20, 20)` | ~2–3× |
+| `"select"` | A tournament between `holdout_refit` and `cv` (below). | `(70, 15, 15)`, or `(80, 20)` on small data | sum of the two |
+
+Cuts follow time when `date_col` is set, and every group of a panel is cut on the same dates. Instead of `split`, you
+can pass the pieces yourself:
+
+```python
+model.fit(df_fit, val_data=df_val)                     # holdout: weights learned on df_val
+model.fit([fold1, fold2, fold3, fold4, fold5])         # strategy="cv": your own blocks, in time order
+```
+
+**`strategy="select"`.** Not sure which strategy fits your data? `select` runs a fair tournament between
+`holdout_refit` and `cv` on a validation slice none of them has seen. It picks the best one and refits only
+the winner on 100% of your data. The data has three roles:
+- `fit`: the candidates learn the effects;
+- `dev`: they learn their blending weights;
+- `val`: the unseen judge, scored on the same quantity you predict (CRPS for distributions, pinball loss for
+  quantiles, squared error for a mean).
+
+```python
+model.fit(train, split=(70, 15, 15))                               # fit / dev / val
+model.fit(train, split=(80, 20))                                   # smaller data: fit / val
+model.fit(df_fit, dev_data=df_dev, val_data=df_val, refit_on_full=True)   # your own pieces
+```
+
+- With fewer than 10 validation rows there is no tournament, and `cv` is used.
+- `select` ranks static forecasts: each candidate is judged on `val` as it was fitted, with no online updating.
+- A candidate that fails is skipped and reported.
+- A single frame is refitted on everything. Frames you pass yourself are refitted only with `refit_on_full=True`.
+- `select_candidates=("holdout", "holdout_refit", "cv")` adds `holdout`. When it wins, its refit keeps `val` for the
+  blending weights: the curves are learned on the rows before it, and `summary()["refit_on_full"]` is then `False`.
+
+`describe()` shows the scores and the winner (`strategy_resolved_`, for example `"select->cv"`). When you pass
+`val_data` to `"holdout"`, `"holdout_refit"` or `"auto"`, `strategy_resolved_` is `"val_data"`.
+
+## 5. Outputs, families and transforms
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `mean` | `True` | The mean forecast, `y_pred`. |
+| `quantiles` | `True` | The 5, 10, 50, 90 and 95% quantiles (`q_05` ... `q_95`), or your own tuple. |
+| `distributional` | `True` | A full predictive distribution and its spread, `sigma`. |
+| `family` | `"auto"` | Read from the target: yes/no, counts, positive with zeros, or real values. You can also name one, for example `"gamma"`, `"huber"` or `"student_t"`. |
+| `scale_guard` | `True` | Keeps `sigma` inside the range seen in training, so it cannot explode on unusual inputs. When the scale model of a basis fails or runs away, that basis uses a constant scale, and `summary()["degradations"]` says so. |
+| `target_transform` | `"none"` | `"log"`, `"log1p"`, `"asinh"`, `"logit"` or `"boxcox"`, undone automatically in every output. For `"log"` and `"log1p"` the point forecast is the back-transform of the fitted value (a median); `transform_kwargs={"mean_correction": True}` gives the log-normal mean. `"growth"` or `"level"` model the change relative to the column `transform_ref`, which suits trending or cumulative series. |
+| `refit_rounds` | 0 | Rounds that refit the mean with weights `1 / sigma^2` and then the scale. A round that lowers the likelihood is dropped. |
+| `engine_kwargs` | `None` | Options passed to the low-level model. `{"dist_kwargs": {"solver": "joint_efs"}}` fits the mean and the scale together (real-valued targets, one group); `{"dist_kwargs": {"weight_range": 25}}` (default) bounds the weights of the refit around their median. |
+
+## 6. Predict, evaluate, explain
+
+| Method | Gives |
+|---|---|
+| `predict(df)` | `y_pred`, the `q_XX` columns and `sigma`. |
+| `predict_mean`, `predict_quantiles`, `predict_quantile` | One output at a time. |
+| `cdf(df)`, `crps(df)` | The probability below the observed value, and the CRPS per row (for a 0/1 target, the Brier score of the predicted probability). |
+| `anomaly_score(df)` | How surprising each observation is, and on which side. |
+| `decompose(df)` | One column per formula term, plus the intercept; the columns add up to the forecast. |
+| `edf()` | The effective number of parameters. |
+| `describe()`, `summary()` | A text report, and the same facts as a dict. `summary()["scale_guard"]` gives per basis `train_clamp_row_share`, `train_clamp_cap_hit`, `constant_fallback` and `fallback_reason`. |
+
+Fitted models can be saved with `pickle`.
+
+**Core parameters:**
+
+| Parameter | Default |
+|---|---|
+| `formula` | `None` (uses every column) |
+| `basis` | `"classic"` (splines, Fourier, Chebyshev and wavelets), `"classic_q"` (Section 3), or for example `"s"` or `"s\|f"` |
+| `strategy` | `"auto"` |
+| `group_col`, `date_col` | `None`, or `"auto"` to detect them |
+| `mean`, `quantiles`, `distributional`, `family` | Section 5 |
+| `target_transform`, `transform_ref`, `scale_guard` | Section 5 |
+| `promote` | `None`; `"continuous"` turns bare numeric columns into `e()` |
+| `offset_col`, `random_state` | `None`, 42 |
+
+Expert options are listed by `help(TAMv1)`, and changes by `CHANGELOG.md`. The low-level models `StaticTAM`,
+`AdaptiveTAM`, `KalmanTAM` and `OperaTAM` remain available in `tam.model` for full control. `val_size` and
+`cv_folds` are still accepted as older spellings of `split`.

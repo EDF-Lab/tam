@@ -38,6 +38,8 @@ The Tweedie family computes the compound Poisson-gamma distribution function wit
 
 `StaticTAM.predict_quantiles(data, taus)` on a plain model whose loss has a `quantiles` method (`poisson`, `negative_binomial`, `tweedie`) returns the `q<tau>` columns of `predict_count_quantiles`; on any other plain loss it raises as before.
 
+**Family inference (1.6.3).** `sTAM` and `TAM` with `family="auto"` (their default) call `infer_family` (`estimators/otam.py`) on the training target: `binomial`, `negative_binomial`, `poisson`, `tweedie` or `l2`, with the [rules of the theory](../../math/statistics/01_reweighted_estimation.md). `StaticTAM` does not infer a family: it takes `loss=`.
+
 The inverse links clamp the linear predictor; the rows held at that limit are recognised by one function:
 
 ```{literalinclude} ../../../../src/tam/model/statistics/estimation/_glm.py
