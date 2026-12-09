@@ -18,7 +18,9 @@ def _heteroscedastic_data(rng: np.random.Generator, n: int = 800) -> tuple[pd.Da
     return pd.DataFrame({"x": x, "y": y}), mu, sigma
 
 
-def test_distributional_select_reml_tunes_both_mu_and_sigma():
+@pytest.mark.parametrize("refit_rounds", [0, 1])
+@pytest.mark.filterwarnings("ignore:The weighted refit of the location did not converge:UserWarning")
+def test_distributional_select_reml_tunes_both_mu_and_sigma(refit_rounds):
     rng = np.random.default_rng(42)
     train, _, _ = _heteroscedastic_data(rng, 700)
     test, mu_te, sigma_te = _heteroscedastic_data(rng, 400)
@@ -26,7 +28,7 @@ def test_distributional_select_reml_tunes_both_mu_and_sigma():
     model = StaticTAM(
         {"mu": "y ~ s(x, k=12)", "sigma": "~ s(x, k=10)"},
         loss={"mu": "l2", "sigma": "gamma"},
-        dist_kwargs={"target_transform": "none", "scale_correction": "leverage", "refit_rounds": 1, "tail_family": "auto"},
+        dist_kwargs={"target_transform": "none", "scale_correction": "leverage", "refit_rounds": refit_rounds, "tail_family": "auto"},
     ).fit(train, select="reml")
 
     assert model._location_submodel_.smoothing_criterion_ == "reml"

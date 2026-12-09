@@ -38,6 +38,15 @@ The Tweedie family computes the compound Poisson-gamma distribution function wit
 
 `StaticTAM.predict_quantiles(data, taus)` on a plain model whose loss has a `quantiles` method (`poisson`, `negative_binomial`, `tweedie`) returns the `q<tau>` columns of `predict_count_quantiles`; on any other plain loss it raises as before.
 
+The inverse links clamp the linear predictor; the rows held at that limit are recognised by one function:
+
+```{literalinclude} ../../../../src/tam/model/statistics/estimation/_glm.py
+:language: python
+:start-after: "#: <eta_clamp>"
+:end-before: "#: </eta_clamp>"
+:caption: src/tam/model/statistics/estimation/_glm.py (link limit)
+```
+
 ## Robust M-estimators and expectiles
 
 ```{literalinclude} ../../../../src/tam/model/statistics/estimation/_robust.py
@@ -64,7 +73,7 @@ The design matrix depends on neither the coefficients nor the weights, so when i
 
 ## The smoothing-parameter loop of a GLM
 
-`StaticTAM.auto_fit` hands a model that has a reweighting strategy to `_auto_fit_reweighted`. Each pass fits the model at the current weights (`_solve_prepared`, warm-started after the first pass), asks the strategy for the working response and Fisher weights at the fitted linear predictor, normalises the weights to unit mean and passes them to `smart_solve_gcv` (`criterion="gcv"`) or to `smart_solve_reml` (`criterion="reml"`, with the known scale `1 / mean(w)` for Poisson, binomial and negative binomial, the penalty basis and the previous optimum reused through `basis=` and `init_rho=`). The design matrix is built once (`dense_design`) and shared by all passes; the loop ends when `log10(lambda)` moves by less than 0.25, at most four passes, and a last reweighted fit sets `coefficients_` and `dispersion_`. For REML the per-pass stop reason and iteration count are kept as `reml_stop_reason_` and `reml_iterations_`. See [the REML section of the theory](../../math/statistics/01_reweighted_estimation.md).
+`StaticTAM.auto_fit` hands a model that has a reweighting strategy to `_auto_fit_reweighted`. Each pass fits the model at the current weights (`_solve_prepared`, warm-started after the first pass), asks the strategy for the working response and Fisher weights at the fitted linear predictor, normalises the weights to unit mean and passes them to `smart_solve_gcv` (`criterion="gcv"`) or to `smart_solve_reml` (`criterion="reml"`, with the known scale `1 / mean(w)` for Poisson, binomial and negative binomial, the penalty basis and the previous optimum reused through `basis=` and `init_rho=`). The design matrix is built once (`dense_design`) and shared by all passes; the loop ends when `log10(lambda)` moves by less than 0.25, at most four passes, and a last reweighted fit sets `coefficients_` and `dispersion_`. For REML the per-pass stop reason and iteration count are kept as `reml_stop_reason_` and `reml_iterations_`. Since 1.6.2 each REML pass runs a few Fellner-Schall steps followed by a safeguarded Newton search with the analytic Hessian (`_solve_reml_efs_newton` in `model/_reml.py`), and a family with an `estimate_dispersion` method has its dispersion re-estimated inside the loop, before the working weights are formed. See [the REML section of the theory](../../math/statistics/01_reweighted_estimation.md).
 
 ```{literalinclude} ../../../../src/tam/model/additive.py
 :language: python

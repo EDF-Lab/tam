@@ -7,12 +7,14 @@ Location-scale distributional schedule and numerics.
 
 A 2-parameter location-scale fit is a schedule over the single P-WLS atom: fit the
 location on log y, refit the scale as a Gamma GLM on the squared residuals, pick the
-tail family from the residual kurtosis. StaticTAM stays a thin frontend and delegates
+tail family from the residual kurtosis. The family of models is that of GAMLSS (Rigby and Stasinopoulos, 2005); the
+simultaneous estimation of both heads is in ``_joint_lss``. StaticTAM stays a thin frontend and delegates
 here; every function takes the model as first argument and builds sub-models with
 type(model)(...) so this file never imports StaticTAM (no circular import).
 """
 from __future__ import annotations
 
+import copy
 import warnings
 from typing import Optional, Sequence, Tuple
 
@@ -77,13 +79,16 @@ _SCALE_CORRECTIONS = ("none", "leverage", "edf")
 # Leverage above this is clamped (a row the location interpolates would make r^2 / (1 - h) explode).
 _LEVERAGE_MAX: float = 0.9
 # The inverse-variance weights are normalised to unit mean, then kept within this factor of their median.
-_WEIGHT_RANGE: float = 1e3
+_WEIGHT_RANGE: float = 25.0
+_SOLVERS = ("decoupled", "joint_efs")
+# A round of the weighted refit is kept unless the log-likelihood falls by more than this share of its size.
+_LIKELIHOOD_SLACK: float = 1e-8
 
 
 def init_config(model, formulas, loss, group_col, date_col, default_alpha_p,
                 tail_family, kurtosis_threshold, scale_shrinkage,
                 location_alpha_p, scale_alpha_p,
-                refit_rounds=0, refit_tol=1e-4, scale_correction="none") -> None:
+                refit_rounds=0, refit_tol=1e-4, scale_correction="none", solver="decoupled", weight_range=_WEIGHT_RANGE) -> None:
     """Configure a location-scale distributional container from a {param: formula} dict."""
     if "mu" not in formulas:
         raise ValueError("A distributional formula dict must contain a 'mu' (location) entry.")
@@ -95,6 +100,11 @@ def init_config(model, formulas, loss, group_col, date_col, default_alpha_p,
         raise ValueError(f"refit_tol must be >= 0; got {refit_tol!r}")
     if scale_correction not in _SCALE_CORRECTIONS:
         raise ValueError(f"scale_correction must be one of {_SCALE_CORRECTIONS}; got {scale_correction!r}")
+    if solver not in _SOLVERS:
+        raise ValueError(f"solver must be one of {_SOLVERS}; got {solver!r}")
+    if not float(weight_range) > 1.0:
+        raise ValueError(f"weight_range must be > 1; got {weight_range!r}")
+    model._solver_, model._weight_range_ = solver, float(weight_range)
     model._refit_rounds_ = int(refit_rounds)
     model._refit_tol_ = float(refit_tol)
     model._scale_correction_ = scale_correction
@@ -291,18 +301,31 @@ def fit(model, data: pd.DataFrame, select: str = "fixed",
     fit_target_transform(model, working[model.target_col_].to_numpy())
     working["__mu__"] = _to_model_scale(model, working[model.target_col_].to_numpy())
 
+    if getattr(model, "_solver_", "decoupled") == "joint_efs":
+        from . import _joint_lss
+
+        return _joint_lss.fit_joint_efs(model, working, select=select)
+
     location_alpha = model._location_alpha_p_ if model._location_alpha_p_ is not None else model.default_alpha_p_
     if select == "reml":
         model._location_submodel_ = _build_location_submodel(model, location_alpha)
         try:
             model._location_submodel_.auto_fit(working, criterion="reml")
-        except Exception:
+        except Exception as exc:
+            warnings.warn(
+                f"REML smoothing selection of the location sub-model failed ({exc}); fitted at the default penalty.",
+                UserWarning, stacklevel=2,
+            )
             model._location_submodel_.fit(working)
     elif select == "gcv":
         model._location_submodel_ = _build_location_submodel(model, location_alpha)
         try:
             model._location_submodel_.auto_fit(working)
-        except Exception:
+        except Exception as exc:
+            warnings.warn(
+                f"GCV smoothing selection of the location sub-model failed ({exc}); fitted at the default penalty.",
+                UserWarning, stacklevel=2,
+            )
             model._location_submodel_.fit(working)
     elif select == "cv":
         location_alpha = _select_location_alpha_by_cv(model, working, cv_alpha_grid, cv_fraction)
@@ -312,27 +335,53 @@ def fit(model, data: pd.DataFrame, select: str = "fixed",
 
     model.refit_history_, model.n_refits_, model.converged_ = [], 0, True
     mu_hat, residual, clamped = _fit_scale(model, working, select=select)
+    rolled_back = False
+    best = _log_likelihood(model, working, residual) if model._refit_rounds_ > 0 else -np.inf
 
+    #: <refit_rollback>
     for round_index in range(1, model._refit_rounds_ + 1):
         # Efficient location: the weights are the inverse conditional variance of the scale model just fitted.
-        weights, clipped = _inverse_variance_weights(_unshrunk_variance(model, working))
-        working["__w__"] = weights
+        kept = (copy.deepcopy(model._location_submodel_), model._scale_submodel_, model._global_scale_variance_)
+        weight_function, clipped = _weight_function(model, working)
+        working["__w__"] = weight_function(working)
         location = model._location_submodel_
-        location._weight_col_ = "__w__"
-        location.fit(working)
-        mu_new, residual, clamped = _fit_scale(model, working, select=select)
+        location._weight_col_, location._weight_function_ = "__w__", weight_function
+        if select == "reml":
+            try:
+                location.auto_fit(working, criterion="reml")
+            except Exception as exc:
+                warnings.warn(
+                    f"REML smoothing selection of the location sub-model failed ({exc}); fitted at its current penalty.",
+                    UserWarning, stacklevel=2,
+                )
+                location.fit(working)
+        else:
+            location.fit(working)
+        mu_new, residual_new, clamped = _fit_scale(model, working, select=select)
         change = float(np.linalg.norm(mu_new - mu_hat) / max(np.linalg.norm(mu_hat), _TINY))
-        mu_hat = mu_new
+        likelihood = _log_likelihood(model, working, residual_new)
+        rolled_back = not (np.isfinite(likelihood) and likelihood >= best - _LIKELIHOOD_SLACK * abs(best))
         model.refit_history_.append({
-            "round": round_index, "change": change, "log_likelihood": _log_likelihood(model, working, residual),
-            "clipped_weights": clipped, "clamped_leverages": clamped,
+            "round": round_index, "change": change, "log_likelihood": likelihood,
+            "clipped_weights": clipped, "clamped_leverages": clamped, "rolled_back": rolled_back,
         })
+        if rolled_back:
+            model._location_submodel_, model._scale_submodel_, model._global_scale_variance_ = kept
+            break
+        mu_hat, residual, best = mu_new, residual_new, likelihood
         model.n_refits_ = round_index
         if change < model._refit_tol_:
             break
+    #: </refit_rollback>
     if model._refit_rounds_ > 0:
-        model.converged_ = bool(model.refit_history_[-1]["change"] < model._refit_tol_)
-        if not model.converged_:
+        model.converged_ = not rolled_back and bool(model.refit_history_[-1]["change"] < model._refit_tol_)
+        if rolled_back:
+            warnings.warn(
+                f"The weighted refit of the location was rolled back at round {len(model.refit_history_)}: the log-likelihood fell "
+                f"or was not finite. The fit of {model.n_refits_} round(s) is kept.",
+                UserWarning, stacklevel=3,
+            )
+        elif not model.converged_:
             warnings.warn(
                 f"The weighted refit of the location did not converge in {model.n_refits_} round(s): the fitted location still moved by "
                 f"{model.refit_history_[-1]['change']:.2e} (refit_tol={model._refit_tol_:g}). The last round is kept.",
@@ -347,20 +396,55 @@ def fit(model, data: pd.DataFrame, select: str = "fixed",
 
 def _unshrunk_variance(model, data: pd.DataFrame) -> np.ndarray:
     """The conditional variance of the scale model, without the prediction-time shrinkage."""
-    scale_prediction = _estimated(model._scale_submodel_.predict(data), "__sigma__")
-    if model._scale_loss_ == "gamma":
+    return _variance_of(model._scale_submodel_, model._scale_loss_, data)
+
+
+def _variance_of(scale_model, scale_loss: str, data: pd.DataFrame) -> np.ndarray:
+    scale_prediction = _estimated(scale_model.predict(data), "__sigma__")
+    if scale_loss == "gamma":
         return np.clip(scale_prediction, _TINY, None)
     return np.exp(scale_prediction - _LOG_CHI2_1_MEAN)
 
 
-def _inverse_variance_weights(variance: np.ndarray) -> Tuple[np.ndarray, int]:
-    """``1 / variance`` normalised to unit mean (the penalty keeps its scale), then kept within 1e3 of the median; returns them and the
-    number of clipped weights."""
+def _inverse_variance_weights(variance: np.ndarray, weight_range: float = _WEIGHT_RANGE) -> Tuple[np.ndarray, int]:
+    """``1 / variance`` normalised to unit mean (the penalty keeps its scale), then kept within ``weight_range`` of the median;
+    returns them and the number of clipped weights."""
     raw = 1.0 / np.clip(variance, _TINY, None)
     weights = raw / np.mean(raw)
     median = float(np.median(weights))
-    clipped = np.clip(weights, median / _WEIGHT_RANGE, median * _WEIGHT_RANGE)
+    clipped = np.clip(weights, median / weight_range, median * weight_range)
     return clipped / np.mean(clipped), int(np.count_nonzero(clipped != weights))
+
+
+#: <weighted_refit>
+class InverseVarianceWeights:
+    """The observation weights of a location sub-model as a function of the rows: ``1 / sigma^2(x)`` of a scale sub-model.
+
+    The normalisation and the bounds are those of the training rows, so a row gets the weight it had in the fit.
+    """
+
+    def __init__(self, scale_model, scale_loss: str, mean_inverse: float, bounds: Tuple[float, float] = (0.0, np.inf),
+                 mean_bounded: float = 1.0) -> None:
+        self.scale_model, self.scale_loss = scale_model, scale_loss
+        self.mean_inverse, self.bounds, self.mean_bounded = float(mean_inverse), bounds, float(mean_bounded)
+
+    def __call__(self, data: pd.DataFrame) -> np.ndarray:
+        variance = _variance_of(self.scale_model, self.scale_loss, data)
+        relative = 1.0 / np.clip(variance, _TINY, None) / self.mean_inverse
+        return np.clip(relative, *self.bounds) / self.mean_bounded
+
+
+def _weight_function(model, working: pd.DataFrame) -> Tuple["InverseVarianceWeights", int]:
+    """The weights of the current scale sub-model, and how many training weights hit the bounds."""
+    weight_range = getattr(model, "_weight_range_", _WEIGHT_RANGE)
+    raw = 1.0 / np.clip(_unshrunk_variance(model, working), _TINY, None)
+    relative = raw / np.mean(raw)
+    median = float(np.median(relative))
+    bounds = (median / weight_range, median * weight_range)
+    bounded = np.clip(relative, *bounds)
+    function = InverseVarianceWeights(model._scale_submodel_, model._scale_loss_, float(np.mean(raw)), bounds, float(np.mean(bounded)))
+    return function, int(np.count_nonzero(bounded != relative))
+#: </weighted_refit>
 
 
 def _corrected_squared_residual(model, working: pd.DataFrame, residual: np.ndarray) -> Tuple[np.ndarray, int]:
@@ -386,6 +470,26 @@ def _corrected_squared_residual(model, working: pd.DataFrame, residual: np.ndarr
     return squared * factor, clamped
 
 
+def fit_at_lambdas(model, data: pd.DataFrame, lambdas: Sequence[float]):
+    """Fit ``model`` on ``data`` at the given smoothing weights (penalised solves, no outer smoothing search).
+
+    The weights are those ``penalty_coordinates()`` of the effects returned for a model of the same formula, effect after
+    effect. When the effects do not match them in number (a fold whose formula was simplified), the smoothing is searched
+    instead (REML).
+    """
+    model.fit(data)  # builds the effects and the design at the formula's own weights
+    coords = [effect.n_penalty_coordinates for effect in model.effects_list_]
+    if sum(coords) != len(lambdas):
+        model.auto_fit(data, criterion="reml")
+        return model
+    position = 0
+    for effect, count in zip(model.effects_list_, coords):
+        effect.set_penalty_coordinates([float(v) for v in lambdas[position:position + count]])
+        position += count
+    model.fit(data)
+    return model
+
+
 def _fit_scale(model, working: pd.DataFrame, select: str = "fixed"):
     """Fit the scale model on the (debiased) squared residuals of the current location; returns the fitted location, the residuals and
     the number of clamped leverages."""
@@ -398,10 +502,17 @@ def _fit_scale(model, working: pd.DataFrame, select: str = "fixed"):
     else:
         working["__sigma__"] = np.log(squared_residual + _TINY)
     scale_sub = _build_scale_submodel(model)
-    if select == "reml":
+    fixed = getattr(model, "_scale_lambdas_fixed_", None)
+    if fixed is not None:
+        fit_at_lambdas(scale_sub, working, fixed)
+    elif select == "reml":
         try:
             scale_sub.auto_fit(working, criterion="reml")
-        except Exception:
+        except Exception as exc:
+            warnings.warn(
+                f"REML smoothing selection of the scale sub-model failed ({exc}); fitted at the default penalty.",
+                UserWarning, stacklevel=2,
+            )
             scale_sub.fit(working)
     else:
         scale_sub.fit(working)

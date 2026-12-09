@@ -403,6 +403,13 @@ Different physical phenomena require different mathematical topologies. TAM flat
 
 ---
 
+## Simultaneous Gaussian Location-Scale Estimation
+
+`StaticTAM({"mu": ..., "sigma": ...}, dist_kwargs={"solver": "joint_efs"})` estimates both heads at once, by damped Newton steps on the penalised Gaussian likelihood and Fellner-Schall updates of the smoothing weights on its Laplace approximate marginal likelihood. The default, `solver="decoupled"`, fits the location, then the scale on its squared residuals.
+Equations: [Distributional (math)](math/statistics/02_distributional.md). Implementation: [Distributional (architecture)](architecture/statistics/02_distributional_code.md).
+
+---
+
 ## 📊 Benchmark Proof: The Power of Topology & Meta-Learning
 
 *(To reproduce these results, execute `python use_cases/cheatsheet.py` located in the repository, note: results of BETA/EXP modules may differ, timing depends on the hardware configuration).*

@@ -121,7 +121,9 @@ class StaticTAM(BaseTAM):
                 on data that isn't already sorted by time.
             default_alpha_p: Default log10(lambda_p) regularization strength.
             dist_kwargs: Options of the distributional and mixture modes: ``refit_rounds`` (weighted refits of the location, 0 by
-                default), ``refit_tol`` (relative change of the location that stops them), ``scale_correction`` (``"none"``, ``"leverage"`` or
+                default), ``refit_tol`` (relative change of the location that stops them), ``weight_range`` (bound on the ratio of the
+                inverse-variance weights to their median, 25), ``solver`` (``"decoupled"`` by default, or ``"joint_efs"``: both heads
+                estimated together, Gaussian location, Gamma scale and one group), ``scale_correction`` (``"none"``, ``"leverage"`` or
                 ``"edf"``: debias the squared residuals of the scale model), ``tail_family``, ``kurtosis_threshold``,
                 ``scale_shrinkage``, ``location_alpha_p``, ``scale_alpha_p``, and the target scale: ``target_transform``
                 (``"log"`` by default, ``"none"``, ``"asinh"`` for a skewed target with negative values, ``"logit"`` for a
@@ -191,6 +193,8 @@ class StaticTAM(BaseTAM):
                 refit_rounds=dk.get("refit_rounds", 0),
                 refit_tol=dk.get("refit_tol", 1e-4),
                 scale_correction=dk.get("scale_correction", "none"),
+                solver=dk.get("solver", "decoupled"),
+                weight_range=dk.get("weight_range", _distributional._WEIGHT_RANGE),
             )
             return
         self._mode_ = "plain"
@@ -586,6 +590,13 @@ class StaticTAM(BaseTAM):
         )
         return stacked
 
+    def _observation_weights(self, data: pd.DataFrame) -> np.ndarray:
+        """The observation weights of the rows: the weight column when ``data`` has it, else the weight function of the fit."""
+        column = getattr(self, "_weight_col_", None)
+        if column is not None and column in data.columns:
+            return data[column].to_numpy(dtype=float)
+        return np.asarray(self._weight_function_(data), dtype=float)
+
     def leverage(self, data: pd.DataFrame) -> np.ndarray:
         r"""
         Leverage ``h_ii`` of every row of ``data`` in the penalized fit: ``h_ii = w_i phi_i' (Phi' W Phi + n P + ridge)^-1 phi_i`` per group,
@@ -593,7 +604,8 @@ class StaticTAM(BaseTAM):
         under the Gaussian model ``E[r_i^2] = sigma_i^2 (1 - h_ii)``.
 
         Args:
-            data: The rows (as for ``predict``; the weight column, if the model has one, must be in it).
+            data: The rows (as for ``predict``). A weight column given by the user must be in it; the location of a weighted
+                distributional fit computes its weights from the rows when the column is absent.
 
         Returns:
             One value per row of ``data``, in its order.
@@ -604,6 +616,8 @@ class StaticTAM(BaseTAM):
         mask, balanced_data = _balance_groups(dataset=data, group_col=self.group_col_, date_col=self.date_col_, method="fill")
         x_data, _, groups_stacked = self._prepare_data(balanced_data)
         weight_column = getattr(self, "_weight_col_", None)
+        if weight_column is not None and weight_column not in balanced_data.columns and getattr(self, "_weight_function_", None) is not None:
+            balanced_data = balanced_data.assign(**{weight_column: self._observation_weights(balanced_data)})
         if weight_column is not None and weight_column not in balanced_data.columns:
             raise ValueError(f"This model was fitted with the observation weights in column '{weight_column}': the leverage needs that column in `data`.")
         weights = self._stacked_column(balanced_data, weight_column) if weight_column is not None else None
@@ -1488,6 +1502,8 @@ class StaticTAM(BaseTAM):
             )
         elif criterion == "reml":
             offset = self._offset_of(x_train)
+            weight_column = getattr(self, "_weight_col_", None)
+            sample_weights = None if weight_column is None else self._stacked_column(balanced_data, weight_column)
             stop_info: dict = {}
             self.coefficients_, best_lambda_ps, gcv_score = smart_solve_reml(
                 x_data=x_train,
@@ -1498,6 +1514,7 @@ class StaticTAM(BaseTAM):
                 alpha_p_list=alpha_p_list,
                 verbose=verbose,
                 stop_info=stop_info,
+                sample_weights=sample_weights,
             )
             self._reml_pass_info_ = [stop_info]
         else:

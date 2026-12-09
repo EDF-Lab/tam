@@ -150,6 +150,27 @@ def inverse(name: str, params: dict, z: np.ndarray) -> np.ndarray:
     return values
 
 
+def first_derivative(name: str, params: dict, z: np.ndarray) -> np.ndarray:
+    """(g^-1)'(z): the slope of the inverse map, used for the delta-method standard deviation on the response scale."""
+    values = np.asarray(z, dtype=float)
+    with np.errstate(over="ignore", invalid="ignore"):
+        if name in ("log", "log1p"):
+            return np.exp(values)
+        if name == "asinh":
+            return params["scale"] * np.cosh(values)
+        if name == "logit":
+            low, high = params["bounds"]
+            s = expit(values)
+            return (high - low) * s * (1.0 - s)
+        if name == "boxcox":
+            lam = params["lam"]
+            if abs(lam) < _LAMBDA_ZERO:
+                return np.exp(values)
+            base = np.clip(lam * values + 1.0, _TINY, None)
+            return base ** (1.0 / lam - 1.0)
+    return np.ones_like(values)
+
+
 def _second_derivative(name: str, params: dict, z: np.ndarray) -> np.ndarray:
     """(g^-1)''(z)."""
     values = np.asarray(z, dtype=float)
