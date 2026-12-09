@@ -67,6 +67,7 @@ def test_grid_criterion_fits_the_model_it_returns():
 
 
 @pytest.mark.parametrize(("rows", "distributional"), [(80, True), (80, False), (300, False)])
+@pytest.mark.filterwarnings("ignore:Direct fitting with `distributional=False`:UserWarning")
 def test_gamma_with_a_constant_scale_is_a_gamma_law(rows, distributional):
     rng = np.random.default_rng(3)
     x = rng.uniform(0, 1, 600)

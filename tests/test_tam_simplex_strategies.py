@@ -318,9 +318,12 @@ def test_select_candidates_are_checked():
 def test_edf_per_basis_and_for_one_model():
     df = _series()
     model = _fit(_model(), df)
-    edf = model.edf()
-    assert set(edf) == {"s", "f", "p", "w"} and all(1.0 < v < 60.0 for v in edf.values())
-    assert model.edf(df).keys() == edf.keys()
+    terms = model.edf(by_term=True)
+    assert set(terms) == {"s", "f", "p", "w"}
+    each = {basis: sum(values.values()) for basis, values in terms.items()}
+    assert all(1.0 < v < 60.0 for v in each.values())
+    assert model.edf() == pytest.approx(sum(model.summary()["weights"]["mean"].get(b, 0.0) * v for b, v in each.items()))
+    assert isinstance(model.edf(df), float)
     assert isinstance(_fit(_model(basis="s"), df).edf(), float)
 
 

@@ -183,6 +183,31 @@ def fit_simplex_weights_pinball(
     return _solve_simplex_slsqp(keys, losses, obj_raw)
 
 
+def fit_simplex_weights_expectile(
+    y_val: np.ndarray,
+    e_dict: Dict[str, np.ndarray],
+    taus: Sequence[float],
+) -> Dict[str, float]:
+    """Fit convex simplex weights minimizing the mean validation asymmetric squared loss, the score of an expectile."""
+    keys = list(e_dict.keys())
+    m = len(keys)
+    if m == 1:
+        return {keys[0]: 1.0}
+
+    stack = np.stack([e_dict[k] for k in keys], axis=0)
+    levels = np.asarray(taus, dtype=float)
+
+    def loss(pred: np.ndarray) -> float:
+        residual = y_val[:, None] - pred
+        return float(np.mean(np.where(residual >= 0.0, levels, 1.0 - levels) * residual**2))
+
+    losses = [loss(stack[i]) for i in range(m)]
+    best_i = int(np.argmin(losses))
+    if len(y_val) < 10:
+        return {k: (1.0 if i == best_i else 0.0) for i, k in enumerate(keys)}
+    return _solve_simplex_slsqp(keys, losses, lambda w: loss(np.tensordot(w, stack, axes=(0, 0))))
+
+
 def mixture_cdf_grid(y_arr: np.ndarray, q_dict: Dict[str, np.ndarray]) -> Tuple[np.ndarray, np.ndarray]:
     """Build common value grid and interpolated component CDFs for CRPS evaluation."""
     keys = list(q_dict.keys())
@@ -341,6 +366,8 @@ class oTAM:
         distributional: bool = True,
         quantile_method: str = "mixture",
         groups_val: Optional[np.ndarray] = None,
+        expectile_val_preds: Optional[Dict[str, np.ndarray]] = None,
+        expectiles: Sequence[float] = (),
     ) -> "oTAM":
         """Learn convex SLSQP simplex weights strictly on validation predictions."""
         self.weights_mean_ = fit_simplex_weights_deviance(
@@ -361,6 +388,8 @@ class oTAM:
             "distributional": dict(self.weights_dist_),
             "quantiles": dict(self.weights_quant_),
         }
+        if expectiles and expectile_val_preds:
+            self.weights_["expectiles"] = fit_simplex_weights_expectile(y_val, expectile_val_preds, expectiles)
 
         self.group_weights_mean_ = {}
         self.group_weights_dist_ = {}
@@ -400,6 +429,16 @@ class oTAM:
                 "distributional": dict(self.group_weights_dist_),
                 "quantiles": dict(self.group_weights_quant_),
             }
+            if "expectiles" in self.weights_:
+                per_group: Dict[Any, Dict[str, float]] = {}
+                for g in pd.unique(g_arr):
+                    mask = g_arr == g
+                    per_group[g] = (
+                        dict(self.weights_["expectiles"]) if int(np.sum(mask)) < 2 else fit_simplex_weights_expectile(
+                            y_val[mask], {b: a[mask] for b, a in expectile_val_preds.items()}, expectiles
+                        )
+                    )
+                self.group_weights_["expectiles"] = per_group
         return self
 
     @staticmethod

@@ -41,7 +41,7 @@ from ._data import (
 from ._dispatcher import smart_solve, smart_evaluate_rmse, smart_decompose
 from ._dispatcher_gcv import smart_solve_gcv
 from ._reml import smart_solve_reml, PenaltyBasis
-from ._math import _ridge_floor, _predict_from_components, _compute_weighted_covariances, solve_linear_system
+from ._math import _ridge_floor, _predict_from_components, _compute_weighted_covariances, decomposition_names, solve_linear_system
 from tam.common.hardware import hw
 
 from .spectrum import (
@@ -610,6 +610,21 @@ class StaticTAM(BaseTAM):
         Returns:
             One value per row of ``data``, in its order.
         """
+        return self._leverage_parts(data, [slice(None)])[:, 0]
+
+    def _effect_leverage(self, data: pd.DataFrame) -> Tuple[List[str], np.ndarray]:
+        """The names of the effects that have coefficients, and the effective degrees of freedom of each on the rows of ``data``."""
+        names, slices, start = [], [], 0
+        for name, effect in zip(decomposition_names(self.effects_list_), self.effects_list_):
+            size = effect.get_n_coeffs()
+            if size:
+                names.append(name)
+                slices.append(slice(start, start + size))
+            start += size
+        return names, self._leverage_parts(data, slices).sum(axis=0)
+
+    def _leverage_parts(self, data: pd.DataFrame, columns: List[slice]) -> np.ndarray:
+        """Per row and per block of design columns, the part of the leverage that the block carries."""
         if self.coefficients_ is None:
             raise RuntimeError("Model must be fitted before computing the leverage.")
         data = _ensure_dummies(data, self.group_col_, self.date_col_)
@@ -623,7 +638,7 @@ class StaticTAM(BaseTAM):
         weights = self._stacked_column(balanced_data, weight_column) if weight_column is not None else None
         penalty = self._build_penalty_matrix()
         n_samples = x_data.shape[1]
-        stacked = []
+        stacked = [[] for _ in columns]
         for g in range(x_data.shape[0]):
             phi = self._build_design_matrix(x_data[g:g + 1])
             w = torch.ones(1, n_samples, 1, dtype=phi.dtype, device=phi.device) if weights is None else weights[g:g + 1].to(device=phi.device, dtype=phi.dtype).nan_to_num(0.0).clamp_min(0.0)
@@ -631,14 +646,18 @@ class StaticTAM(BaseTAM):
             weighted = phi * root
             system = weighted.mT @ weighted + n_samples * penalty.to(phi.dtype) + _ridge_floor(n_samples, phi.shape[-1], phi.dtype, phi.device)
             solved = hw.safe_solve(system, phi.mT)  # (1, K, n)
-            stacked.append((w.squeeze(-1) * (phi * solved.mT).sum(dim=-1)).cpu())
-        leverage = torch.cat(stacked, dim=0)
-        frame = _reassemble_predictions(
-            original_data=balanced_data, predictions_stacked=leverage, group_col=self.group_col_,
-            unique_groups=groups_stacked, target_col=self.target_col_, date_col=self.date_col_
-        )
-        frame = _cleanup_dummies(frame[mask], self.group_col_, self.date_col_)
-        return frame[f"Estimated{self.target_col_}"].to_numpy(dtype=float)
+            product = phi * solved.mT
+            for parts, block in zip(stacked, columns):
+                parts.append((w.squeeze(-1) * product[..., block].sum(dim=-1)).cpu())
+        out = []
+        for parts in stacked:
+            frame = _reassemble_predictions(
+                original_data=balanced_data, predictions_stacked=torch.cat(parts, dim=0), group_col=self.group_col_,
+                unique_groups=groups_stacked, target_col=self.target_col_, date_col=self.date_col_
+            )
+            frame = _cleanup_dummies(frame[mask], self.group_col_, self.date_col_)
+            out.append(frame[f"Estimated{self.target_col_}"].to_numpy(dtype=float))
+        return np.stack(out, axis=1)
 
     def _offset_of(self, x_data: torch.Tensor) -> Optional[torch.Tensor]:
         """The sum of the ``offset(col)`` columns of the formula, read from the (identity-normalised) feature tensor."""

@@ -94,7 +94,7 @@ spline of 3, a Fourier term of `m = 3`, a Chebyshev term of degree 6, a wavelet 
 **Interactions.** `a:b`, `te(a, b)` with an `e()` or a bare factor, and `e(a, b)` go through one function. It opens nested
 `te()` and colons, gives `e(a, b)` one factor per feature, and compiles each factor on its own: an `e()` feature to a margin
 of the basis, or to `c()` when the router of the bare columns (below) or its two values make it a category; a bare column
-through that router; a term as written, rewritten to the basis in a formula without `e()`. The margin keys of a `te()`
+through that router; a term as written, rewritten to the basis in a formula without `e()` fitted with a single basis. The margin keys of a `te()`
 (sizes, `smoothness`, `cyclic`, `extrapolate`, placement) go to its `e()` factors that do not set them, the other keys stay on
 the tensor product. The factors give one `te()`; a linear basis writes them one by one, and a multivariate basis writes
 continuous `e()` features with the same keys as one joint term. A `te()` of terms as written only is left to the rules of the
@@ -158,8 +158,16 @@ on the sorted dates, the same dates for every group).
   is raised and one basis takes all the weight.
 - **Frame lists.** `fit([fit, val])`, `fit([fit, dev, val])` (`select`), or the consecutive blocks of `cv`, which must
   follow each other in time.
-- **`edf()`** sums the leverages of each learner and averages over the groups. A frame passed to it needs no target, and a target it holds
-  is not read. The training rows are kept in memory only and are not pickled.
+- **`edf()`** sums the leverages of each learner and averages over the groups; the float is the sum of the learners under the weights of
+  the mean head, and `by_term=True` splits each learner by blocks of columns (`StaticTAM._effect_leverage`). A frame passed to it needs no
+  target, and a target it holds is not read. The training rows are kept in memory only and are not pickled.
+
+```{literalinclude} ../../../../src/tam/estimators/stam.py
+:language: python
+:start-after: "#: <edf>"
+:end-before: "#: </edf>"
+:caption: src/tam/estimators/stam.py (effective degrees of freedom)
+```
 
 `sTAM.fit` and the dispatch on the strategy:
 
@@ -366,3 +374,56 @@ the formula as written.
   cross-validation folds share the codes and the target preprocessing fitted on the whole frame.
 - **Fixed smoothing of the scale head.** The fixed smoothing weights given for the scale head apply to the plain schedule.
   With `refit_rounds > 0` or the joint solver, the folds select them again.
+
+## Columns, single fits, families and units
+
+- **Columns.** The codec above makes text, categorical and bool columns usable as they are; an integer column of categories is
+  written `c(col)`.
+- **No `e()` term.** The blend of several bases is triggered by `e()` terms only (write `e(x)` rather than `s(x)` to get it). When neither head holds one and several bases are asked, one learner
+  is fitted under the key `"s"`, which leaves written terms as they are; there is no blend
+  and `summary()["short_circuit"]` is `True`. A single basis still rewrites `s()` terms into it (`basis="sq"` places their knots).
+
+```{literalinclude} ../../../../src/tam/estimators/stam.py
+:language: python
+:start-after: "#: <single_fit_formula>"
+:end-before: "#: </single_fit_formula>"
+:caption: src/tam/estimators/stam.py (single fit)
+```
+
+- **Tweedie power.** `"tweedie(p)"` is parsed by `parse_family` into `loss_kwargs`. Without a power, `fit_learners` fits the first basis
+  at 1.5, estimates the power from its means (at most 5000 rows, `p` in `(1.05, 1.95)`, 1.5 if the search fails) and passes it to every learner;
+  `power_` is reused by the cross-validation folds.
+
+```{literalinclude} ../../../../src/tam/estimators/_tweedie.py
+:language: python
+:start-after: "#: <tweedie_log_density>"
+:end-before: "#: </tweedie_log_density>"
+:caption: src/tam/estimators/_tweedie.py (log density)
+```
+
+```{literalinclude} ../../../../src/tam/estimators/_tweedie.py
+:language: python
+:start-after: "#: <tweedie_power>"
+:end-before: "#: </tweedie_power>"
+:caption: src/tam/estimators/_tweedie.py (power)
+```
+
+- **Gamma law.** A gamma loss with a modelled scale (`scale_mode_ == "heteroscedastic"`, no distributional target transform) takes
+  its quantiles, distribution function, scores and CRPS from the gamma law of the two moments.
+
+```{literalinclude} ../../../../src/tam/estimators/_gamma.py
+:language: python
+:start-after: "#: <gamma_law>"
+:end-before: "#: </gamma_law>"
+:caption: src/tam/estimators/_gamma.py (gamma law)
+```
+
+- **Tiny variance.** Squared loss, no offset, no transform and a training variance below `_SMALL_VARIANCE` (`1e-4`): the target is
+  standardised before the learners and every output of `sTAM` is mapped back through `units_`.
+
+```{literalinclude} ../../../../src/tam/estimators/stam.py
+:language: python
+:start-after: "#: <small_target_units>"
+:end-before: "#: </small_target_units>"
+:caption: src/tam/estimators/stam.py (target units)
+```

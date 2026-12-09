@@ -24,6 +24,8 @@ from ..model._math import OffsetEffect, decomposition_names
 from ..model.additive import StaticTAM
 from ..model.statistics.estimation import _distributional
 from ..model.statistics.estimation._glm import at_eta_clamp
+from ._gamma import gamma_parameters, uses_gamma_law
+from ._tweedie import estimate_power
 from .formula_compiler import (
     DEGRADATION_STEPS,
     QUANTILE_TWINS,
@@ -189,6 +191,8 @@ class _FitContext:
     identical: Callable[[Sequence[str], str, Optional[str], pd.DataFrame, Mapping[str, Any]], bool]
     fixed_lambdas: Optional[Mapping[Any, List[float]]] = None
     placement: str = "uniform"
+    expectiles: Tuple[float, ...] = ()
+    single_fit: bool = False  # a formula without e(): one learner, whatever the bases asked
 
     @property
     def compile_kwargs(self) -> Dict[str, Any]:
@@ -199,6 +203,16 @@ class _FitContext:
             "date_col": self.date_col,
             "placement": self.placement,
         }
+
+    @property
+    def power(self) -> Optional[float]:
+        """The Tweedie power given to the learners, if any."""
+        found = self.engine_kwargs.get("loss_kwargs", None)
+        return float(found["power"]) if self.loss_name == "tweedie" and found and "power" in found else None
+
+    def with_power(self, power: float) -> "_FitContext":
+        loss_kwargs = {**(self.engine_kwargs.get("loss_kwargs", None) or {}), "power": float(power)}
+        return dataclasses.replace(self, engine_kwargs={**self.engine_kwargs, "loss_kwargs": loss_kwargs})
 
 
 @dataclass
@@ -231,6 +245,8 @@ class _FitResult:
     mu_val: Dict[str, np.ndarray] = field(default_factory=dict)
     q19_val: Dict[str, np.ndarray] = field(default_factory=dict)
     exp_val: Dict[str, np.ndarray] = field(default_factory=dict)
+    expectile_levels_: Tuple[float, ...] = ()  # the columns of ``exp_val``
+    power_: Optional[float] = None
     train_frame: Optional[pd.DataFrame] = None
 
     def attributes(self) -> Dict[str, Any]:
@@ -407,6 +423,9 @@ def param_q_grid(fitted: Any, b: str, df_eval: pd.DataFrame, taus: Sequence[floa
     """Quantiles of entry ``b`` of a fitted estimator (or :class:`_FitResult`), in the model scale."""
     if fitted.scale_mode_ == "heteroscedastic":
         m_ls = fitted.dist_models_[b]
+        if uses_gamma_law(fitted, b):
+            shape, scale = gamma_parameters(m_ls, df_eval)
+            return np.column_stack([stats.gamma.ppf(t, a=shape, scale=scale) for t in taus])
         return m_ls.predict_quantiles(df_eval, taus=list(taus))[[f"q{t}" for t in taus]].to_numpy(float)
 
     m_loc = fitted.location_models_[b]
@@ -561,10 +580,10 @@ def _fit_entry(
             if np.all(np.isfinite(q19)):
                 result.q19_val[b] = q19
 
-    if ctx.taus and result.quantile_method_ == "expectile":
+    if result.expectile_levels_:
         per_tau: Dict[float, StaticTAM] = {}
         columns = []
-        for tau in ctx.taus:
+        for tau in result.expectile_levels_:
             qm = StaticTAM(
                 formula=comp_mu, group_col=ctx.group_col, date_col=ctx.date_col, loss="expectile",
                 loss_kwargs={"tau": float(tau)},
@@ -671,6 +690,24 @@ def _warn_if_groups_are_truncated(df: pd.DataFrame, group_col: Optional[str]) ->
         )
 
 
+def _estimated_power(ctx: _FitContext, mu_raw: str, df_tr: pd.DataFrame, view: pd.DataFrame) -> float:
+    """The Tweedie power of the training rows, at the means of one fit of the first basis with power 1.5."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            compiled, _ = compile_tam_formula(mu_raw, view, ctx.bases[0], **ctx.compile_kwargs)
+            first = StaticTAM(
+                formula=compiled, group_col=ctx.group_col, date_col=ctx.date_col, loss="tweedie", loss_kwargs={"power": 1.5}
+            )
+            first = ctx.fit_single(first, df_tr, None)
+            with collect_extrapolation():
+                mu = first.predict(df_tr)[f"Estimated{ctx.target_col}"].to_numpy(float)
+    except Exception as exc:
+        warnings.warn(f"The Tweedie power could not be estimated ({str(exc)[:120]}); 1.5 is used.", UserWarning, stacklevel=2)
+        return 1.5
+    return estimate_power(df_tr[ctx.target_col].to_numpy(float), mu)
+
+
 def fit_learners(ctx: _FitContext, df_tr: pd.DataFrame, df_va: Optional[pd.DataFrame] = None) -> _FitResult:
     """Fit the base learners on ``df_tr`` and predict ``df_va`` (when given) for the blending weights."""
     df_tr = df_tr.reset_index(drop=True)
@@ -694,8 +731,9 @@ def fit_learners(ctx: _FitContext, df_tr: pd.DataFrame, df_va: Optional[pd.DataF
     else:
         scale_mode = "parametric"
 
+    levels = tuple(dict.fromkeys((*(ctx.taus if quantile_method == "expectile" else ()), *ctx.expectiles)))
     result = _FitResult(
-        target_col_=ctx.target_col, bases_=ctx.bases, loss_name_=ctx.loss_name,
+        expectile_levels_=levels, target_col_=ctx.target_col, bases_=ctx.bases, loss_name_=ctx.loss_name,
         family_=_DEVIANCE_FAMILY.get(ctx.loss_name, ctx.loss_name), formula_=formula, quantile_method_=quantile_method,
         scale_mode_=scale_mode, n_train_=len(df_tr), n_val_=0 if df_va is None else len(df_va), train_frame=df_tr,
     )
@@ -709,7 +747,12 @@ def fit_learners(ctx: _FitContext, df_tr: pd.DataFrame, df_va: Optional[pd.DataF
             promoted = promoted + [c for c in more if c not in promoted]
         result.promoted_terms_ = promoted
 
-    result.short_circuit_ = ctx.identical(ctx.bases, mu_raw, sig_raw, view, ctx.compile_kwargs)
+    if ctx.loss_name == "tweedie":
+        if ctx.power is None:
+            ctx = ctx.with_power(_estimated_power(ctx, mu_raw, df_tr, view))
+        result.power_ = ctx.power
+
+    result.short_circuit_ = ctx.single_fit or ctx.identical(ctx.bases, mu_raw, sig_raw, view, ctx.compile_kwargs)
     entries = list(ctx.bases[:1] if result.short_circuit_ else ctx.bases)
     allow_skip = len(ctx.bases) > 1
 
@@ -743,10 +786,10 @@ def fit_learners(ctx: _FitContext, df_tr: pd.DataFrame, df_va: Optional[pd.DataF
     return result
 
 
-def unit_weights(models: Mapping[str, Any]) -> Dict[str, Dict[str, float]]:
+def unit_weights(models: Mapping[str, Any], heads: Sequence[str] = _HEADS) -> Dict[str, Dict[str, float]]:
     """All the weight of every head on the first fitted entry."""
     first = next(iter(models))
-    return {head: {first: 1.0} for head in _HEADS}
+    return {head: {first: 1.0} for head in heads}
 
 
 @dataclass(frozen=True)
@@ -760,7 +803,8 @@ class _Weights:
     @classmethod
     def unit(cls, result: _FitResult) -> "_Weights":
         het = result.scale_mode_ == "heteroscedastic" and bool(result.dist_models_)
-        return cls(None, unit_weights(result.dist_models_ if het else result.location_models_), {})
+        heads = (*_HEADS, "expectiles") if result.expectile_levels_ else _HEADS
+        return cls(None, unit_weights(result.dist_models_ if het else result.location_models_, heads), {})
 
 
 def fitted_dispersion(models: Mapping[str, Any]) -> float:
@@ -779,13 +823,24 @@ def learn_weights(
     quantile_method: str,
     groups: Optional[np.ndarray],
     dispersion: float = 1.0,
+    levels: Tuple[float, ...] = (),
+    power: Optional[float] = None,
 ) -> _Weights:
-    """Convex weights of every head, learned on predictions of rows the learners did not train on."""
-    loss_kw = ctx.engine_kwargs.get("loss_kwargs", None)
-    power = float(loss_kw.get("power", 1.5)) if isinstance(loss_kw, dict) else 1.5
+    """Convex weights of every head, learned on predictions of rows the learners did not train on.
+
+    The columns of ``exp`` are the expectile fits at ``levels``.
+    """
+    if power is None:
+        power = ctx.power if ctx.power is not None else 1.5
+
+    def columns(wanted: Sequence[float]) -> Dict[str, np.ndarray]:
+        picked = [levels.index(t) for t in wanted if t in levels]
+        return {b: a[:, picked] for b, a in exp.items()} if len(picked) == len(wanted) and picked else {}
+
     agg = oTAM(loss_name=ctx.loss_name, power=power, dispersion=dispersion).fit_weights(
-        y, mu, q19_val_preds=q19, exp_val_preds=exp, taus=ctx.taus, distributional=ctx.distributional,
+        y, mu, q19_val_preds=q19, exp_val_preds=columns(ctx.taus), taus=ctx.taus, distributional=ctx.distributional,
         quantile_method=quantile_method, groups_val=groups,
+        expectile_val_preds=columns(ctx.expectiles), expectiles=ctx.expectiles,
     )
     return _Weights(agg, agg.weights_, agg.group_weights_)
 
@@ -797,6 +852,7 @@ def weights_from_validation(ctx: _FitContext, result: _FitResult, df_va: pd.Data
     return learn_weights(
         ctx, df_va[ctx.target_col].to_numpy(float), result.mu_val, result.q19_val, result.exp_val,
         result.quantile_method_, groups, fitted_dispersion(result.location_models_),
+        result.expectile_levels_, result.power_,
     )
 
 
@@ -826,6 +882,8 @@ def out_of_fold_weights(
     Returns ``(weights, folds_used, failures)``; ``weights`` is ``None`` when no learner predicts every row.
     """
     fold_ctx = dataclasses.replace(ctx, fixed_lambdas=collect_lambdas(final))
+    if final.power_ is not None:
+        fold_ctx = fold_ctx.with_power(final.power_)
     n = len(df)
     store: Dict[str, Dict[str, np.ndarray]] = {"mu": {}, "q19": {}, "exp": {}}
     failures: Dict[str, List[str]] = {}
@@ -862,6 +920,6 @@ def out_of_fold_weights(
     groups = df[ctx.group_col].to_numpy() if (ctx.group_col and ctx.group_col in df.columns) else None
     weights = learn_weights(
         ctx, df[ctx.target_col].to_numpy(float), mu, q19, exp, final.quantile_method_, groups,
-        fitted_dispersion(final.location_models_),
+        fitted_dispersion(final.location_models_), final.expectile_levels_, final.power_,
     )
     return weights, used, failures

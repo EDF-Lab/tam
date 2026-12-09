@@ -38,6 +38,9 @@ METHOD_REGISTRY: Dict[str, Type[Any]] = {
 #: Every expert option of the frozen presets, so that a later default of the estimator cannot move them. The options the
 #: ``TAM`` facade names in its own signature (the target, the outputs, the transform, ``scale_guard``, ``promote``,
 #: ``random_state``) are passed by the facade.
+#:
+#: Rules of the presets that have no argument: the bases are blended only for a formula with an ``e()`` term (without
+#: one, the formula is fitted once, as written), and the power of ``family="tweedie"`` is estimated from the rows.
 _V1_DEFAULTS: Dict[str, Any] = {
     "basis": "classic",
     "strategy": "auto",

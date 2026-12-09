@@ -85,13 +85,12 @@ def test_the_spline_terms_of_a_formula_without_e_keep_their_text_in_their_own_ba
     assert compile_tam_formula("y ~ s(x, k=10) + e(u)", frame, "sq")[0].startswith("y ~ s(x, k=10) + s(u,")
 
 
-def test_a_formula_without_e_has_distinct_quantile_bases():
-    model = _fit("y ~ s(x, k=10) + s(u, k=8)", "classic_q", strategy="holdout")
-    inner = model.estimator_
-    assert inner.location_models_["sq"] is not inner.location_models_["s"]
-    assert inner.location_models_["wq"] is not inner.location_models_["w"]
-    assert "placement='quantile'" in inner.compiled_formulas_["sq"] and "placement" not in inner.compiled_formulas_["s"]
-    assert model.summary()["degradations"] == [] and np.all(np.isfinite(model.predict_mean(_frame(30, 5))))
+def test_a_formula_without_e_places_quantiles_with_a_quantile_basis_alone():
+    placed = _fit("y ~ s(x, k=10) + s(u, k=8)", "sq", strategy="holdout")
+    assert "placement='quantile'" in placed.estimator_.compiled_formulas_["sq"]
+    many = _fit("y ~ s(x, k=10) + s(u, k=8)", "classic_q", strategy="holdout")
+    assert set(many.estimator_.location_models_) == {"s"} and "placement" not in many.estimator_.compiled_formulas_["s"]
+    assert many.summary()["degradations"] == [] and np.all(np.isfinite(many.predict_mean(_frame(30, 5))))
 
 
 @pytest.mark.parametrize("basis", ["s|sq|f|p|w", _SIX, "classic_q"])
@@ -130,7 +129,7 @@ def test_a_formula_without_a_smooth_term_is_fitted_once(strategy):
     model = _fit("y ~ l(x) + l(u)", _SIX, strategy=strategy)
     inner = model.estimator_
     assert model.summary()["short_circuit"] is True
-    assert len({id(inner.location_models_[b]) for b in resolve_bases(_SIX)}) == 1
+    assert set(inner.location_models_) == {"s"} and model.summary()["bases"] == ("s",)
     assert np.all(np.isfinite(model.predict_mean(_frame(30, 5))))
 
 

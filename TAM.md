@@ -3,8 +3,8 @@
 [⬅️ `README`](README.md) | [📚 `THEORY & CORE ENGINE`](THEORY.md) | [🧪 `EXAMPLES`](EXAMPLES.md) | [🆕 `CHANGELOG`](CHANGELOG.md)
 
 `tam-ml` builds forecasts as a sum of readable effects: trend, daily and yearly shapes, temperature response,
-holidays. Each effect can be plotted and explained. `TAMv1` fits your formula with four kinds of smooth curves
-(splines, Fourier, Chebyshev, wavelets) and blends them. One call gives a mean, quantiles and a full predictive
+holidays. Each effect can be plotted and explained. `TAMv1` fits each curve written `e()` with four kinds of smooth curves
+(splines, Fourier, Chebyshev, wavelets) and blends the four models. One call gives a mean, quantiles and a full predictive
 distribution.
 
 ```bash
@@ -29,6 +29,15 @@ model = TAMv1(f, strategy="select", date_col="date").fit(train)      # let a fai
 ```
 
 `print(model)` gives a one-line status, and `print(model.describe())` gives a full readable report.
+
+**The blend comes from `e()` terms only.** A formula without any `e()` is one model, fitted as written. To get the blend,
+write `e(x)` where you would write `s(x)`:
+
+```python
+mean_ensemble = TAMv1("load ~ e(temperature) + e(doy, cyclic=True) + holiday").fit(train, val_data=val)  # four bases, blended
+one_spline    = TAMv1("load ~ s(temperature) + s(doy, cyclic=True) + holiday").fit(train, val_data=val)  # one model
+one_fourier   = TAMv1("load ~ e(temperature) + holiday", basis="f").fit(train)                          # one model
+```
 
 ## 2. `TAMv1` or `TAM`?
 
@@ -56,7 +65,7 @@ y ~ x1 + e(x2) + e(x3, x4) + e(x5):x6 | g
 | `\| g` | One model per level of `g` (for example time of day). |
 | `y ~ .` | Every column except the target and the date. |
 | `c(region, topo='graph', coords='lat:lon')` | A categorical effect where nearby levels (regions with close coordinates) share information. |
-| `l()`, `c()`, `s()`, `f()`, `p()`, `w()`, `te()` | Low-level terms. Next to an `e()` term they are used exactly as written; in a formula without any `e()`, `s()` terms are rewritten to each basis. |
+| `l()`, `c()`, `s()`, `f()`, `p()`, `w()`, `te()` | Low-level terms. Used as written. Only `e()` terms vary between the bases, so a formula without any `e()` is one model, with no blend. With a single `basis`, its `s()` terms are rewritten to that basis. |
 
 **Interactions.** `a:b`, `te(a, b)` and `e(a, b)` mean the same thing, and the writings can be mixed:
 
@@ -89,7 +98,7 @@ flexibility where the data are dense:
 - `TAMv1(..., placement="quantile")` for the non-cyclic `e()` curves of every basis (in a formula without `e()`, for its
   non-cyclic `s()` and `w()` terms);
 - `basis="s|sq|f|p|w|wq"` (or the preset `"classic_q"`) to add quantile versions of the spline (`sq`) and wavelet
-  (`wq`) bases next to the even ones, so that the blend picks between them; they follow the same rule;
+  (`wq`) bases next to the even ones, so that the blend picks between them; they act on `e()` curves (a formula without `e()` is fitted once);
 - `placement='quantile'` on a single `s(...)` or `w(...)` term.
 
 Cyclic curves stay evenly spaced.
@@ -141,12 +150,18 @@ model.fit(df_fit, dev_data=df_dev, val_data=df_val, refit_on_full=True)   # your
 
 ## 5. Outputs, families and transforms
 
+Text, categorical and boolean columns are passed as they are, in training, validation and prediction; an unseen level
+gets the mean effect. An integer column that codes categories is written `c(col)`. A formula without any `e()` term is
+fitted once, as written, with no blend: write `e(x)` instead of `s(x)` to blend the bases. A real-valued target of tiny variance (below `1e-4`) is standardised inside the model and every
+output is in its own units.
+
 | Parameter | Default | Meaning |
 |---|---|---|
 | `mean` | `True` | The mean forecast, `y_pred`. |
-| `quantiles` | `True` | The 5, 10, 50, 90 and 95% quantiles (`q_05` ... `q_95`), or your own tuple. |
+| `quantiles` | `True` | The 5, 10, 50, 90 and 95% quantiles (`q_05` ... `q_95`), or your own tuple, read from the predictive distribution. With `distributional=False` they are direct asymmetric-L2 fits, which are expectiles, and a warning says so. |
+| `expectiles` | `None` | Levels fitted directly by asymmetric least squares, read with `predict_expectiles`. |
 | `distributional` | `True` | A full predictive distribution and its spread, `sigma`. |
-| `family` | `"auto"` | Read from the target: yes/no, counts, positive with zeros, or real values. You can also name one, for example `"gamma"`, `"huber"` or `"student_t"`. |
+| `family` | `"auto"` | Read from the target: yes/no, counts, positive with zeros, or real values. You can also name one, for example `"gamma"`, `"huber"` or `"student_t"`. `"tweedie(1.3)"` sets the Tweedie power; `"tweedie"` estimates it. With a modelled scale, a gamma target has gamma intervals. |
 | `scale_guard` | `True` | Keeps `sigma` inside the range seen in training, so it cannot explode on unusual inputs. When the scale model of a basis fails or runs away, that basis uses a constant scale, and `summary()["degradations"]` says so. |
 | `target_transform` | `"none"` | `"log"`, `"log1p"`, `"asinh"`, `"logit"` or `"boxcox"`, undone automatically in every output. For `"log"` and `"log1p"` the point forecast is the back-transform of the fitted value (a median); `transform_kwargs={"mean_correction": True}` gives the log-normal mean. `"growth"` or `"level"` model the change relative to the column `transform_ref`, which suits trending or cumulative series. |
 | `refit_rounds` | 0 | Rounds that refit the mean with weights `1 / sigma^2` and then the scale. A round that lowers the likelihood is dropped. |
@@ -161,7 +176,8 @@ model.fit(df_fit, dev_data=df_dev, val_data=df_val, refit_on_full=True)   # your
 | `cdf(df)`, `crps(df)` | The probability below the observed value, and the CRPS per row (for a 0/1 target, the Brier score of the predicted probability). |
 | `anomaly_score(df)` | How surprising each observation is, and on which side. |
 | `decompose(df)` | One column per formula term, plus the intercept; the columns add up to the forecast. |
-| `edf()` | The effective number of parameters. |
+| `predict_expectiles(df, taus=...)` | One `e_XX` column per level: the direct fits of `expectiles=`, else the expectiles of the predictive distribution. |
+| `edf()` | The effective number of parameters, a float; `edf(by_term=True)` gives `{basis: {term: value}}`. |
 | `describe()`, `summary()` | A text report, and the same facts as a dict. `summary()["scale_guard"]` gives per basis `train_clamp_row_share`, `train_clamp_cap_hit`, `constant_fallback` and `fallback_reason`. |
 
 Fitted models can be saved with `pickle`.
@@ -171,7 +187,7 @@ Fitted models can be saved with `pickle`.
 | Parameter | Default |
 |---|---|
 | `formula` | `None` (uses every column) |
-| `basis` | `"classic"` (splines, Fourier, Chebyshev and wavelets), `"classic_q"` (Section 3), or for example `"s"` or `"s\|f"` |
+| `basis` | `"classic"` (splines, Fourier, Chebyshev and wavelets), `"classic_q"` (Section 3), or for example `"s"` or `"s\|f"`. Several bases are blended only when the formula holds an `e()` term |
 | `strategy` | `"auto"` |
 | `group_col`, `date_col` | `None`, or `"auto"` to detect them |
 | `mean`, `quantiles`, `distributional`, `family` | Section 5 |

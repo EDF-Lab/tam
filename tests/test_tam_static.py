@@ -231,6 +231,7 @@ def test_strict_validation_and_lifecycle_guards():
         fitted.predict_and_update(df)
 
 
+@pytest.mark.filterwarnings("ignore:Direct fitting with `distributional=False`:UserWarning")
 def test_tam_v1_expectile_and_pickle_roundtrip():
     df = _make_heteroscedastic_df(n=180)
     train, test = df.iloc[:140].copy(), df.iloc[140:].copy()
@@ -487,22 +488,14 @@ def test_refit_on_full_with_a_disjoint_validation_set_is_the_plain_fit():
     np.testing.assert_allclose(refit.predict_mean(val), plain.predict_mean(val), rtol=0.0, atol=1e-12)
 
 
-def test_formula_without_smooth_terms_is_fitted_once(monkeypatch):
+def test_formula_without_smooth_terms_is_fitted_once():
     df = _make_heteroscedastic_df(n=200)
-    fast = TAM(method="static", basis="classic", formula="y ~ x1 + x2", criterion="reml").fit(df)
-    models = list(fast.estimator_.location_models_.values())
-    assert len(models) == 4 and len({id(m) for m in models}) == 1
-    info = fast.summary()
-    assert info["short_circuit"] is True
-    assert abs(sum(info["weights"]["mean"].values()) - 1.0) < 1e-9
-
-    # The same fit with the shortcut switched off: four identical fits, same results.
-    monkeypatch.setattr(sTAM, "_identical_compiled_formulas", lambda self, *args, **kwargs: False)
-    slow = TAM(method="static", basis="classic", formula="y ~ x1 + x2", criterion="reml").fit(df)
-    assert slow.summary()["short_circuit"] is False
-    assert len({id(m) for m in slow.estimator_.location_models_.values()}) == 4
-    np.testing.assert_allclose(fast.predict_mean(df), slow.predict_mean(df), rtol=0.0, atol=1e-10)
-    np.testing.assert_allclose(fast.predict(df).to_numpy(float), slow.predict(df).to_numpy(float), rtol=0.0, atol=1e-8)
+    many = TAM(method="static", basis="classic", formula="y ~ x1 + x2", criterion="reml").fit(df)
+    assert list(many.estimator_.location_models_) == ["s"]
+    info = many.summary()
+    assert info["short_circuit"] is True and info["weights"]["mean"] == {"s": 1.0}
+    one = TAM(method="static", basis="s", formula="y ~ x1 + x2", criterion="reml").fit(df)
+    np.testing.assert_allclose(many.predict(df).to_numpy(float), one.predict(df).to_numpy(float), rtol=0.0, atol=1e-10)
 
 
 def test_formula_with_a_smooth_term_is_not_short_circuited():

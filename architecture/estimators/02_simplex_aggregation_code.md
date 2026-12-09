@@ -7,7 +7,8 @@
 
 `oTAM` learns the blending weights of `sTAM` on validation predictions and applies them to the mean, the scale, the quantiles, the
 distribution function and the scores. `fit_weights` calls three solvers: `fit_simplex_weights_deviance` (mean),
-`fit_simplex_weights_crps` (distribution; for a binary target the Brier score of the probabilities `mu_dict`, which `blend_crps` takes as `mu_preds`) and `fit_simplex_weights_pinball` (expectile quantiles).
+`fit_simplex_weights_crps` (distribution; for a binary target the Brier score of the probabilities `mu_dict`, which `blend_crps` takes as `mu_preds`) and `fit_simplex_weights_pinball` (quantiles fitted by expectile regression).
+The direct expectiles of `expectiles=` get weights of their own from `fit_simplex_weights_expectile`, under the key `"expectiles"`.
 With a group column it repeats them in every group of at least two validation rows. `CRPS_TAUS_19` holds the 19 levels and the value
 grid has 65 points.
 
@@ -58,3 +59,23 @@ For Poisson, negative binomial and binomial targets `sTAM` and `TAM` return inte
 from the exact distribution functions of the bases. Tweedie targets are continuous above zero and keep the inversion on the grid,
 with their exact distribution function (a translated gamma law matching three cumulants for the large rates).
 Levels such as 0.005 give columns named `q_00.5`, and the columns keep the order of the levels asked.
+
+## Expectiles
+
+`predict_expectiles` blends the direct fits when every level asked was fitted, and sorts them. Otherwise, with `distributional=True`,
+it reads the expectiles of the mixture: each learner's quantile function on a grid in the normal scale (161 points, 1601 for counts) gives
+weighted points, and the expectile of the pooled points is solved exactly. A binary target has a closed form.
+
+```{literalinclude} ../../../../src/tam/estimators/_expectiles.py
+:language: python
+:start-after: "#: <expectiles_of_points>"
+:end-before: "#: </expectiles_of_points>"
+:caption: src/tam/estimators/_expectiles.py (expectiles of weighted points)
+```
+
+```{literalinclude} ../../../../src/tam/estimators/_prediction.py
+:language: python
+:start-after: "#: <derived_expectiles>"
+:end-before: "#: </derived_expectiles>"
+:caption: src/tam/estimators/_prediction.py (expectiles of the mixture)
+```

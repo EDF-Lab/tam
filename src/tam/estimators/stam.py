@@ -14,9 +14,11 @@ import pandas as pd
 from scipy import stats
 
 from ..common.exceptions import ValidationOverlapWarning
+from ..common.utils import split_args_respecting_parentheses
 from ..evaluation.metrics import unit_deviance
 from ..model.additive import StaticTAM
 from ..model.statistics.estimation import _target_transform as _engine_transform
+from ._expectiles import PREFIX as _EXPECTILE_PREFIX
 from ._fitting import (
     _L2_LIKE,
     _FitContext,
@@ -54,10 +56,27 @@ from ._transforms import (
     scale_to_response,
     to_model_scale,
 )
-from .formula_compiler import check_cyclic_placement, split_group_routing, synthesize_tam_formula
-from .otam import CRPS_TAUS_19, infer_family, pinball_loss
+from ._tweedie import parse_family
+from .formula_compiler import (
+    _term_has_e,
+    check_cyclic_placement,
+    promote_continuous_terms,
+    split_group_routing,
+    synthesize_tam_formula,
+)
+from .otam import CRPS_TAUS_19, infer_family, pinball_loss, tau_col
 
 _DEFAULT_TAUS: Tuple[float, ...] = (0.05, 0.10, 0.50, 0.90, 0.95)
+
+#: A Gaussian target whose training variance is below this is fitted standardised.
+_SMALL_VARIANCE = 1e-4
+
+_DIRECT_EXPECTILE_MESSAGE = (
+    "Direct fitting with `distributional=False` estimates asymmetric-L2 expectiles (narrower than nominal quantiles "
+    "and without GLM support bounds). For calibrated quantiles and faster fitting, pass `distributional=True` "
+    "(optionally with `{'mu': ..., 'sigma': ...}` for heteroscedastic scale); if expectiles are intended, use "
+    "`expectiles=...` explicitly."
+)
 
 _FAMILY_TO_LOSS = {
     "gaussian": "l2",
@@ -89,7 +108,18 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
     smoothing weights of the fit on all the rows),
     ``"select"`` (a tournament between ``select_candidates`` judged on rows none of them saw) and ``"auto"``
     (``"cv"`` when the validation part would hold fewer than 10 rows, else ``"holdout_refit"`` for a point forecast,
-    else ``"holdout"``). ``val_size`` and ``cv_folds`` are older spellings of ``split`` in :meth:`fit`.
+    else ``"holdout"``). ``val_size`` and ``cv_folds`` are older spellings of ``split`` in :meth:`fit`. A formula without
+    an ``e()`` term has nothing to vary between the bases: it is fitted once, as written.
+
+    ``basis`` names the bases the ``e()`` terms are written in (``"classic"``: splines, Fourier, Chebyshev and
+    wavelets). The blend of several bases comes from ``e()`` terms only: write ``e(x)`` rather than ``s(x)`` to get it.
+    With a single basis, the ``s()`` terms of a formula without ``e()`` are rewritten to it.
+
+    Text, categorical and boolean columns are used as they are. ``family`` also takes ``"tweedie(1.3)"``; with
+    ``"tweedie"`` the power is estimated from the training rows. ``quantiles`` are read from the predictive distribution
+    when ``distributional=True``; ``expectiles`` asks for direct asymmetric-L2 fits, read with
+    :meth:`predict_expectiles`. A Gaussian target whose training variance is below ``1e-4`` is fitted standardised and
+    every output is given back in its own units.
     """
 
     def __init__(
@@ -126,9 +156,13 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         max_te_dim: int = 2,
         engine_kwargs: Optional[Dict[str, Any]] = None,
         placement: str = "uniform",
+        expectiles: Optional[Sequence[float]] = None,
     ) -> None:
         self._init_params = {k: v for k, v in locals().items() if k not in ("self", "__class__")}
-        if not (mean or quantiles or distributional):
+        levels = tuple(sorted({float(t) for t in expectiles})) if expectiles is not None else ()
+        if any(not 0.0 < t < 1.0 for t in levels):
+            raise ValueError(f"expectiles are levels in (0, 1); got {expectiles!r}.")
+        if not (mean or quantiles or distributional or levels):
             raise ValueError("At least one of mean, quantiles, or distributional must be True.")
         if strategy not in STRATEGIES:
             raise ValueError(f"strategy must be one of {STRATEGIES}; got {strategy!r}.")
@@ -180,9 +214,19 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         self.placement = str(placement).lower()
         self.engine_kwargs = dict(engine_kwargs) if engine_kwargs is not None else {}
         if quantiles is True:
-            self.taus_: Tuple[float, ...] = _DEFAULT_TAUS
+            # The default levels are not added to expectiles asked for on their own.
+            self.taus_: Tuple[float, ...] = () if levels and not self.distributional else _DEFAULT_TAUS
         else:
             self.taus_ = () if quantiles is False else tuple(float(t) for t in quantiles)
+        self.expectiles_: Tuple[float, ...] = levels
+        if levels and self.target_transform != "none":
+            raise ValueError("expectiles do not commute with a target_transform: fit them on the target itself.")
+        _, self._family_power_ = parse_family(family)
+        if self._family_power_ is not None:
+            loss_kwargs = dict(self.engine_kwargs.get("loss_kwargs", None) or {})
+            if loss_kwargs.get("power", self._family_power_) != self._family_power_:
+                raise ValueError(f"family={family!r} and engine_kwargs give two different Tweedie powers.")
+            self.engine_kwargs["loss_kwargs"] = {**loss_kwargs, "power": self._family_power_}
 
     # --- the data arguments ------------------------------------------------------------------------------------------
     @staticmethod
@@ -261,14 +305,45 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
     ) -> bool:
         return identical_compiled(bases, mu_raw, sig_raw, view, compile_kwargs)
 
-    def _context(self, df: pd.DataFrame, target_col: str) -> _FitContext:
+    def _loss_name(self, y: pd.Series) -> str:
+        if self.family == "auto":
+            return infer_family(y.to_numpy(float))
+        family, _ = parse_family(self.family)
+        return _FAMILY_TO_LOSS.get(family.lower(), family.lower())
+
+    #: <single_fit_formula>
+    def _bases_for(self, df: pd.DataFrame, target_col: str) -> Tuple[str, ...]:
+        """The bases of ``basis``; only ``"s"``, which leaves written terms as they are, for a formula without ``e()``."""
         from .registry import resolve_bases
 
-        if self.family == "auto":
-            loss_name = infer_family(df[target_col].to_numpy(float))
-        else:
-            loss_name = _FAMILY_TO_LOSS.get(self.family.lower(), self.family.lower())
         bases = resolve_bases(self.basis)
+        if len(bases) < 2:
+            return bases
+        view = self._decoded(df)
+        formula = self._formula_clean_
+        if formula is None:
+            formula = synthesize_tam_formula(
+                view, target_col, group_col=self.group_col_, date_col=self.date_col_, offset_col=self.offset_col
+            )
+        else:
+            formula = self._expand_dot(formula, view, target_col)
+        protected = {c for c in (target_col, self.group_col_, self.date_col_, self.offset_col) if c}
+        for text in formula.values() if isinstance(formula, dict) else [formula]:
+            if not isinstance(text, str) or "~" not in text:
+                return bases
+            if self.promote == "continuous":
+                text, _ = promote_continuous_terms(text, view, protected, self.date_col_)
+            terms = split_args_respecting_parentheses(text.split("~", 1)[1], delimiter="+")
+            if any(_term_has_e(term.strip()) for term in terms):
+                return bases
+        return ("s",)
+    #: </single_fit_formula>
+
+    def _context(self, df: pd.DataFrame, target_col: str) -> _FitContext:
+        loss_name = self._loss_name(df[target_col])
+        from .registry import resolve_bases
+
+        bases = self._bases_for(df, target_col)
         if self.refit_rounds > 0 and loss_name in ("huber", "student_t"):
             raise ValueError(f"refit_rounds > 0 refits the location by weighted least squares, which drops the {loss_name!r} loss.")
         return _FitContext(
@@ -280,6 +355,7 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
             min_ls_samples=self.min_ls_samples, promote=self.promote, high_dim_strategy=self.high_dim_strategy,
             max_te_dim=self.max_te_dim, placement=getattr(self, "placement", "uniform"), decode=self._decoded, expand_formula=lambda f, v: self._expand_dot(f, v, target_col),
             fit_single=self._fit_single_stam, identical=self._identical_compiled_formulas,
+            expectiles=self.expectiles_, single_fit=len(bases) < len(resolve_bases(self.basis)),
         )
 
     # --- fit ---------------------------------------------------------------------------------------------------------
@@ -318,6 +394,9 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         """
         X, dev_data, val_data, blocks = resolve_frames(X, y, self.strategy, split, dev_data, val_data)
         self._reset()
+        direct = not self.distributional and self.quantile_method in ("auto", "expectile")
+        if direct and self.taus_ and not self._init_params.get("_is_clone"):
+            warnings.warn(_DIRECT_EXPECTILE_MESSAGE, UserWarning, stacklevel=3)
         if self.strategy == "select":
             return self._fit_select(X, y, split, dev_data, val_data, refit_on_full)
         spec = parse_split(split, self.strategy, self.val_size, self.cv_folds)
@@ -348,6 +427,7 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         """Fit the codes of the categories and the target transform on ``rows``, and give ``rows`` back on the model scale."""
         exclude = {c for c in (target_col, self.group_col_, self.date_col_, self.offset_col, self.transform_ref) if c}
         self.codec_ = _FrameCodec.fit(rows, exclude)
+        self.units_ = self._small_target_units(rows, target_col)
         self.pipeline_ = _TargetPipeline(
             self.target_transform, self.transform_ref, self.transform_kwargs, self.scale_by_group, self.group_col_
         )
@@ -357,9 +437,37 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
             self.global_scale_, self.group_scale_ = self.pipeline_.global_scale, self.pipeline_.group_scale
         return self._prepared(rows, target_col, "training")
 
+    #: <small_target_units>
+    def _small_target_units(self, rows: pd.DataFrame, target_col: str) -> Optional[Tuple[float, float]]:
+        """``(centre, spread)`` of a Gaussian target of tiny variance, else ``None``.
+
+        The ridge of the solver and the penalised intercept of a log-variance are not free of the units of the target: below
+        ``_SMALL_VARIANCE`` the target is standardised. Offsets and transforms are in the units of the target, so they keep it.
+        """
+        formulas = self._formula_clean_.values() if isinstance(self._formula_clean_, dict) else [self._formula_clean_]
+        if self.offset_col or self._transforms_target or any("offset(" in str(f) for f in formulas):
+            return None
+        if self.engine_kwargs.get("dist_kwargs", {}).get("target_transform", "none") != "none":
+            return None
+        if self._loss_name(rows[target_col]) != "l2":
+            return None
+        y = rows[target_col].to_numpy(float)
+        variance = float(np.var(y))
+        if not 0.0 < variance < _SMALL_VARIANCE:
+            return None
+        return float(np.mean(y)), float(np.sqrt(variance))
+    #: </small_target_units>
+
+    def _units(self) -> Tuple[float, float]:
+        """``(centre, spread)`` of the model units; ``(0, 1)`` when the target is fitted as it is."""
+        return getattr(self, "units_", None) or (0.0, 1.0)
+
     def _prepared(self, rows: pd.DataFrame, target_col: str, where: str) -> pd.DataFrame:
         """``rows`` encoded and on the model scale, with what :meth:`_preprocess` fitted."""
         encoded = self._encode(rows)
+        if getattr(self, "units_", None) is not None and target_col in encoded.columns:
+            centre, spread = self.units_
+            return encoded.assign(**{target_col: (encoded[target_col].to_numpy(float) - centre) / spread})
         return self._to_model_frame(encoded, target_col, where) if self.pipeline_.active else encoded
 
     def _shared_rows(self, df: pd.DataFrame, other: pd.DataFrame) -> np.ndarray:
@@ -394,7 +502,7 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
     def _auto_strategy(self, df: pd.DataFrame, spec: SplitSpec) -> str:
         if (spec.folds is not None) or round(spec.val_share * shortest(df, self.group_col_)) < MIN_ROWS:
             return "cv"
-        return "holdout_refit" if not (self.taus_ or self.distributional) else "holdout"
+        return "holdout_refit" if not (self.taus_ or self.expectiles_ or self.distributional) else "holdout"
 
     def _fit_holdout(self, ctx: _FitContext, raw: pd.DataFrame, spec: SplitSpec, refit: bool) -> None:
         """An internal holdout: the learners behind the weights see nothing of the validation rows, preprocessing included."""
@@ -486,7 +594,9 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         """An unfitted copy under ``strategy`` that keeps the columns ``date_col="auto"`` and ``group_col="auto"`` gave here."""
         model = type(self)(**{**self._init_params, "strategy": strategy})
         locked = (self.date_col_, self.group_col_, self._pooled_group_term_, self.auto_detection_)
-        model._init_params = {**model._init_params, "_resolved_columns": locked, "_parts_of_one_frame": parts_of_one_frame}
+        model._init_params = {
+            **model._init_params, "_resolved_columns": locked, "_parts_of_one_frame": parts_of_one_frame, "_is_clone": True,
+        }
         return model
     #: </stam_strategies>
 
@@ -516,8 +626,7 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         if self.taus_:
             q = model.predict_quantiles(val).to_numpy(float)
             return float(np.mean([pinball_loss(y, q[:, i], tau) for i, tau in enumerate(self.taus_)]))
-        loss_kwargs = self.engine_kwargs.get("loss_kwargs", None)
-        power = float(loss_kwargs.get("power", 1.5)) if isinstance(loss_kwargs, dict) else 1.5
+        power = getattr(model, "power_", None) or 1.5
         if dispersion is None:
             dispersion = fitted_dispersion(model.location_models_)
         return float(
@@ -548,10 +657,8 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
 
         scores: Dict[str, float] = {}
         errors: Dict[str, str] = {}
-        from .registry import resolve_bases
-
         chosen: Optional[sTAM] = None
-        if len(resolve_bases(self.basis)) == 1:
+        if len(self._bases_for(df, target_col)) == 1:
             winner, resolved = "auto", "single_basis"
         elif shortest(val, group) < MIN_ROWS:
             winner, resolved = "cv", "select->cv"
@@ -683,7 +790,10 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         """
         df_new = self._encode(df_new)
         if not self._transforms_target:
-            return self._z_predict_mean(df_new)
+            mean = self._z_predict_mean(df_new)
+            if getattr(self, "units_", None) is None:
+                return mean
+            return self.units_[0] + self.units_[1] * mean
         ref, factor = self.pipeline_.row_context(df_new)
         mu_z = self._z_predict_mean(df_new) * factor
         sigma_z = None
@@ -696,6 +806,8 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         df_new = self._encode(df_new)
         q = self._z_predict_quantiles(df_new, taus)
         if not self._transforms_target:
+            if getattr(self, "units_", None) is not None:
+                q = self.units_[0] + self.units_[1] * q
             return q
         ref, factor = self.pipeline_.row_context(df_new)
         return pd.DataFrame(self.pipeline_.response_matrix(q.to_numpy(dtype=float), ref, factor), index=q.index, columns=q.columns)
@@ -709,10 +821,46 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         stacked = table[:, [unique.index(level) for level in levels]]
         return stacked[:, 0] if scalar else stacked
 
+    def predict_expectiles(self, df_new: pd.DataFrame, taus: Optional[Sequence[float]] = None) -> pd.DataFrame:
+        """Conditional expectiles on the response scale (non-crossing), one column ``e_XX`` per level.
+
+        They come from the direct fits when those hold every level asked for (``expectiles=``, or ``quantiles=`` with
+        ``distributional=False``), else they are derived from the predictive distribution (``distributional=True``).
+        ``taus`` defaults to ``expectiles``, else to the quantile levels.
+        """
+        self._check_fitted()
+        levels = [float(t) for t in (taus if taus is not None else self.expectiles_ or self.taus_)]
+        if not levels or any(not 0.0 < t < 1.0 for t in levels):
+            raise ValueError(f"predict_expectiles needs levels in (0, 1); got {levels}.")
+        df_new = self._encode(df_new)
+        unique = sorted(set(levels))
+        fitted = getattr(self, "expectile_levels_", ())
+        if all(t in fitted for t in unique):
+            matrix = self._z_direct_expectiles(df_new, unique)
+            if self._transforms_target:
+                ref, factor = self.pipeline_.row_context(df_new)
+                matrix = self.pipeline_.response_matrix(matrix, ref, factor)
+        elif self.distributional:
+            if self._transforms_target:
+                ref, factor = self.pipeline_.row_context(df_new)
+                to_response = lambda z: self.pipeline_.response_matrix(z, ref, factor)  # noqa: E731
+            else:
+                to_response = lambda z: z  # noqa: E731
+            matrix = self._z_derived_expectiles(df_new, unique, to_response)
+        else:
+            raise ValueError(
+                f"No expectile fit for the levels {unique}: fit with expectiles=..., or with distributional=True to derive them."
+            )
+        centre, spread = self._units()
+        matrix = centre + spread * matrix
+        return pd.DataFrame(
+            {_EXPECTILE_PREFIX + tau_col(t)[2:]: matrix[:, unique.index(t)] for t in levels}, index=df_new.index
+        )
+
     def _predict_scale_response(self, df_new: pd.DataFrame) -> np.ndarray:
         sigma = self._predict_scale(df_new)
         if not self._transforms_target:
-            return sigma
+            return sigma * self._units()[1] if getattr(self, "units_", None) is not None else sigma
         ref, factor = self.pipeline_.row_context(df_new)
         mu_z = self._z_predict_mean(df_new) * factor if self.target_transform in MOMENT_TRANSFORMS else None
         return scale_to_response(mu_z, sigma * factor, ref, self.target_transform, self.transform_params_)
@@ -739,6 +887,8 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         if y is None:
             y = df_new[self.target_col_].to_numpy(dtype=float)
         if not self._transforms_target:
+            if getattr(self, "units_", None) is not None:
+                y = (np.asarray(y, dtype=float) - self.units_[0]) / self.units_[1]
             return self._z_cdf(df_new, y)
         y_arr = np.broadcast_to(np.asarray(y, dtype=float), (len(df_new),)).astype(float)
         ref, factor = self.pipeline_.row_context(df_new)
@@ -771,6 +921,9 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         if y is None:
             y = df_new[self.target_col_].to_numpy(dtype=float)
         if not self._transforms_target:
+            if getattr(self, "units_", None) is not None:
+                centre, spread = self.units_
+                return spread * self._z_crps(df_new, (np.asarray(y, dtype=float) - centre) / spread)
             return self._z_crps(df_new, y)
         y_arr = np.broadcast_to(np.asarray(y, dtype=float), (len(df_new),)).astype(float)
         ref, factor = self.pipeline_.row_context(df_new)
@@ -852,9 +1005,10 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
             for term, columns in term_maps[b].items():
                 total = sum((parts[c].to_numpy(dtype=float) for c in columns if c in parts.columns), np.zeros(len(df_new)))
                 effects[term] = effects.get(term, 0.0) + weight * total
-        out["intercept"] = intercept
+        centre, spread = self._units() if head == "mu" else (0.0, 1.0)
+        out["intercept"] = centre + spread * intercept
         for term, values in effects.items():
-            out[f"effect_{term}"] = values
+            out[f"effect_{term}"] = spread * values
         out.attrs.update(exact_additive=exact, head=head, target_transform=self.target_transform)
         return out
 
@@ -863,11 +1017,14 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         if not hasattr(self, "location_models_"):
             raise RuntimeError("The model must be fitted first.")
 
-    def edf(self, df: Optional[pd.DataFrame] = None) -> Union[float, Dict[str, float]]:
-        """Effective degrees of freedom: the sum of the leverages, averaged over the groups.
+    #: <edf>
+    def edf(self, df: Optional[pd.DataFrame] = None, *, by_term: bool = False) -> Union[float, Dict[str, Dict[str, float]]]:
+        """Effective degrees of freedom of the point forecast: the sum of the leverages, averaged over the groups.
 
-        A dict with one value per basis, or a float for a single-basis model. Without ``df`` the training rows
-        are used; they are kept in memory only, so a saved model needs ``df`` unless ``edf()`` was called before saving.
+        The value of a blend is the sum of the values of its bases under the weights of the point forecast. With
+        ``by_term=True`` the result is ``{basis: {term: value}}``, whose terms sum to the value of the basis. Without ``df``
+        the training rows are used; they are kept in memory only, so a saved model needs ``df`` unless ``edf()`` was called
+        before saving.
         """
         self._check_fitted()
         if df is None:
@@ -875,15 +1032,29 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
                 if getattr(self, "_train_frame_", None) is None:
                     raise RuntimeError("The training rows are not kept in a saved model: pass df.")
                 self._edf_cache_ = self._edf_of(self._train_frame_)
-            return dict(self._edf_cache_) if isinstance(self._edf_cache_, dict) else self._edf_cache_
-        frame = self._encode(df).assign(**{self.target_col_: 0.0})  # the leverage does not depend on the target
-        return self._edf_of(frame)
+            parts = self._edf_cache_
+        else:
+            parts = self._edf_of(self._encode(df).assign(**{self.target_col_: 0.0}))  # the leverage does not depend on the target
+        if by_term:
+            return {b: dict(terms) for b, terms in parts.items()}
+        per_group = list(self.group_weights_.get("mean", {}).values()) or [self.weights_["mean"]]
+        totals = {b: sum(terms.values()) for b, terms in parts.items()}
+        return float(np.mean([sum(w.get(b, 0.0) * totals[b] for b in totals) / sum(w.values()) for w in per_group]))
 
-    def _edf_of(self, frame: pd.DataFrame) -> Union[float, Dict[str, float]]:
+    def _edf_of(self, frame: pd.DataFrame) -> Dict[str, Dict[str, float]]:
         grouped = self.group_col_ is not None and self.group_col_ in frame.columns
         n_groups = frame[self.group_col_].nunique() if grouped else 1
-        values = {b: float(np.sum(m.leverage(frame)) / n_groups) for b, m in self.location_models_.items()}
-        return next(iter(values.values())) if len(values) == 1 else values
+        out: Dict[str, Dict[str, float]] = {}
+        for b, model in self.location_models_.items():
+            names, values = model._effect_leverage(frame)
+            owner = {column: term for term, columns in self.term_group_maps_[b].items() for column in columns}
+            terms: Dict[str, float] = {}
+            for name, value in zip(names, values):
+                term = owner.get(f"effect_{name}", "intercept" if name == "offset" else name)
+                terms[term] = terms.get(term, 0.0) + float(value) / n_groups
+            out[b] = terms
+        return out
+    #: </edf>
 
     def __getstate__(self) -> Dict[str, Any]:
         state = dict(self.__dict__)
@@ -914,6 +1085,7 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         """A readable report of the fitted model."""
         self._check_fitted()
         heads = [name for name, on in (("mean", self.mean), (f"quantiles {list(self.taus_)}", bool(self.taus_)),
+                                       (f"expectiles {list(self.expectiles_)}", bool(self.expectiles_)),
                                        ("distributional", self.distributional)) if on]
         prefixed = self.strategy == "select" and self.strategy_resolved_.startswith("select->")
         label = self.strategy_resolved_ if prefixed else f"{self.strategy} -> {self.strategy_resolved_}"
@@ -1009,6 +1181,9 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
             "weights": self.weights_,
             "total_params": self._total_params(),
             "weighted_edf": None,
+            "expectiles": list(self.expectiles_),
+            "tweedie_power": getattr(self, "power_", None),
+            "target_units": None if getattr(self, "units_", None) is None else {"centre": self.units_[0], "spread": self.units_[1]},
         }
         if self.group_weights_:
             res["group_weights"] = self.group_weights_

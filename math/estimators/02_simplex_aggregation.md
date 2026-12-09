@@ -32,6 +32,14 @@ $$\hat w^{\mathrm{q}} = \arg\min_{w\in\Delta}\ \frac{1}{n\,|T|}\sum_{\tau\in T}\
 
 Such quantiles are blended linearly and sorted.
 
+**Expectiles estimated directly.** The expectile $e_\tau$ of a law is the minimiser of $\mathbb E\,\ell_\tau(Y - e)$ with the asymmetric
+squared loss $\ell_\tau(r) = |\tau - \mathbb 1\{r < 0\}|\, r^2$ (Newey and Powell, 1987). It is not the quantile of level $\tau$: for a Gaussian law it
+lies closer to the centre. Expectile estimates are blended linearly, with weights that minimise their own score,
+
+$$\hat w^{\mathrm{e}} = \arg\min_{w\in\Delta}\ \frac{1}{n\,|T|}\sum_{\tau\in T}\sum_i \ell_\tau\Big(y_i - \sum_b w_b\, \hat e_b(\tau\mid x_i)\Big),$$
+
+and sorted over the levels.
+
 The problems are convex in $w$ and are solved by sequential quadratic programming from two starting points. The best single basis is
 kept when no blend improves on it, or when there are fewer than ten validation rows. With grouped data the same three fits are made in
 every group that has at least two validation rows; the other groups take the pooled weights.
@@ -49,6 +57,16 @@ A numerical solver of a simplex problem can return a weight of the order of $10^
 Such a weight changes no probability, but the basis would still stretch the interval on which the mixture is inverted, so that the result
 would depend on rounding. A weight $w_b \le 10^{-12}$ is therefore set to zero: the remaining weights are renormalised, and the basis
 enters neither the span of the grid, nor the mixture quantiles, nor the score.
+
+## Expectiles of the mixture
+
+The expectile of level $\tau$ of the pooled law is the root of
+
+$$\tau\, \mathbb E_w (Y - e)_+ = (1-\tau)\, \mathbb E_w (e - Y)_+ ,$$
+
+whose two sides are linear in the weights: $\mathbb E_w = \sum_b w_b\, \mathbb E_b$. Writing $\mathbb E_b g(Y) = \int g\big(Q_b(\Phi(z))\big)\varphi(z)\,dz$ and
+applying the trapezoidal rule in $z$ replaces each law by weighted points, between which the equation is linear in $e$. For a binary
+target of probability $p$, $e_\tau = \tau p / \{\tau p + (1-\tau)(1-p)\}$.
 
 ## Quantiles of a discrete target
 

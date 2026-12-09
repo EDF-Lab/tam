@@ -13,12 +13,16 @@ import pandas as pd
 from scipy import stats
 
 from ..model.statistics.estimation import _distributional
+from ._expectiles import binary_expectiles, expectiles_of_points, quadrature
 from ._fitting import param_q_grid
+from ._gamma import gamma_crps, gamma_parameters, uses_gamma_law
 from .otam import CRPS_TAUS_19, monotone_in_levels, oTAM, tau_col
 
 
 #: Rows per call of the Tweedie distribution function, which holds one column per jump.
 _CDF_ROWS = 4000
+#: Points of the quadrature of a law when its expectiles are derived: more for integer laws, whose quantile function jumps.
+_POINTS, _INTEGER_POINTS = 161, 1601
 
 
 class _ModelScalePredictions:
@@ -119,6 +123,9 @@ class _ModelScalePredictions:
         Exact for the heteroscedastic location-scale fit, the constant-scale Gaussian, and the gamma, Poisson and binomial
         families, the negative binomial and the Tweedie family (compound Poisson-gamma).
         """
+        if self.scale_mode_ == "heteroscedastic" and uses_gamma_law(self, b):
+            shape, scale = gamma_parameters(self.dist_models_[b], df_new)
+            return stats.gamma.cdf(y_arr, a=shape, scale=scale)
         if self.scale_mode_ == "heteroscedastic":
             frame = df_new.assign(**{self.target_col_: y_arr})
             return np.asarray(self.dist_models_[b].cdf(frame), dtype=float)
@@ -172,6 +179,8 @@ class _ModelScalePredictions:
     def _z_crps(self, df_new: pd.DataFrame, y: Any) -> np.ndarray:
         y_arr = np.asarray(y, dtype=float)
         active_bases = self._active_bases("distributional")
+        if len(active_bases) == 1 and self.scale_mode_ == "heteroscedastic" and uses_gamma_law(self, active_bases[0]):
+            return gamma_crps(y_arr, *gamma_parameters(self.dist_models_[active_bases[0]], df_new))
         # The closed form of the location-scale fit is in the units of its own target: with a transform inside the scale
         # head (``dist_kwargs``) those are not the units of ``y``, and the score is taken from the quantiles instead.
         if (
@@ -185,6 +194,52 @@ class _ModelScalePredictions:
             return np.asarray(self.dist_models_[active_bases[0]].crps(df_eval), dtype=float)
         grids = {b: self._param_q_grid(b, df_new, CRPS_TAUS_19) for b in active_bases}
         return self._blend_crps(grids, y_arr, df_new)
+
+    # --- expectiles ----------------------------------------------------------------------------------------------------
+    def _z_direct_expectiles(self, df_new: pd.DataFrame, taus: Sequence[float]) -> np.ndarray:
+        """The direct asymmetric-L2 fits at ``taus``, blended with their weights and non-crossing."""
+        head = "expectiles" if "expectiles" in self.weights_ else "quantiles"
+        active = self._active_bases(head)
+        preds = {
+            b: np.column_stack(
+                [self.expectile_models_[b][t].predict(df_new)[f"Estimated{self.target_col_}"].to_numpy(float) for t in taus]
+            )
+            for b in active
+        }
+        global_w = self.weights_[head]
+        groups = self._extract_groups(df_new)
+        group_w = self.group_weights_.get(head, {}) if groups is not None else {}
+        out = np.zeros((len(df_new), len(taus)))
+        for mask, weights in oTAM._rows_by_group(len(df_new), global_w, group_w, groups):
+            for b in active:
+                out[mask] += float(weights.get(b, 0.0)) * preds[b][mask]
+        return monotone_in_levels(out, taus)
+
+    #: <derived_expectiles>
+    def _z_derived_expectiles(self, df_new: pd.DataFrame, taus: Sequence[float], to_response: Callable[[np.ndarray], np.ndarray]) -> np.ndarray:
+        """Expectiles of the predictive distribution, the weighted pool of the laws of the active entries.
+
+        Each law is replaced by its quantiles at the points of a quadrature, mapped to the response scale by ``to_response``.
+        """
+        active = self._active_bases("distributional")
+        groups = self._extract_groups(df_new)
+        group_w = self.group_weights_.get("distributional", {}) if groups is not None else {}
+        weights = np.zeros((len(df_new), len(active)))
+        for mask, w in oTAM._rows_by_group(len(df_new), self.weights_["distributional"], group_w, groups):
+            row = np.array([float(w.get(b, 0.0)) for b in active])
+            weights[mask] = row / max(float(row.sum()), 1e-12)
+        if self.loss_name_ == "binomial":
+            p = sum(
+                weights[:, i] * self.location_models_[b].predict(df_new)[f"Estimated{self.target_col_}"].to_numpy(float)
+                for i, b in enumerate(active)
+            )
+            return binary_expectiles(p, taus)
+        integer = self.loss_name_ in ("poisson", "negative_binomial") and self.scale_mode_ == "parametric"
+        levels, mass = quadrature(_INTEGER_POINTS if integer else _POINTS)
+        values = np.concatenate([to_response(self._param_q_grid(b, df_new, [float(t) for t in levels])) for b in active], axis=1)
+        points = np.concatenate([weights[:, [i]] * mass[None, :] for i in range(len(active))], axis=1)
+        return expectiles_of_points(values, points, taus)
+    #: </derived_expectiles>
 
     def _blend_crps(self, grids: Dict[str, np.ndarray], y_arr: np.ndarray, df_new: pd.DataFrame) -> np.ndarray:
         """CRPS of the mixture of the quantile grids of the active entries; Brier score of their probabilities for a 0/1 target."""

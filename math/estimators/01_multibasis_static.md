@@ -58,6 +58,27 @@ pinball loss of the quantiles, otherwise by the unit deviance. The winner is the
 **Rows seen twice.** An estimate computed on rows that the models were fitted on favours the most flexible basis. The remedy is to fit
 the models without those rows, learn the weights on them, refit the models on all rows and keep the weights.
 
+## A gamma target with a modelled scale
+
+The location model gives the mean $\mu(x)$ and the scale model the variance $\sigma^2(x)$. The predictive law is the gamma law with these
+two moments, of shape $k(x) = \mu^2/\sigma^2$ and scale $\theta(x) = \sigma^2/\mu$, supported on the positive half line. Its continuous ranked
+probability score has a closed form (Scheuerer and Möller, 2015),
+
+$$\mathrm{CRPS}(F_{k,\theta}, y) = y\,\{2F_{k,\theta}(y) - 1\} - k\theta\,\{2F_{k+1,\theta}(y) - 1\} - \frac{\theta}{B(1/2,\, k)} .$$
+
+## The power of a Tweedie target
+
+For $1 < p < 2$ the Tweedie law is a Poisson number $N$ of independent gamma jumps, so that $P(Y=0) = e^{-\lambda}$ and, for $y > 0$,
+$f(y) = \sum_{n \ge 1} P(N = n)\, f_{\Gamma}(y;\, n a,\, b)$ with $\lambda = \mu^{2-p}/\{\phi(2-p)\}$, $a = (2-p)/(p-1)$ and
+$b = \phi(p-1)\mu^{p-1}$. The terms of the series are concentrated around $n^\star = y^{2-p}/\{\phi(2-p)\}$ (Dunn and Smyth, 2005). The
+power is the maximiser of the likelihood at the means of a first fit, the dispersion $\phi$ being profiled out.
+
+## Targets of tiny variance
+
+Penalised least squares commutes with a rescaling of the target only up to the numerical ridge on the system, and a penalised
+intercept of a log-variance model does not commute with it at all. A real-valued target whose variance is below $10^{-4}$ is therefore
+fitted as $z = (y - \bar y)/s_y$; means, quantiles and expectiles are mapped back by $\bar y + s_y z$, and scales and scores by $s_y$.
+
 ## Target transforms
 
 The model may be fitted to $z = g^{-1}(y)$, where $g$ is increasing. Every head is estimated on $z$ and mapped back. Quantiles map

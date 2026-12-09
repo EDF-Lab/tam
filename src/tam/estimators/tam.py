@@ -43,6 +43,7 @@ class TAM:
         promote: Optional[str] = None,
         offset_col: Optional[str] = None,
         random_state: int = 42,
+        expectiles: Optional[Sequence[float]] = None,
         **method_kwargs: Any,
     ) -> None:
         if method in RESERVED_METHODS:
@@ -77,6 +78,7 @@ class TAM:
             "formula": formula,
             "mean": mean,
             "quantiles": quantiles,
+            "expectiles": expectiles,
             "distributional": distributional,
             "family": family,
             "group_col": group_col,
@@ -143,6 +145,10 @@ class TAM:
     def predict_quantile(self, df_new: pd.DataFrame, tau: Union[float, Sequence[float]]) -> np.ndarray:
         return self.estimator_.predict_quantile(df_new, tau)
 
+    def predict_expectiles(self, df_new: pd.DataFrame, taus: Optional[Sequence[float]] = None) -> pd.DataFrame:
+        """Conditional expectiles: the direct fits, or those of the predictive distribution."""
+        return self.estimator_.predict_expectiles(df_new, taus=taus)
+
     def cdf(self, df_new: pd.DataFrame, y: Optional[Any] = None) -> np.ndarray:
         return self.estimator_.cdf(df_new, y)
 
@@ -155,9 +161,9 @@ class TAM:
     def decompose(self, df_new: pd.DataFrame, head: str = "mu") -> pd.DataFrame:
         return self.estimator_.decompose(df_new, head=head)
 
-    def edf(self, df: Optional[pd.DataFrame] = None) -> Any:
-        """Effective degrees of freedom of the fitted model (a dict per basis, or a float)."""
-        return self.estimator_.edf(df)
+    def edf(self, df: Optional[pd.DataFrame] = None, *, by_term: bool = False) -> Any:
+        """Effective degrees of freedom: a float, or ``{basis: {term: value}}`` with ``by_term=True``."""
+        return self.estimator_.edf(df, by_term=by_term)
 
     def describe(self) -> str:
         """A readable report of the fitted model."""
@@ -184,8 +190,9 @@ class TAM:
 class TAMv1(TAM):
     """``TAM("v1", ...)``: the preset whose defaults stay fixed, so a script gives the same model in later releases.
 
-    The formula is fitted with splines, Fourier, Chebyshev and wavelet bases (``basis="classic"``) which are blended as
-    ``strategy`` says (see :class:`~tam.estimators.stam.sTAM`).
+    The ``e()`` terms of the formula are fitted with splines, Fourier, Chebyshev and wavelet bases (``basis="classic"``)
+    and the models are blended as ``strategy`` says (see :class:`~tam.estimators.stam.sTAM`). A formula without ``e()``
+    is one model, fitted as written: write ``e(x)`` rather than ``s(x)`` to get the blend.
 
     Expert options, as keyword arguments: ``criterion``, ``quantile_method``, ``val_size``, ``cv_folds``,
     ``cv_embargo``, ``select_candidates``, ``ordered``, ``min_ls_samples``, ``transform_kwargs``, ``scale_by_group``,
@@ -210,11 +217,12 @@ class TAMv1(TAM):
         promote: Optional[str] = None,
         offset_col: Optional[str] = None,
         random_state: int = 42,
+        expectiles: Optional[Sequence[float]] = None,
         **method_kwargs: Any,
     ) -> None:
         super().__init__(
             "v1", formula, basis=basis, strategy=strategy, group_col=group_col, date_col=date_col, mean=mean,
-            quantiles=quantiles, distributional=distributional, family=family, target_transform=target_transform,
+            quantiles=quantiles, expectiles=expectiles, distributional=distributional, family=family, target_transform=target_transform,
             transform_ref=transform_ref, scale_guard=scale_guard, promote=promote, offset_col=offset_col,
             random_state=random_state, **method_kwargs,
         )

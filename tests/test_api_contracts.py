@@ -56,7 +56,7 @@ PINNED = {
                        ("group_col", "K", None), ("date_col", "K", None), ("mean", "K", True), ("quantiles", "K", True),
                        ("distributional", "K", True), ("family", "K", "auto"), ("target_transform", "K", "none"),
                        ("transform_ref", "K", None), ("scale_guard", "K", True), ("promote", "K", None), ("offset_col", "K", None),
-                       ("random_state", "K", 42), ("method_kwargs", "**", REQUIRED)],
+                       ("random_state", "K", 42), ("expectiles", "K", None), ("method_kwargs", "**", REQUIRED)],
 }
 
 OBJECTS = {
@@ -107,7 +107,7 @@ TAMV1_DEFAULTS = {
     "transform_ref": None, "transform_kwargs": None, "scale_by_group": False, "scale_guard": True, "promote": None,
     "random_state": 42, "quantile_method": "auto", "val_size": None, "cv_folds": None, "cv_embargo": 0,
     "select_candidates": ("holdout_refit", "cv"), "ordered": None, "min_ls_samples": 100, "refit_rounds": 0,
-    "tail_family": "auto", "high_dim_strategy": "full", "max_te_dim": 2, "engine_kwargs": None, "placement": "uniform",
+    "tail_family": "auto", "high_dim_strategy": "full", "max_te_dim": 2, "engine_kwargs": None, "placement": "uniform", "expectiles": None,
 }
 #: What the preset gets from its method or from the facade, whatever the defaults of the estimator become.
 EXPERT_DEFAULTS = (
@@ -148,6 +148,11 @@ def test_the_rules_the_preset_has_no_argument_for_are_pinned_by_what_they_give()
     }, FIX
     quantiles = ta.TAMv1("y ~ e(x)", family="poisson").fit(frame).estimator_.predict_quantiles(frame.iloc[:20], taus=[0.1, 0.9])
     np.testing.assert_array_equal(quantiles.to_numpy(), np.round(quantiles.to_numpy()))  # a count target has count quantiles
+    for formula, bases in (("y ~ x", ("s",)), ("y ~ s(x)", ("s",)), ("y ~ e(x)", ("s", "f", "p", "w"))):  # the blend comes from e() only
+        assert ta.TAMv1(formula, family="poisson").fit(frame).summary()["bases"] == bases, FIX
+    sparse = frame.assign(y=frame.y * rng.gamma(2.0, 1.0, 200))
+    assert 1.05 < ta.TAMv1("y ~ e(x)", family="tweedie").fit(sparse).summary()["tweedie_power"] < 1.95, FIX  # estimated
+    assert ta.TAMv1("y ~ e(x)", family="tweedie(1.3)").fit(sparse).summary()["tweedie_power"] == 1.3, FIX
 
 
 # ------------------------------------------------------------------ the checker itself: any change of a pinned parameter fails
