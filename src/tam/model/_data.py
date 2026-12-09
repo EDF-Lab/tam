@@ -164,6 +164,15 @@ def _resolve_fixed_ranges(data: pd.DataFrame, ranges: Optional[Dict]) -> Dict[st
     data = _as_pandas_if_polars(data)
     resolved: Dict[str, Tuple[float, float]] = {}
     for feature, value in (ranges or {}).items():
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            if feature not in data.columns:
+                continue
+            valid_vals = data[feature].dropna().to_numpy(dtype=float)
+            if valid_vals.size == 0:
+                continue
+            a_val = float(np.min(valid_vals))
+            resolved[feature] = (a_val, a_val + float(value))
+            continue
         if value != "auto":
             resolved[feature] = (float(value[0]), float(value[1]))
             continue

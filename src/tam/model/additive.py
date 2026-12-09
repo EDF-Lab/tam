@@ -1170,14 +1170,17 @@ class StaticTAM(BaseTAM):
             _check_features(dataset=data_val, required_features=required_cols_val)
             _, balanced_data_val = _balance_groups(dataset=data_val, group_col=self.group_col_, date_col=self.date_col_, method="drop")
             
+            search_axes, token_names = self._parse_grid_axes(grid_search_config)
+            data_info = self._get_data_info(balanced_data_train)
+            if not temp_model.effects_list_:
+                dummy_tokens = {t: vals[0] for t, vals in search_axes.items()}
+                temp_model.effects_list_ = self._build_combo_from_tokens(dummy_tokens, data_info=data_info)["effects_list"]
+
             x_train, y_train, unique_groups = temp_model._prepare_data(balanced_data_train, self.target_col_, ignore_template_check=True)
             x_val, y_val, _ = temp_model._prepare_data(balanced_data_val, self.target_col_, ignore_template_check=True)
             
             num_samples_train = x_train.shape[1]
             loss_L_star_L = torch.eye(1, device=TORCH_DEVICE, dtype=torch.get_default_dtype()) 
-
-            search_axes, token_names = self._parse_grid_axes(grid_search_config)
-            data_info = self._get_data_info(balanced_data_train)
 
             if not token_names:
                 print("No grid tokens found. Fitting single configuration.")

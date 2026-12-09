@@ -110,8 +110,7 @@ Builds the purely diagonal Sobolev norm penalty scaled by $k^{2s}$, acting as an
 ```
 
 **2. Feature Map**
-Executes the recursive Cox-de Boor algorithm dynamically on the GPU.
-
+`SplineEffect` (`_spline.py`) runs the recursive Cox-de Boor algorithm as batched PyTorch tensor operations on the active device, with no Python loop over the rows. The `'linear'` extrapolation is applied by the wrapper of `_base_effects.py`, which takes a finite difference of the basis just inside each boundary.
 
 
 ```{literalinclude} ../../../../src/tam/model/spectrum/_spline.py
@@ -144,6 +143,17 @@ Constructs the structural penalty natively using consecutive finite difference m
 
 **Extrapolation (verified by `tests/test_parameters_with_effect.py`).** The B-spline basis is held at its edge value outside the knot range, so `extrapolate='continue'` and `'constant'` give the same forecast for a spline; `'linear'` (the default of `s()`) extends the edge slope and can be far from both on a trending input, and `'saturation'` is a damped version of it.
 
+**Cyclic mode (`cyclic=True`).** Setting `cyclic=True` (with optional `period` or `bounds`) makes `SplineEffect` construct a uniform wrapped B-spline basis of width `k`, folds the trailing `degree` splines onto the leading `degree` columns, replaces the difference penalty with a circulant difference matrix of nullity `1`, disables clamped edge-slope scaling, and wraps inputs onto `[a, a + P)` in both dense and matrix-free active-span prediction (`contract_coefficients`, `contract_batched_splines`).
+
+Inputs are wrapped onto the period by one function, shared by the cyclic bases:
+
+```{literalinclude} ../../../../src/tam/model/spectrum/_cyclic.py
+:language: python
+:start-after: "#: <cyclic_wrap>"
+:end-before: "#: </cyclic_wrap>"
+:caption: src/tam/model/spectrum/_cyclic.py (periodic wrapping)
+```
+
 ---
 
 ## Chebyshev
@@ -156,7 +166,7 @@ Constructs the structural penalty natively using consecutive finite difference m
 ```
 
 **2. Feature Map**
-Evaluates the stable Chebyshev recurrence relation iteratively in-place. This bounds the global polynomial interpolation and explicitly mitigates Runge's phenomenon {cite:p}`rivlin1990chebyshev`.
+`ChebyshevEffect` (`_chebyshev.py`) evaluates the stable Chebyshev recurrence relation iteratively, writing each degree into a preallocated tensor from the two previous ones. This bounds the global polynomial interpolation and explicitly mitigates Runge's phenomenon {cite:p}`rivlin1990chebyshev`.
 ```{literalinclude} ../../../../src/tam/model/spectrum/_chebyshev.py
 :language: python
 :start-after: "#: <feature_map>"
@@ -164,7 +174,17 @@ Evaluates the stable Chebyshev recurrence relation iteratively in-place. This bo
 ```
 
 **3. Penalty Matrix**
-Applies a diagonal smoothness penalty mirroring the Fourier Sobolev norm.
+Applies a diagonal smoothness penalty mirroring the Fourier Sobolev norm. When `cyclic=True` (with optional `cyclic_order=1` or `2`, and `period`/`bounds`), `CyclicBoundaryProjection.chebyshev` (`src/tam/model/spectrum/_cyclic.py`) computes an orthonormal null-space basis `Z` for the boundary-matching constraints (a `float64` SVD on the CPU, cached per device and dtype) and projects both the wrapped Chebyshev design and the diagonal penalty into the periodic subspace.
+
+The projection onto the periodic subspace:
+
+```{literalinclude} ../../../../src/tam/model/spectrum/_cyclic.py
+:language: python
+:start-after: "#: <cyclic_projection>"
+:end-before: "#: </cyclic_projection>"
+:caption: src/tam/model/spectrum/_cyclic.py (boundary projection)
+```
+
 ```{literalinclude} ../../../../src/tam/model/spectrum/_chebyshev.py
 :language: python
 :start-after: "#: <penalty_matrix>"
@@ -249,7 +269,7 @@ Applies an isotropic identity penalty over the spatial prototypes. With `kernel=
 ```
 
 **2. Feature Map**
-Leverages massive `.unsqueeze()` tensor broadcasting to compute the entire time-scale grid for the Ricker wavelet in a single pass {cite:p}`torrence1998practical`.
+`WaveletEffect` (`_wavelet.py`) leverages `.unsqueeze()` tensor broadcasting to compute the entire time-scale grid for the Ricker wavelet in a single pass {cite:p}`torrence1998practical`.
 ```{literalinclude} ../../../../src/tam/model/spectrum/_wavelet.py
 :language: python
 :start-after: "#: <feature_map>"
@@ -257,7 +277,7 @@ Leverages massive `.unsqueeze()` tensor broadcasting to compute the entire time-
 ```
 
 **3. Penalty Matrix**
-Enforces the sparsity prior via a scale-dependent diagonal "whitening" penalty to isolate transient shocks {cite:p}`donoho1994ideal`.
+Enforces the sparsity prior via a scale-dependent diagonal "whitening" penalty to isolate transient shocks {cite:p}`donoho1994ideal`. When `cyclic=True` (with optional `period`/`bounds`), centers are placed uniformly on `[a, a + P)` and Ricker atoms are periodized over image shifts `m in [-M, M]` with inputs wrapped onto `[a, a + P)`.
 ```{literalinclude} ../../../../src/tam/model/spectrum/_wavelet.py
 :language: python
 :start-after: "#: <penalty_matrix>"

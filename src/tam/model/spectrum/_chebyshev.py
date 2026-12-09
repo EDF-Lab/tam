@@ -10,8 +10,10 @@ This is optimal for modeling smooth, non-periodic global trends on finite
 intervals while minimizing Runge's phenomenon.
 """
 
+from typing import Optional, Tuple, Union
 import torch
 from ._base_effects import BaseEffect
+from ._cyclic import CyclicBoundaryProjection, wrap_periodic_tensor
 from ._temporal_utils import eval_1d_dedup
 from tam.common.utils import TORCH_DEVICE
 
@@ -29,7 +31,17 @@ class ChebyshevEffect(BaseEffect):
         s (int): Sobolev-like regularization order.
     """
 
-    def __init__(self, feature_name: str, degree: int, s: int, lambda_p: float, extrapolate: str):
+    def __init__(
+        self,
+        feature_name: str,
+        degree: int,
+        s: int,
+        lambda_p: float,
+        extrapolate: str,
+        cyclic: bool = False,
+        cyclic_order: int = 1,
+        period: Optional[Union[str, float, Tuple[float, float]]] = None,
+    ):
         r"""Initializes the Chebyshev effect.
 
         Args:
@@ -39,14 +51,23 @@ class ChebyshevEffect(BaseEffect):
             lambda_p: Regularization strength.
         """
         super().__init__(feature_name, "chebyshev", lambda_p, extrapolate)
-        self.degree = degree
-        self.s = s
+        self.degree = int(degree)
+        self.s = int(s)
+        self.cyclic = bool(cyclic)
+        self.cyclic_order = int(cyclic_order)
+        self.period = period
+        self._cyclic_proj = (
+            CyclicBoundaryProjection.chebyshev(self.degree, cyclic_order=self.cyclic_order)
+            if self.cyclic
+            else None
+        )
 
     def summary_details(self) -> str:
-        return f"Deg={self.degree}, Sobolev(s={self.s})"
+        base = f"Deg={self.degree}, Sobolev(s={self.s})"
+        return base + (f", cyclic(C^{self.cyclic_order})" if self.cyclic else "")
 
     def get_n_coeffs(self) -> int:
-        return self.degree
+        return self._cyclic_proj.n_out if self._cyclic_proj is not None else self.degree
 #: </init_chebyshev>
 
 #: <feature_map>
@@ -58,9 +79,10 @@ class ChebyshevEffect(BaseEffect):
             x: Input data. Must be normalized to [-1, 1].
         
         Returns:
-            Design matrix of shape (..., n_samples, degree).
+            Design matrix of shape (..., n_samples, n_coeffs).
         """
-        
+        x_in = wrap_periodic_tensor(x, -1.0, 2.0) if self.cyclic else x
+
         def _eval(xv: torch.Tensor) -> torch.Tensor:
             out_shape = list(xv.shape) + [self.degree]
             phi_out = torch.empty(out_shape, dtype=torch.get_default_dtype(), device=xv.device)
@@ -72,9 +94,11 @@ class ChebyshevEffect(BaseEffect):
                 phi_out[..., i] = t_next
                 t_n_minus_1 = t_n
                 t_n = t_next
+            if self._cyclic_proj is not None:
+                return self._cyclic_proj.project_basis(phi_out)
             return phi_out
 
-        return eval_1d_dedup(x, _eval)
+        return eval_1d_dedup(x_in, _eval)
 #: </feature_map>
 
 #: <penalty_matrix>
@@ -85,5 +109,8 @@ class ChebyshevEffect(BaseEffect):
         """
         degrees = torch.arange(1, self.degree + 1, device=TORCH_DEVICE)
         diag_values = self.lambda_p * (1 + degrees**(2 * self.s))
-        return torch.diag(diag_values)
+        penalty = torch.diag(diag_values)
+        if self._cyclic_proj is not None:
+            return self._cyclic_proj.project_penalty(penalty)
+        return penalty
 #: </penalty_matrix>

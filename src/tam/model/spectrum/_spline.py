@@ -4,11 +4,13 @@
 
 r"""Implements the P-Spline effect (B-Splines + Difference Penalty)."""
 
+from typing import Optional, Tuple, Union
 import torch
 import numpy as np
 
 from tam.common.utils import TORCH_DEVICE
 from ._base_effects import BaseEffect
+from ._cyclic import wrap_periodic_tensor
 from ._temporal_utils import eval_1d_dedup
 
 #: <init_knots>
@@ -28,14 +30,31 @@ class SplineEffect(BaseEffect):
         penalty_order: int, 
         lambda_p: float,
         extrapolate: str,
-        m_pen: int = 1
+        m_pen: int = 1,
+        cyclic: bool = False,
+        period: Optional[Union[str, float, Tuple[float, float]]] = None,
     ):
         super().__init__(feature_name, "spline", lambda_p, extrapolate)
-        self.n_knots = n_knots
-        self.spline_degree = spline_degree
-        self.penalty_order = penalty_order
+        self.n_knots = int(n_knots)
+        self.spline_degree = int(spline_degree)
+        self.penalty_order = int(penalty_order)
+        self.cyclic = bool(cyclic)
+        self.period = period
+        self._cyclic_a = -1.0
+        self._cyclic_period = 2.0
 
-        self._n_coeffs = self.n_knots + self.spline_degree
+        if self.cyclic:
+            min_knots = max(self.spline_degree + 1, self.penalty_order + 1)
+            if self.n_knots < min_knots:
+                raise ValueError(
+                    f"Cyclic SplineEffect s({feature_name}) requires k >= max(deg + 1, p + 1) = {min_knots}, got k={self.n_knots}."
+                )
+            self._n_coeffs = self.n_knots
+            n_differences = self._n_coeffs
+        else:
+            self._n_coeffs = self.n_knots + self.spline_degree
+            n_differences = self._n_coeffs - self.penalty_order
+
         self._cached_knots = None
         self._knots_key = None
         self._device_knots_cache = {}
@@ -45,7 +64,6 @@ class SplineEffect(BaseEffect):
 
         # m_pen > 1 splits the roughness penalty in m_pen locally weighted parts, each with its own smoothing parameter.
         self.m_pen = int(m_pen)
-        n_differences = self._n_coeffs - self.penalty_order
         if self.m_pen < 1 or self.m_pen > max(n_differences, 1):
             raise ValueError(f"m_pen must be between 1 and the {max(n_differences, 1)} differences of the penalty of s({feature_name}); got {m_pen}.")
         self._part_lambdas = None
@@ -86,10 +104,14 @@ class SplineEffect(BaseEffect):
             self._get_knots(x_cols)
 
     def summary_details(self) -> str:
-        return f"Knots={self.n_knots}, Diff(d={self.penalty_order})" + (f", m_pen={self.m_pen}" if self.m_pen > 1 else "")
+        base = f"Knots={self.n_knots}, Diff(d={self.penalty_order})" + (f", m_pen={self.m_pen}" if self.m_pen > 1 else "")
+        return base + (", cyclic" if self.cyclic else "")
 
     def get_n_coeffs(self) -> int:
         return self._n_coeffs
+
+    def _wrap_cyclic_input(self, x: torch.Tensor) -> torch.Tensor:
+        return wrap_periodic_tensor(x, self._cyclic_a, self._cyclic_period)
 
     def _get_knots(self, x_data: torch.Tensor, is_dummy: bool = False) -> torch.Tensor:
         r"""Manually constructs the full knot vector with correct padding.
@@ -100,6 +122,40 @@ class SplineEffect(BaseEffect):
         """
         if self._cached_knots is not None:
             return self._cached_knots
+
+        dtype = torch.get_default_dtype()
+        if self.cyclic:
+            if self.period is not None:
+                x_min, x_max = -1.0, 1.0
+            else:
+                valid_x = x_data[torch.isfinite(x_data)]
+                if len(valid_x) == 0:
+                    x_min, x_max = -1.0, 1.0
+                else:
+                    x_min, x_max = float(valid_x.min().item()), float(valid_x.max().item())
+                if x_max <= x_min:
+                    if is_dummy:
+                        x_min, x_max = -1.0, 1.0
+                    else:
+                        raise ValueError(
+                            f"Cyclic SplineEffect s({self.feature_name}) requires strictly positive domain span, got [{x_min}, {x_max}]."
+                        )
+            period_len = float(x_max - x_min)
+            h = period_len / float(self.n_knots)
+            k = self.spline_degree
+            idx_k = torch.arange(0, self.n_knots + 2 * k + 1, device=x_data.device, dtype=dtype)
+            knots = float(x_min) + (idx_k - float(k)) * h
+            if not is_dummy:
+                self._cyclic_a = float(x_min)
+                self._cyclic_period = period_len
+                self._cached_knots = knots
+                self._knots_key = tuple(knots.detach().cpu().tolist()) if knots.numel() <= 256 else None
+                self._n_coeffs = self.n_knots
+                self._device_knots_cache = {(knots.device, knots.dtype): knots}
+                self._active_table_cache = {}
+                self._dense_inv_cache = {}
+                self._batched_table_cache = None
+            return knots
 
         valid_x = x_data[torch.isfinite(x_data)]
         if len(valid_x) == 0:
@@ -113,12 +169,12 @@ class SplineEffect(BaseEffect):
 
         internal_knots = torch.linspace(
             x_min, x_max, self.n_knots + 1,
-            device=x_data.device, dtype=torch.get_default_dtype()
+            device=x_data.device, dtype=dtype
         )[1:-1]
 
         k = self.spline_degree
-        t_left = torch.full((k + 1,), x_min, device=x_data.device, dtype=torch.get_default_dtype())
-        t_right = torch.full((k + 1,), x_max, device=x_data.device, dtype=torch.get_default_dtype())
+        t_left = torch.full((k + 1,), x_min, device=x_data.device, dtype=dtype)
+        t_right = torch.full((k + 1,), x_max, device=x_data.device, dtype=dtype)
 
         knots = torch.cat([t_left, internal_knots, t_right])
 
@@ -144,7 +200,7 @@ class SplineEffect(BaseEffect):
         secant slope (de Boor, 1978; Eilers & Marx, 1996). Gated on REML fits so fixed-penalty models remain bit-compatible,
         and skipped inside Kronecker tensor products where the orthogonal margin penalty already stabilizes boundary magnitudes.
         """
-        if not getattr(self, "_reml_fitted", False) or getattr(self, "_in_tensor_product", False):
+        if self.cyclic or not getattr(self, "_reml_fitted", False) or getattr(self, "_in_tensor_product", False):
             return 1.0
         if self.spline_degree >= 2 and self.penalty_order >= 2:
             return 2.0 / float(self.spline_degree)
@@ -204,13 +260,18 @@ class SplineEffect(BaseEffect):
         n_coeffs, n_panels, t_min_t, t_max_clamp_t, inv_h, search_knots, tables, col_offsets = self._get_active_span_tables(
             knots, degree, is_uniform=is_uniform
         )
-        x_c = torch.clamp(x, min=t_min_t, max=t_max_clamp_t)
-        if n_panels <= 1:
-            span_rel = torch.zeros_like(x_c, dtype=torch.long)
-        elif search_knots is None:
-            span_rel = ((x_c - t_min_t) * inv_h).to(torch.long).clamp_(0, n_panels - 1)
+        if self.cyclic:
+            period_len = float((knots[-(degree + 1)] - t_min_t).item())
+            x_c = wrap_periodic_tensor(x, float(t_min_t.item()), period_len)
+            span_rel = torch.floor((x_c - t_min_t) * inv_h).to(torch.long).clamp_(0, n_panels - 1)
         else:
-            span_rel = torch.searchsorted(search_knots, x_c, right=True)
+            x_c = torch.clamp(x, min=t_min_t, max=t_max_clamp_t)
+            if n_panels <= 1:
+                span_rel = torch.zeros_like(x_c, dtype=torch.long)
+            elif search_knots is None:
+                span_rel = ((x_c - t_min_t) * inv_h).to(torch.long).clamp_(0, n_panels - 1)
+            else:
+                span_rel = torch.searchsorted(search_knots, x_c, right=True)
 
         bases = torch.ones((*x_c.shape, 1), dtype=x.dtype, device=x.device)
         x_u = x_c.unsqueeze(-1)
@@ -232,6 +293,11 @@ class SplineEffect(BaseEffect):
     def _cox_de_boor_active_span(self, x: torch.Tensor, knots: torch.Tensor, degree: int, is_uniform: bool = False) -> torch.Tensor:
         r"""Active-span B-spline evaluation in ``O(T k^2)`` independent of ``n_knots`` (Algorithm ``BSPLVB``, de Boor 1978, Ch. X)."""
         span_rel, bases, n_coeffs, col_offsets = self._eval_active_span_bases(x, knots, degree, is_uniform=is_uniform)
+        if self.cyclic:
+            n_cyc = self.n_knots
+            out = torch.zeros((*x.shape, n_cyc), dtype=x.dtype, device=x.device)
+            out.scatter_add_(-1, (span_rel.unsqueeze(-1) + col_offsets) % n_cyc, bases)
+            return out
         out = torch.zeros((*x.shape, n_coeffs), dtype=x.dtype, device=x.device)
         out.scatter_(-1, span_rel.unsqueeze(-1) + col_offsets, bases)
         return out
@@ -261,6 +327,8 @@ class SplineEffect(BaseEffect):
 
     def _cox_de_boor_core(self, x: torch.Tensor, knots: torch.Tensor, degree: int, is_uniform: bool = False) -> torch.Tensor:
         r"""Evaluates B-spline basis functions; dispatches to active-span ``BSPLVB`` (de Boor, 1978) whenever beneficial."""
+        if self.cyclic:
+            return self._cox_de_boor_active_span(x, knots, degree, is_uniform=True)
         n_panels = int(knots.numel()) - 2 * degree - 1
         if n_panels >= 4 and x.numel() * int(knots.numel()) >= 4096:
             return self._cox_de_boor_active_span(x, knots, degree, is_uniform=is_uniform)
@@ -291,7 +359,9 @@ class SplineEffect(BaseEffect):
 
         is_ood = None
         x_bound = None
-        if self.extrapolate == "continue":
+        if self.cyclic:
+            x_eval = self._wrap_cyclic_input(x_in)
+        elif self.extrapolate == "continue":
             x_eval = x_in
         elif self.extrapolate == "periodic":
             x_eval = self._wrap_periodic(x_in)
@@ -302,7 +372,7 @@ class SplineEffect(BaseEffect):
                 is_ood = x_in != x_bound
 
         span_rel, bases, _, col_offsets = self._eval_active_span_bases(x_eval, knots_dev, deg, is_uniform=is_uniform)
-        idx = span_rel.unsqueeze(-1) + col_offsets
+        idx = (span_rel.unsqueeze(-1) + col_offsets) % self._n_coeffs if self.cyclic else (span_rel.unsqueeze(-1) + col_offsets)
         if g_x == 1 and g_out == 1 and d_out == 1:
             c_sel = c_slice[0, :, 0][idx]
             y = (bases * c_sel).sum(dim=-1, keepdim=True)
@@ -352,8 +422,9 @@ class SplineEffect(BaseEffect):
         dev, dtype = c_batch.device, c_batch.dtype
         anchor = effects[0]
         deg = anchor.spline_degree
+        is_cyclic = bool(getattr(anchor, "cyclic", False))
         n_coeffs = anchor.get_n_coeffs()
-        n_panels = n_coeffs - deg
+        n_panels = n_coeffs if is_cyclic else (n_coeffs - deg)
         m_cnt = len(effects)
         extrap = anchor.extrapolate
         slope_scale = anchor._ood_slope_scale()
@@ -361,11 +432,12 @@ class SplineEffect(BaseEffect):
         cache = getattr(anchor, "_batched_table_cache", None)
         stacked = None
         if cache is not None:
-            c_refs, c_dev, c_dtype, c_deg, payload = cache
+            c_refs, c_dev, c_dtype, c_deg, c_cyc, payload = cache
             if (
                 c_dev == dev
                 and c_dtype == dtype
                 and c_deg == deg
+                and c_cyc == is_cyclic
                 and len(c_refs) == m_cnt
                 and all(e._cached_knots is r for e, r in zip(effects, c_refs))
             ):
@@ -376,6 +448,7 @@ class SplineEffect(BaseEffect):
             t_min_1d = torch.stack([t[2] for t in per_eff])          # (M,)
             t_max_clamp_1d = torch.stack([t[3] for t in per_eff])    # (M,)
             inv_h_1d = torch.tensor([t[4] for t in per_eff], device=dev, dtype=dtype)  # (M,)
+            period_1d = torch.tensor([float(getattr(e, "_cyclic_period", 2.0)) for e in effects], device=dev, dtype=dtype)
             flat_tables = tuple(
                 (
                     torch.cat([t[6][step][0] for t in per_eff], dim=0).contiguous(),
@@ -388,10 +461,10 @@ class SplineEffect(BaseEffect):
             m_panel_offsets = torch.arange(m_cnt, device=dev, dtype=torch.long) * n_panels
             m_coeff_offsets = torch.arange(m_cnt, device=dev, dtype=torch.long) * n_coeffs
             refs = tuple(e._cached_knots for e in effects)
-            stacked = (t_min_1d, t_max_clamp_1d, inv_h_1d, flat_tables, col_offsets, m_panel_offsets, m_coeff_offsets)
-            anchor._batched_table_cache = (refs, dev, dtype, deg, stacked)
+            stacked = (t_min_1d, t_max_clamp_1d, inv_h_1d, period_1d, flat_tables, col_offsets, m_panel_offsets, m_coeff_offsets)
+            anchor._batched_table_cache = (refs, dev, dtype, deg, is_cyclic, stacked)
 
-        t_min_1d, t_max_clamp_1d, inv_h_1d, flat_tables, col_offsets, m_panel_offsets, m_coeff_offsets = stacked
+        t_min_1d, t_max_clamp_1d, inv_h_1d, period_1d, flat_tables, col_offsets, m_panel_offsets, m_coeff_offsets = stacked
         x_in = x_batch.to(device=dev, dtype=dtype)
         g_x, t_dim, _ = x_in.shape
         g_out, _, _, d_out = c_batch.shape
@@ -399,16 +472,21 @@ class SplineEffect(BaseEffect):
         def _eval_m(x_vals: torch.Tensor, m_idx: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor]:
             if m_idx is None:
                 view_s = (*([1] * (x_vals.dim() - 1)), m_cnt)
-                lo_t, hi_t, ih_t = t_min_1d.view(*view_s), t_max_clamp_1d.view(*view_s), inv_h_1d.view(*view_s)
+                lo_t, hi_t, ih_t, p_t = t_min_1d.view(*view_s), t_max_clamp_1d.view(*view_s), inv_h_1d.view(*view_s), period_1d.view(*view_s)
                 m_off = m_panel_offsets.view(*view_s)
             else:
-                lo_t, hi_t, ih_t = t_min_1d[m_idx], t_max_clamp_1d[m_idx], inv_h_1d[m_idx]
+                lo_t, hi_t, ih_t, p_t = t_min_1d[m_idx], t_max_clamp_1d[m_idx], inv_h_1d[m_idx], period_1d[m_idx]
                 m_off = m_panel_offsets[m_idx]
-            x_c = torch.maximum(torch.minimum(x_vals, hi_t), lo_t)
-            if n_panels <= 1:
-                span_rel = torch.zeros_like(x_c, dtype=torch.long)
+            if is_cyclic:
+                u = lo_t + torch.remainder(x_vals - lo_t, p_t)
+                x_c = torch.where(u >= lo_t + p_t, lo_t, u)
+                span_rel = torch.floor((x_c - lo_t) * ih_t).to(torch.long).clamp_(0, n_panels - 1)
             else:
-                span_rel = ((x_c - lo_t) * ih_t).to(torch.long).clamp_(0, n_panels - 1)
+                x_c = torch.maximum(torch.minimum(x_vals, hi_t), lo_t)
+                if n_panels <= 1:
+                    span_rel = torch.zeros_like(x_c, dtype=torch.long)
+                else:
+                    span_rel = ((x_c - lo_t) * ih_t).to(torch.long).clamp_(0, n_panels - 1)
             flat_idx = (span_rel + m_off).reshape(-1)
             bases = torch.ones((*x_c.shape, 1), dtype=dtype, device=dev)
             x_u = x_c.unsqueeze(-1)
@@ -427,7 +505,7 @@ class SplineEffect(BaseEffect):
 
         is_ood = None
         x_bound = None
-        if extrap == "continue":
+        if is_cyclic or extrap == "continue":
             x_eval = x_in
         elif extrap == "periodic":
             x_eval = BaseEffect._wrap_periodic(x_in)
@@ -439,7 +517,10 @@ class SplineEffect(BaseEffect):
 
         span_rel, bases = _eval_m(x_eval)
         c_flat = c_batch.reshape(g_out, m_cnt * n_coeffs, d_out)
-        c_idx = span_rel.unsqueeze(-1) + col_offsets.view(1, 1, 1, deg + 1) + m_coeff_offsets.view(1, 1, m_cnt, 1)
+        local_idx = span_rel.unsqueeze(-1) + col_offsets.view(1, 1, 1, deg + 1)
+        if is_cyclic:
+            local_idx = local_idx % n_coeffs
+        c_idx = local_idx + m_coeff_offsets.view(1, 1, m_cnt, 1)
         has_ood = is_ood is not None and bool(is_ood.any())
 
         if not has_ood:
@@ -510,6 +591,9 @@ class SplineEffect(BaseEffect):
         
         if self.penalty_order == 0:
             D = I
+        elif self.cyclic:
+            D1 = torch.roll(I, shifts=-1, dims=0) - I
+            D = torch.linalg.matrix_power(D1, self.penalty_order)
         else:
             D = torch.diff(I, n=self.penalty_order, dim=0)
 

@@ -4,9 +4,12 @@
 
 r"""Implements Wavelet effects (Time-Frequency analysis)."""
 
+import math
+from typing import Optional, Tuple, Union
 import torch
 from tam.common.utils import TORCH_DEVICE
 from ._base_effects import BaseEffect
+from ._cyclic import wrap_periodic_tensor
 from ._temporal_utils import eval_1d_dedup
 
 #: <init_wavelet>
@@ -29,12 +32,18 @@ class WaveletEffect(BaseEffect):
         n_scales: int, 
         n_locations: int, 
         lambda_p: float,
-        extrapolate: str
+        extrapolate: str,
+        cyclic: bool = False,
+        period: Optional[Union[str, float, Tuple[float, float]]] = None,
     ):
         """Initializes the wavelet effect."""
         super().__init__(feature_name, "wavelet", lambda_p, extrapolate)
         self.n_scales = n_scales
         self.n_locations = n_locations
+        self.cyclic = bool(cyclic)
+        self.period = period
+        self._cyclic_a = -1.0
+        self._cyclic_period = 2.0
         
         self.scale_factors = torch.pow(
             2.0, 
@@ -45,7 +54,8 @@ class WaveletEffect(BaseEffect):
         self.real_scales = None
 
     def summary_details(self) -> str:
-        return f"Scales={self.n_scales}, Locs={self.n_locations}"
+        base = f"Scales={self.n_scales}, Locs={self.n_locations}"
+        return base + (", cyclic" if self.cyclic else "")
 
     def initialize(self, x_cols: torch.Tensor) -> None:
         r"""Sets the time-scale grid from the full training tensor, not from the first chunk or a one-row memory probe."""
@@ -57,13 +67,42 @@ class WaveletEffect(BaseEffect):
 
     def _init_grid(self, x_data: torch.Tensor, is_dummy: bool = False):
         """Initializes the time-scale grid."""
+        dtype = torch.get_default_dtype()
+        if self.cyclic:
+            if self.period is not None:
+                x_min, x_max = -1.0, 1.0
+            else:
+                valid_x = x_data[torch.isfinite(x_data)]
+                if len(valid_x) == 0:
+                    x_min, x_max = -1.0, 1.0
+                else:
+                    x_min, x_max = float(valid_x.min().item()), float(valid_x.max().item())
+                if x_max <= x_min:
+                    if is_dummy:
+                        x_min, x_max = -1.0, 1.0
+                    else:
+                        raise ValueError(
+                            f"Cyclic WaveletEffect w({self.feature_name}) requires strictly positive domain span, got [{x_min}, {x_max}]."
+                        )
+            span = float(x_max - x_min)
+            locs = float(x_min) + (
+                torch.arange(self.n_locations, device=x_data.device, dtype=dtype) / float(self.n_locations)
+            ) * span
+            r_scales = self.scale_factors.to(device=x_data.device, dtype=dtype) * (span * 0.2)
+            if not is_dummy:
+                self.locations = locs
+                self.real_scales = r_scales
+                self._cyclic_a = float(x_min)
+                self._cyclic_period = span
+            return locs, r_scales
+
         x_min, x_max = x_data.min(), x_data.max()
         span = x_max - x_min
         if span == 0: span = 1.0
         
         locs = torch.linspace(
             x_min, x_max, self.n_locations, 
-            device=x_data.device, dtype=torch.get_default_dtype()
+            device=x_data.device, dtype=dtype
         )
         r_scales = self.scale_factors.to(x_data.device) * (span * 0.2)
         
@@ -86,8 +125,27 @@ class WaveletEffect(BaseEffect):
         else:
             locs, r_scales = self.locations, self.real_scales
             
-        s = r_scales.view(1, -1, 1)
-        locs_expanded = locs.view(1, 1, -1)
+        s = r_scales.to(device=x_col.device, dtype=torch.get_default_dtype()).view(1, -1, 1)
+        locs_expanded = locs.to(device=x_col.device, dtype=torch.get_default_dtype()).view(1, 1, -1)
+
+        if self.cyclic:
+            period_len = self._cyclic_period if self.locations is not None else 2.0
+            a_val = self._cyclic_a if self.locations is not None else -1.0
+            x_eval = wrap_periodic_tensor(x_col, a_val, period_len)
+            m_wrap = min(64, max(1, int(math.ceil(9.0 * float(r_scales.max().item()) / period_len))))
+            m_shifts = (
+                torch.arange(-m_wrap, m_wrap + 1, device=x_col.device, dtype=torch.get_default_dtype())
+                .view(1, 1, 1, -1)
+                * period_len
+            )
+
+            def _eval_cyclic(xv: torch.Tensor) -> torch.Tensor:
+                x_expanded = xv.unsqueeze(-1).unsqueeze(-1).unsqueeze(-1)
+                z = (x_expanded - locs_expanded.unsqueeze(-1) - m_shifts) / s.unsqueeze(-1)
+                psi = ((1.0 - z**2) * torch.exp(-0.5 * z**2)).sum(dim=-1) / torch.sqrt(s)
+                return psi.reshape(*xv.shape, -1)
+
+            return eval_1d_dedup(x_eval, _eval_cyclic)
 
         def _eval(xv: torch.Tensor) -> torch.Tensor:
             x_expanded = xv.unsqueeze(-1).unsqueeze(-1)

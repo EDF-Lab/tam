@@ -1266,12 +1266,12 @@ def _predict_from_components(
                 and getattr(effect, "_cached_knots", None) is not None
                 and not getattr(effect, "multi_input", False)
                 and effect.spline_degree >= 1
-                and (n_coeffs - effect.spline_degree) >= 1
+                and (effect.cyclic or (n_coeffs - effect.spline_degree) >= 1)
                 and effect.extrapolate in ("continue", "constant", "periodic", "linear", "saturation")
                 and x_eff.dim() == 2
                 and len(cols_t) == 1
             ):
-                bkey = (effect.spline_degree, n_coeffs, effect.extrapolate, effect._ood_slope_scale())
+                bkey = (effect.spline_degree, n_coeffs, effect.extrapolate, effect._ood_slope_scale(), effect.cyclic)
                 spline_buckets.setdefault(bkey, []).append((effect, cols_t[0], c_slice, x_eff, cols_t))
             else:
                 is_shared = False

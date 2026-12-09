@@ -19,11 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `s()`, `p()` and `w()` terms take `cyclic=True`, alone or as `te()` margins, with `period=` (a positive number, `(low, high)` or `"auto"`) or `bounds=`: wrapped B-splines with a circulant difference penalty, Chebyshev polynomials projected on the periodic constraints (`cyclic_order=1` or `2`) and periodised wavelets. Inputs outside the period are wrapped. Before, the option had no periodic effect on these terms.
 - `StaticTAM({"mu": ..., "sigma": ...}).fit(data, select="reml")`, like `auto_fit(data, criterion="reml")`, selects the smoothing of both the location and the scale by REML; `auto_fit(data)` also works on such a model, selecting the location by GCV. Before, `select="reml"` was ignored and `auto_fit` raised `AttributeError`.
 
 ### Changed
 
 - `grid_search_fit()` over penalty tokens only (`ap`, `lambda_p`) builds the design and the covariances once and reuses them, also for tokens written inside `te()` margins; effects whose penalty is set from the training rows, alone or as margins, are initialised for every candidate, and the results are the same.
+- The summary of a cyclic `f()` term says `cyclic`.
 
 ### Fixed
 
