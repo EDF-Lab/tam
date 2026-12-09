@@ -112,6 +112,22 @@ While regularization is continuous, topological choices-such as the number of kn
 :end-before: "#: </grid_search_logic>"
 ```
 
+### Penalty-only sweeps reuse the design
+
+When every grid token is a penalty weight (`ap` or `lambda_p`), the design matrix does not depend on the candidate. The search
+then builds the effects, the design and the covariances once, and each candidate only rebuilds the penalty and solves. A GLM
+loss reuses the dense design in the same way. Any other token, a design above 4000 coefficients or a failure while building the
+shared tensors falls back to the candidate-by-candidate path; the results are the same on both paths. Effects whose penalty needs
+a state learned from the training rows (centres, trees, the neighbour graph of a graph category), alone or as a `te()` margin,
+are still initialised for each candidate.
+
+```{literalinclude} ../../../../src/tam/model/additive.py
+:language: python
+:start-after: "#: <penalty_grid_cache>"
+:end-before: "#: </penalty_grid_cache>"
+:caption: src/tam/model/additive.py (shared design of a penalty-only sweep)
+```
+
 ## Separation of Concerns: Simulation vs. Inference
 
 To guarantee safety in operational production pipelines, `AdaptiveTAM` strictly separates historical learning from out-of-sample inference.

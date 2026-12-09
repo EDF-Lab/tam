@@ -41,7 +41,7 @@ from ._data import (
 from ._dispatcher import smart_solve, smart_evaluate_rmse, smart_decompose
 from ._dispatcher_gcv import smart_solve_gcv
 from ._reml import smart_solve_reml, PenaltyBasis
-from ._math import _ridge_floor, _predict_from_components
+from ._math import _ridge_floor, _predict_from_components, _compute_weighted_covariances, solve_linear_system
 from tam.common.hardware import hw
 
 from .spectrum import (
@@ -248,17 +248,15 @@ class StaticTAM(BaseTAM):
                     default_alpha_p=self.default_alpha_p_
                 )
             except Exception as e:
-                # Missing categorical counts are filled later in _prepare_data
-                if isinstance(e, ValueError) and "requires 'n_cat'" in str(e):
+                # Detect grid tokens recursively (including inside te() sub-terms) even if an earlier c() raised "requires 'n_cat'".
+                if self._has_grid_search_tokens(self.parsed_terms_):
+                    self.is_grid_search_template_ = True
+                    print("Model initialized with Grid Search tokens. Use 'grid_search_fit()'.")
+                elif isinstance(e, ValueError) and "requires 'n_cat'" in str(e):
+                    # Missing categorical counts are filled later in _prepare_data
                     pass
                 else:
-                    # If instantiation structurally fails and strings are present, it implies grid tokens are actively blocking the types.
-                    has_str_vals = any(isinstance(v, str) for t in self.parsed_terms_ for v in t['params'].values())
-                    if has_str_vals:
-                        self.is_grid_search_template_ = True
-                        print("Model initialized with Grid Search tokens. Use 'grid_search_fit()'.")
-                    else:
-                        raise e
+                    raise e
         else:
             raise ValueError("`formula` must be provided to initialize StaticTAM.")
 #: </init_additive>
@@ -951,22 +949,142 @@ class StaticTAM(BaseTAM):
             "token_values": token_values
         }
 
+    _NON_TOKEN_STRING_KEYS = frozenset({
+        "basis", "activation", "act", "topo", "topology", "op", "others",
+        "extrapolate", "pen", "penalty", "mode", "kind", "type", "cyclic",
+        "method", "link", "bounds",
+    })
+
+    def _has_grid_search_tokens(self, terms: List[Dict]) -> bool:
+        """Recursively detect symbolic string grid-search tokens in top-level and nested te() terms."""
+        for term in terms:
+            for key, val in term["params"].items():
+                if isinstance(val, str) and key not in self._NON_TOKEN_STRING_KEYS:
+                    return True
+            if term["type"] == "te":
+                for sub_term_raw in term["params"].keys():
+                    if not sub_term_raw or "(" not in sub_term_raw:
+                        continue
+                    try:
+                        _, sub_parsed = parse_formula_to_terms(f"DUMMY ~ {sub_term_raw}")
+                    except Exception:
+                        continue
+                    if self._has_grid_search_tokens(sub_parsed):
+                        return True
+        return False
+
+    #: <penalty_grid_cache>
+    def _is_penalty_only_terms(self, terms: List[Dict], token_set: set) -> bool:
+        """Returns True iff every grid token appears strictly as a penalty parameter ('ap' or 'lambda_p')."""
+        penalty_keys = {"ap", "lambda_p"}
+
+        def is_penalty_key(key: str) -> bool:
+            if isinstance(key, str) and key.startswith("__sub_"):  # a key of a te() margin: __sub_<feature>_<key>_<i>_<j>
+                stem = re.sub(r"_\d+_\d+$", "", key)
+                return any(stem.endswith("_" + name) for name in penalty_keys)
+            return key in penalty_keys
+
+        for term in terms:
+            for key, val in term["params"].items():
+                if (isinstance(val, str) and val in token_set) and not is_penalty_key(key):
+                    return False
+                if isinstance(key, str) and key in token_set and not is_penalty_key(key):
+                    return False
+            if term["type"] == "te":
+                for sub_term_raw in term["params"].keys():
+                    if not sub_term_raw or "(" not in sub_term_raw:
+                        continue
+                    try:
+                        _, sub_parsed = parse_formula_to_terms(f"DUMMY ~ {sub_term_raw}")
+                    except Exception:
+                        return False
+                    if not self._is_penalty_only_terms(sub_parsed, token_set):
+                        return False
+        return True
+
+    def _needs_training_rows(self, effect: BaseEffect) -> bool:
+        """True if the penalty of ``effect``, or of a te() margin of it, may be set from the training rows."""
+        if isinstance(effect, TensorProductEffect):
+            return any(self._needs_training_rows(margin) for margin in effect.effects)
+        if isinstance(effect, CategoricalEffect):
+            return effect.topology == "graph"
+        return not isinstance(effect, (LinearEffect, SplineEffect, FourierEffect, ChebyshevEffect, WaveletEffect, OffsetEffect))
+
+    def _build_penalty_grid_cache(
+        self,
+        token_names: List[str],
+        search_axes: Dict[str, list],
+        data_info: Dict[str, Any],
+        x_train: torch.Tensor,
+        y_train: torch.Tensor,
+        x_val: torch.Tensor,
+        y_val: torch.Tensor,
+        loss_L_star_L: torch.Tensor,
+    ) -> Optional[Dict[str, Any]]:
+        """Precomputes design/covariance tensors once when grid search sweeps only penalty tokens."""
+        if not token_names or not self._is_penalty_only_terms(self.parsed_terms_, set(token_names)):
+            return None
+        try:
+            sample_tokens = {t: search_axes[t][0] for t in token_names}
+            template_combo = self._build_combo_from_tokens(sample_tokens, data_info=data_info)
+            template_effects = template_combo["effects_list"]
+            feature_names = self.features_config_["features"] if self.features_config_ else None
+            initialize_effects(x_train, template_effects, feature_columns=feature_names)
+            total_d = sum(e.get_n_coeffs() for e in template_effects)
+            if total_d > 4000:
+                return None
+            needs_init = any(self._needs_training_rows(e) for e in template_effects)
+            strategy = getattr(self, "_reweighting_strategy_", None)
+            if strategy is not None:
+                from .statistics.estimation._reweighting import dense_design
+                self.effects_list_ = template_effects
+                design_matrix = dense_design(self, x_train)
+                phi_val = build_phi_from_effects(x_val, template_effects, feature_columns=feature_names)
+                return {
+                    "mode": "glm",
+                    "design_matrix": design_matrix,
+                    "phi_val": phi_val,
+                    "needs_init": needs_init,
+                }
+            offset_train, offset_val = self._offset_of(x_train), self._offset_of(x_val)
+            y_tr_eff = y_train if offset_train is None else y_train - offset_train.to(y_train.dtype)
+            y_va_eff = y_val if offset_val is None else y_val - offset_val.to(y_val.dtype)
+            phi_tr = build_phi_from_effects(x_train, template_effects, feature_columns=feature_names)
+            cov_x, cov_xy = _compute_weighted_covariances(phi_tr, y_tr_eff, loss_L_star_L, None)
+            del phi_tr
+            phi_val = build_phi_from_effects(x_val, template_effects, feature_columns=feature_names)
+            return {
+                "mode": "l2",
+                "cov_x": cov_x,
+                "cov_xy": cov_xy,
+                "phi_val": phi_val,
+                "y_va_eff": y_va_eff.to(device=phi_val.device, dtype=phi_val.dtype),
+                "needs_init": needs_init,
+            }
+        except Exception:
+            return None
+    #: </penalty_grid_cache>
+
     def _evaluate_combination(
         self, combo: dict, 
         x_train: torch.Tensor, y_train: torch.Tensor,
         x_val: torch.Tensor, y_val: torch.Tensor,
-        num_samples_train: int, loss_L_star_L: torch.Tensor
+        num_samples_train: int, loss_L_star_L: torch.Tensor,
+        penalty_cache: Optional[Dict[str, Any]] = None,
     ) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
         """
         Evaluates a single hyperparameter configuration on validation data.
         
         Uses dynamic memory chunking to prevent OutOfMemory errors when 
-        building the design matrix for massive models.
+        building the design matrix for massive models, and reuses precomputed
+        design/covariance matrices when sweeping only penalty tokens.
         """
         try:
             effects_list = combo["effects_list"]
-            # Centres, trees, knots are set from the training tensor before the penalty is built (the thin-plate penalty needs its centres)
-            initialize_effects(x_train, effects_list, feature_columns=self.features_config_['features'] if self.features_config_ else None)
+            feature_names = self.features_config_["features"] if self.features_config_ else None
+            if penalty_cache is None or penalty_cache.get("needs_init", True):
+                # Centres, trees, knots are set from the training tensor before the penalty is built (the thin-plate penalty needs its centres)
+                initialize_effects(x_train, effects_list, feature_columns=feature_names)
             penalty_M_star_M = build_penalty_from_effects(effects_list)
             self.effects_list_ = effects_list 
             
@@ -974,10 +1092,27 @@ class StaticTAM(BaseTAM):
             if strategy is not None:
                 # A GLM loss: reweighted fit of the candidate, scored on the response scale (inverse link applied).
                 self._reweighting_strategy_ = build_strategy(self.loss_, **self._loss_kwargs_)
-                self._solve_prepared(x_train, y_train)
-                adaptive_coeffs_batch = self.coefficients_
-                mean = self._reweighting_strategy_.inverse_link(_linear_predictor(self, x_val, adaptive_coeffs_batch).cpu())
+                if penalty_cache is not None and penalty_cache.get("mode") == "glm":
+                    self._solve_prepared(x_train, y_train, design_matrix=penalty_cache["design_matrix"])
+                    adaptive_coeffs_batch = self.coefficients_
+                    phi_val = penalty_cache["phi_val"]
+                    lin_pred = torch.matmul(phi_val, adaptive_coeffs_batch.to(device=phi_val.device, dtype=phi_val.dtype))
+                    offset_val = self._offset_of(x_val)
+                    if offset_val is not None:
+                        lin_pred = lin_pred + offset_val.to(device=lin_pred.device, dtype=lin_pred.dtype)
+                    mean = self._reweighting_strategy_.inverse_link(lin_pred.cpu())
+                else:
+                    self._solve_prepared(x_train, y_train)
+                    adaptive_coeffs_batch = self.coefficients_
+                    mean = self._reweighting_strategy_.inverse_link(_linear_predictor(self, x_val, adaptive_coeffs_batch).cpu())
                 rmse = torch.sqrt(torch.mean((mean - y_val.cpu().to(mean.dtype)) ** 2))
+            elif penalty_cache is not None and penalty_cache.get("mode") == "l2":
+                adaptive_coeffs_batch = solve_linear_system(
+                    penalty_cache["cov_x"], penalty_cache["cov_xy"], penalty_M_star_M, num_samples_train
+                ).cpu()
+                phi_val = penalty_cache["phi_val"]
+                pred_val = torch.matmul(phi_val, adaptive_coeffs_batch.to(device=phi_val.device, dtype=phi_val.dtype))
+                rmse = torch.sqrt(torch.mean((pred_val - penalty_cache["y_va_eff"]) ** 2))
             else:
                 offset_train, offset_val = self._offset_of(x_train), self._offset_of(x_val)
                 adaptive_coeffs_batch = smart_solve(
@@ -1052,6 +1187,23 @@ class StaticTAM(BaseTAM):
                 )
                 optimal_params_combo, optimal_coeffs, min_global_rmse = combo, coeffs, rmse
             else:
+                penalty_cache = self._build_penalty_grid_cache(
+                    token_names, search_axes, data_info, x_train, y_train, x_val, y_val, loss_L_star_L
+                )
+                eval_cache: Dict[tuple, Tuple[torch.Tensor, Optional[torch.Tensor], dict]] = {}
+
+                def _eval_cached(tokens_map: Dict[str, Any]):
+                    key = tuple((k, tokens_map[k]) for k in token_names)
+                    if key in eval_cache:
+                        return eval_cache[key]
+                    combo_local = self._build_combo_from_tokens(tokens_map, data_info=data_info)
+                    rmse_local, coeffs_local = self._evaluate_combination(
+                        combo_local, x_train, y_train, x_val, y_val, num_samples_train, loss_L_star_L,
+                        penalty_cache=penalty_cache,
+                    )
+                    eval_cache[key] = (rmse_local, coeffs_local, combo_local)
+                    return rmse_local, coeffs_local, combo_local
+
                 start_points = [
                     {"name": "Conservative", "tokens": {t: max(vals) if ('ap' in t or 'lambda_p' in t) else min(vals) for t, vals in search_axes.items()}},
                     {"name": "Median", "tokens": {t: vals[len(vals)//2] for t, vals in search_axes.items()}},
@@ -1075,11 +1227,7 @@ class StaticTAM(BaseTAM):
                     
                     current_best_tokens = complete_token_map.copy()
 
-                    start_combo = self._build_combo_from_tokens(current_best_tokens, data_info=data_info)
-                    current_rmse, current_coeffs = self._evaluate_combination(
-                        start_combo, x_train, y_train, x_val, y_val, num_samples_train, loss_L_star_L
-                    )
-                    current_optimal_combo = start_combo
+                    current_rmse, current_coeffs, current_optimal_combo = _eval_cached(current_best_tokens)
 
                     if current_rmse >= float('inf'):
                         continue
@@ -1099,10 +1247,7 @@ class StaticTAM(BaseTAM):
                                 tokens_to_test = current_best_tokens.copy()
                                 tokens_to_test[token_name] = value
                                 
-                                combo = self._build_combo_from_tokens(tokens_to_test, data_info=data_info)
-                                rmse, coeffs = self._evaluate_combination(
-                                    combo, x_train, y_train, x_val, y_val, num_samples_train, loss_L_star_L
-                                )
+                                rmse, coeffs, combo = _eval_cached(tokens_to_test)
 
                                 if rmse < current_rmse:
                                     current_rmse = rmse
@@ -1125,6 +1270,13 @@ class StaticTAM(BaseTAM):
                 optimal_params_combo = global_best_combo
                 optimal_coeffs = global_best_coeffs
                 min_global_rmse = global_best_rmse
+
+                if optimal_params_combo is not None and penalty_cache is not None and not penalty_cache.get("needs_init", True):
+                    initialize_effects(
+                        x_train,
+                        optimal_params_combo["effects_list"],
+                        feature_columns=self.features_config_["features"] if self.features_config_ else None,
+                    )
 
             print("-" * 30)
             print(f"Grid search complete. Optimal Validation RMSE found: {min_global_rmse:.2f}")

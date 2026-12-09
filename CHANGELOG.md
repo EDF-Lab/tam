@@ -21,6 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `StaticTAM({"mu": ..., "sigma": ...}).fit(data, select="reml")`, like `auto_fit(data, criterion="reml")`, selects the smoothing of both the location and the scale by REML; `auto_fit(data)` also works on such a model, selecting the location by GCV. Before, `select="reml"` was ignored and `auto_fit` raised `AttributeError`.
 
+### Changed
+
+- `grid_search_fit()` over penalty tokens only (`ap`, `lambda_p`) builds the design and the covariances once and reuses them, also for tokens written inside `te()` margins; effects whose penalty is set from the training rows, alone or as margins, are initialised for every candidate, and the results are the same.
+
+### Fixed
+
+- A formula with grid-search tokens after a `c()` term, or inside a `te()` margin, is recognised as a grid-search template.
+
 ---
 
 ## [1.6.2] - 2026-11-23
