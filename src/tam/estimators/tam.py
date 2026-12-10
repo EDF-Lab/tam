@@ -180,7 +180,8 @@ class TAM:
         return out
 
     def __getattr__(self, name: str) -> Any:
-        if "estimator_" in self.__dict__:
+        # Protocol names stay the facade's own: before Python 3.11, pickle would find the estimator's ``__getstate__``.
+        if "estimator_" in self.__dict__ and not (name.startswith("__") and name.endswith("__")):
             return getattr(self.estimator_, name)
         raise AttributeError(name)
 #: </tam_facade>

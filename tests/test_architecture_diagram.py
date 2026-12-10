@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.skipif(not (ROOT / "THEORY.md").exists(), reason="not running from a repository checkout")
 STABLE_EFFECTS = {
     "Offset", "Linear", "Fourier", "Spline", "Categorical", "Chebyshev", "Wavelet", "Neural", "RBF", "TensorProduct", "Tree",
     "LinearTree", "PID",

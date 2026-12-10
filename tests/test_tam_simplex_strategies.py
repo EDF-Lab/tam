@@ -532,7 +532,7 @@ def test_the_blocks_of_a_late_group_follow_its_dates_whatever_the_row_order():
     for _, val in make_cv_folds(df, "y", "l2", 5, True, "date", 0, group_col="g"):
         block = df.iloc[val]
         late = block[block.g == "b"].date.sort_values()
-        assert (late.diff().dropna() == pd.Timedelta(days=1)).all()
+        assert (late.diff().dropna() == pd.Timedelta(1, unit="D")).all()
 
 
 def test_a_balanced_panel_keeps_the_shared_date_cuts():

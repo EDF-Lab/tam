@@ -894,7 +894,7 @@ def test_date_col_auto_needs_exactly_one_datetime_column():
     with pytest.raises(ValueError, match="datetime"):
         sTAM("y ~ e(x)", basis="s", date_col="auto").fit(df)
     two = _renamed(_panel_frame(sizes=(200,)))
-    two["ts2"] = two["ts"] + pd.Timedelta(days=1)
+    two["ts2"] = two["ts"] + pd.Timedelta(1, unit="D")
     with pytest.raises(ValueError, match="ts.*ts2|ts2.*ts"):
         sTAM("y ~ e(x)", basis="s", date_col="auto").fit(two)
 
