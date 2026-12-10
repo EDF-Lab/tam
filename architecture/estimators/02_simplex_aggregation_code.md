@@ -12,6 +12,19 @@ The direct expectiles of `expectiles=` get weights of their own from `fit_simple
 With a group column it repeats them in every group of at least two validation rows. `CRPS_TAUS_19` holds the 19 levels and the value
 grid has 65 points.
 
+## Trimmed weights
+
+`sTAM(weighting="trim")`, the default, gives each of the three fits the ratio `trim_ratio`: the losses of the bases are
+computed as before and the weights come from them without a solver. When no loss is finite, the fit falls back to the
+simplex. `weighting="simplex"` and the direct expectiles use the solver below. `oTAM` used on its own defaults to the
+simplex.
+
+```{literalinclude} ../../../../src/tam/estimators/otam.py
+:language: python
+:start-after: "#: <trim_weights>"
+:end-before: "#: </trim_weights>"
+```
+
 ## The solver
 
 `_solve_simplex_slsqp` runs SLSQP from the uniform weights and from a start concentrated on the best basis, keeps the best result

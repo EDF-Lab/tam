@@ -154,6 +154,10 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
     none); ``expectiles`` asks for direct asymmetric-L2 fits, read with
     :meth:`predict_expectiles`. A Gaussian target whose training variance is below ``1e-4`` is fitted standardised and
     every output is given back in its own units.
+
+    The bases are weighted on the validation rows. With ``weighting="trim"`` (default) the mean, the distribution and the
+    quantiles each keep the bases whose loss is at most ``trim_ratio`` times the lowest, with equal weights;
+    ``weighting="simplex"`` fits convex weights that minimise the loss of the blend. Direct expectiles use the simplex.
     """
 
     def __init__(
@@ -193,6 +197,8 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         expectiles: Optional[Sequence[float]] = None,
         auto_categorical: bool = True,
         max_cat_cardinality: int = 50,
+        weighting: str = "trim",
+        trim_ratio: float = 1.25,
     ) -> None:
         self._init_params = {k: v for k, v in locals().items() if k not in ("self", "__class__")}
         levels = tuple(sorted({float(t) for t in expectiles})) if expectiles is not None else ()
@@ -247,6 +253,11 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
         self.val_size, self.cv_folds, self.cv_embargo = val_size, cv_folds, int(cv_embargo)
         self.select_candidates, self.ordered = candidates, ordered
         self.min_ls_samples, self.refit_rounds, self.tail_family = int(min_ls_samples), int(refit_rounds), tail_family
+        if weighting not in ("trim", "simplex"):
+            raise ValueError(f"weighting={weighting!r}: expected 'trim' or 'simplex'.")
+        if not (np.isfinite(trim_ratio) and trim_ratio >= 1.0):
+            raise ValueError(f"trim_ratio={trim_ratio!r}: expected a number of at least 1.")
+        self.weighting, self.trim_ratio = weighting, float(trim_ratio)
         self.high_dim_strategy, self.max_te_dim = high_dim_strategy, int(max_te_dim)
         self.placement = str(placement).lower()
         self.engine_kwargs = dict(engine_kwargs) if engine_kwargs is not None else {}
@@ -414,6 +425,7 @@ class sTAM(_ModelScalePredictions, BaseStaticEstimator):
             date_col=self.date_col_, offset_col=self.offset_col, criterion=self.criterion, engine_kwargs=self.engine_kwargs,
             taus=self.taus_, distributional=self.distributional, quantile_method=self.quantile_method,
             refit_rounds=self.refit_rounds, tail_family=self.tail_family, scale_guard=self.scale_guard,
+            weighting=self.weighting, trim_ratio=self.trim_ratio,
             min_ls_samples=self.min_ls_samples, promote=self.promote, high_dim_strategy=self.high_dim_strategy,
             max_te_dim=self.max_te_dim, placement=getattr(self, "placement", "uniform"), decode=self._decoded, expand_formula=lambda f, v: self._expand_dot(f, v, target_col),
             fit_single=self._fit_single_stam, identical=self._identical_compiled_formulas,

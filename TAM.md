@@ -126,7 +126,9 @@ Cyclic curves stay evenly spaced.
 
 ## 4. Combining the bases: `strategy` and `split`
 
-The bases are fitted separately and then blended. `strategy` says how the data is used, and `split` says how it is
+The bases are fitted separately and then blended. The blend weights keep the bases within 1.25 times the best
+validation loss and give them equal weights (`trim_ratio=1.25`); `weighting="simplex"` instead fits the weights that
+minimise the loss of the blend. `weights_` shows them. `strategy` says how the data is used, and `split` says how it is
 cut. Shares are normalised, so `(80, 20)` and `(0.8, 0.2)` are the same.
 
 | `strategy` | What it does | Default `split` | Cost |

@@ -179,6 +179,8 @@ class _FitContext:
     distributional: bool
     quantile_method: str
     refit_rounds: int
+    weighting: str
+    trim_ratio: float
     tail_family: str
     scale_guard: bool
     min_ls_samples: int
@@ -856,7 +858,9 @@ def learn_weights(
         picked = [levels.index(t) for t in wanted if t in levels]
         return {b: a[:, picked] for b, a in exp.items()} if len(picked) == len(wanted) and picked else {}
 
-    agg = oTAM(loss_name=ctx.loss_name, power=power, dispersion=dispersion).fit_weights(
+    agg = oTAM(
+        loss_name=ctx.loss_name, power=power, dispersion=dispersion, weighting=ctx.weighting, trim_ratio=ctx.trim_ratio
+    ).fit_weights(
         y, mu, q19_val_preds=q19, exp_val_preds=columns(ctx.taus), taus=ctx.taus, distributional=ctx.distributional,
         quantile_method=quantile_method, groups_val=groups,
         expectile_val_preds=columns(ctx.expectiles), expectiles=ctx.expectiles,

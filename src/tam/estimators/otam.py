@@ -74,6 +74,29 @@ def infer_family(y: np.ndarray) -> str:
     return "l2"
 
 
+#: <trim_weights>
+def trim_weights(
+    keys: Sequence[str], losses: Sequence[float], ratio: float, preds: Optional[Sequence[np.ndarray]] = None
+) -> Optional[Dict[str, float]]:
+    """Equal weights on the entries whose loss is at most ``ratio`` times the lowest, zero on the others.
+
+    An entry whose loss is not finite is dropped; ``None`` when none is finite. Entries with identical ``preds`` are one
+    fit listed twice (``sq`` where there is nothing to place): they share one weight, so listing it twice changes nothing.
+    """
+    values = np.asarray(losses, dtype=float)
+    finite = np.isfinite(values)
+    if not finite.any():
+        return None
+    keep = finite & (values <= float(ratio) * values[finite].min())
+    kept = [i for i in range(len(values)) if keep[i]]
+    twins = {
+        i: [j for j in kept if preds is not None and np.array_equal(preds[i], preds[j])] or [i] for i in kept
+    }
+    fits = len({tuple(group) for group in twins.values()})
+    return {k: (1.0 / fits / len(twins[i]) if i in twins else 0.0) for i, k in enumerate(keys)}
+#: </trim_weights>
+
+
 #: <simplex_solver>
 def _solve_simplex_slsqp(
     keys: Sequence[str],
@@ -138,8 +161,10 @@ def fit_simplex_weights_deviance(
     loss_name: str,
     power: float = 1.5,
     dispersion: float = 1.0,
+    trim_ratio: Optional[float] = None,
 ) -> Dict[str, float]:
-    """Fit convex simplex weights minimizing validation unit deviance."""
+    """Fit convex simplex weights minimizing validation unit deviance; with ``trim_ratio``, :func:`trim_weights` on the
+    deviances instead."""
     keys = list(mu_dict.keys())
     m = len(keys)
     if m == 1:
@@ -148,6 +173,10 @@ def fit_simplex_weights_deviance(
     fam = _DEVIANCE_FAMILY.get(loss_name, "gaussian")
     preds = np.stack([mu_dict[k] for k in keys], axis=0)
     devs = [float(np.mean(unit_deviance(y_val, preds[i], family=fam, power=power, dispersion=dispersion))) for i in range(m)]
+    if trim_ratio is not None:
+        trimmed = trim_weights(keys, devs, trim_ratio, preds)
+        if trimmed is not None:
+            return trimmed
     best_i = int(np.argmin(devs))
     if len(y_val) < 10:
         return {k: (1.0 if i == best_i else 0.0) for i, k in enumerate(keys)}
@@ -163,8 +192,10 @@ def fit_simplex_weights_pinball(
     y_val: np.ndarray,
     q_dict: Dict[str, np.ndarray],
     taus: Sequence[float],
+    trim_ratio: Optional[float] = None,
 ) -> Dict[str, float]:
-    """Fit convex simplex weights minimizing mean validation pinball loss."""
+    """Fit convex simplex weights minimizing mean validation pinball loss; with ``trim_ratio``, :func:`trim_weights` on the
+    losses instead."""
     keys = list(q_dict.keys())
     m = len(keys)
     if m == 1:
@@ -172,6 +203,10 @@ def fit_simplex_weights_pinball(
 
     stack = np.stack([q_dict[k] for k in keys], axis=0)
     losses = [float(np.mean([pinball_loss(y_val, stack[i, :, ti], tau) for ti, tau in enumerate(taus)])) for i in range(m)]
+    if trim_ratio is not None:
+        trimmed = trim_weights(keys, losses, trim_ratio, stack)
+        if trimmed is not None:
+            return trimmed
     best_i = int(np.argmin(losses))
     if len(y_val) < 10:
         return {k: (1.0 if i == best_i else 0.0) for i, k in enumerate(keys)}
@@ -231,10 +266,14 @@ def fit_simplex_weights_crps(
     q_dict: Dict[str, np.ndarray],
     loss_name: str,
     mu_dict: Optional[Dict[str, np.ndarray]] = None,
+    trim_ratio: Optional[float] = None,
 ) -> Dict[str, float]:
     """Fit convex simplex weights minimizing validation CRPS (Brier for binomial).
 
     A binomial target needs ``mu_dict``, the predicted probability of every basis: the quantiles of a 0/1 law do not hold it.
+
+    With ``trim_ratio``, :func:`trim_weights` on the scores instead, each basis scored on a grid of its own: a basis far off
+    the others does not coarsen their scores.
     """
     keys = list(q_dict.keys())
     m = len(keys)
@@ -246,6 +285,10 @@ def fit_simplex_weights_crps(
             raise ValueError("A binomial target needs mu_dict, the predicted probability of every basis.")
         probs = np.stack([np.asarray(mu_dict[k], dtype=float) for k in keys], axis=0)
         briers = [float(np.mean((y_val - probs[i]) ** 2)) for i in range(m)]
+        if trim_ratio is not None:
+            trimmed = trim_weights(keys, briers, trim_ratio, probs)
+            if trimmed is not None:
+                return trimmed
         best_i = int(np.argmin(briers))
         if len(y_val) < 10:
             return {k: (1.0 if i == best_i else 0.0) for i, k in enumerate(keys)}
@@ -254,6 +297,13 @@ def fit_simplex_weights_crps(
             return float(np.mean((y_val - np.dot(w, probs)) ** 2))
 
         return _solve_simplex_slsqp(keys, briers, obj_b)
+
+    if trim_ratio is not None:
+        trimmed = trim_weights(
+            keys, [_own_grid_crps(y_val, q_dict[k]) for k in keys], trim_ratio, [q_dict[k] for k in keys]
+        )
+        if trimmed is not None:
+            return trimmed
 
     u_grid, cdfs = mixture_cdf_grid(y_val, q_dict)
     ind = (u_grid >= y_val[:, None]).astype(float)
@@ -267,6 +317,15 @@ def fit_simplex_weights_crps(
         return float(np.mean(np.trapezoid((f_mix - ind) ** 2, u_grid, axis=1)))
 
     return _solve_simplex_slsqp(keys, crps_each, obj_c)
+
+
+def _own_grid_crps(y_val: np.ndarray, q: np.ndarray) -> float:
+    """The mean CRPS of one set of quantiles, on the grid of that set alone; ``nan`` when a quantile is not finite."""
+    if not np.all(np.isfinite(q)):
+        return float("nan")
+    u_grid, cdfs = mixture_cdf_grid(y_val, {"only": q})
+    ind = (u_grid >= y_val[:, None]).astype(float)
+    return float(np.mean(np.trapezoid((cdfs[0] - ind) ** 2, u_grid, axis=1)))
 
 
 #: <invert_mixture>
@@ -342,8 +401,12 @@ class oTAM:
     version it will host the online Opera aggregation. It is not an alias of ``tam.model.OperaTAM``.
     """
 
-    def __init__(self, loss_name: str = "l2", power: float = 1.5, dispersion: float = 1.0) -> None:
+    def __init__(
+        self, loss_name: str = "l2", power: float = 1.5, dispersion: float = 1.0,
+        weighting: str = "simplex", trim_ratio: float = 1.25,
+    ) -> None:
         self.loss_name = loss_name
+        self.trim_ratio = float(trim_ratio) if weighting == "trim" else None
         self.power = float(power)
         self.dispersion = float(dispersion)
         self.weights_mean_: Dict[str, float] = {}
@@ -369,17 +432,22 @@ class oTAM:
         expectile_val_preds: Optional[Dict[str, np.ndarray]] = None,
         expectiles: Sequence[float] = (),
     ) -> "oTAM":
-        """Learn convex SLSQP simplex weights strictly on validation predictions."""
+        """Learn the weights of the heads strictly on validation predictions: convex SLSQP simplex weights, or with
+        ``weighting="trim"`` equal weights on the bases near the best loss (:func:`trim_weights`) for the mean, the
+        distribution and the quantiles. Direct expectiles keep the simplex."""
+        trim = self.trim_ratio
         self.weights_mean_ = fit_simplex_weights_deviance(
-            y_val, mu_val_preds, self.loss_name, power=self.power, dispersion=self.dispersion
+            y_val, mu_val_preds, self.loss_name, power=self.power, dispersion=self.dispersion, trim_ratio=trim
         )
         if distributional and q19_val_preds:
-            self.weights_dist_ = fit_simplex_weights_crps(y_val, q19_val_preds, self.loss_name, mu_dict=mu_val_preds)
+            self.weights_dist_ = fit_simplex_weights_crps(
+                y_val, q19_val_preds, self.loss_name, mu_dict=mu_val_preds, trim_ratio=trim
+            )
         else:
             self.weights_dist_ = dict(self.weights_mean_)
 
         if taus and quantile_method == "expectile" and exp_val_preds:
-            self.weights_quant_ = fit_simplex_weights_pinball(y_val, exp_val_preds, taus)
+            self.weights_quant_ = fit_simplex_weights_pinball(y_val, exp_val_preds, taus, trim_ratio=trim)
         else:
             self.weights_quant_ = dict(self.weights_dist_)
 
@@ -408,16 +476,16 @@ class oTAM:
                 y_g = y_val[mask]
                 mu_g = {b: arr[mask] for b, arr in mu_val_preds.items()}
                 w_m_g = fit_simplex_weights_deviance(
-                    y_g, mu_g, self.loss_name, power=self.power, dispersion=self.dispersion
+                    y_g, mu_g, self.loss_name, power=self.power, dispersion=self.dispersion, trim_ratio=trim
                 )
                 if distributional and q19_val_preds:
                     q19_g = {b: arr[mask] for b, arr in q19_val_preds.items()}
-                    w_d_g = fit_simplex_weights_crps(y_g, q19_g, self.loss_name, mu_dict=mu_g)
+                    w_d_g = fit_simplex_weights_crps(y_g, q19_g, self.loss_name, mu_dict=mu_g, trim_ratio=trim)
                 else:
                     w_d_g = dict(w_m_g)
                 if taus and quantile_method == "expectile" and exp_val_preds:
                     exp_g = {b: arr[mask] for b, arr in exp_val_preds.items()}
-                    w_q_g = fit_simplex_weights_pinball(y_g, exp_g, taus)
+                    w_q_g = fit_simplex_weights_pinball(y_g, exp_g, taus, trim_ratio=trim)
                 else:
                     w_q_g = dict(w_d_g)
                 self.group_weights_mean_[g] = w_m_g

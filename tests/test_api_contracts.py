@@ -108,13 +108,13 @@ TAMV1_DEFAULTS = {
     "random_state": 42, "quantile_method": "auto", "val_size": None, "cv_folds": None, "cv_embargo": 0,
     "select_candidates": ("holdout_refit", "cv"), "ordered": None, "min_ls_samples": 100, "refit_rounds": 0,
     "tail_family": "auto", "high_dim_strategy": "full", "max_te_dim": 2, "engine_kwargs": None, "placement": "auto", "expectiles": None,
-    "auto_categorical": True, "max_cat_cardinality": 50,
+    "auto_categorical": True, "max_cat_cardinality": 50, "weighting": "trim", "trim_ratio": 1.25,
 }
 #: What the preset gets from its method or from the facade, whatever the defaults of the estimator become.
 EXPERT_DEFAULTS = (
     "basis", "strategy", "criterion", "quantile_method", "val_size", "cv_folds", "cv_embargo", "select_candidates",
     "ordered", "min_ls_samples", "transform_kwargs", "scale_by_group", "refit_rounds", "tail_family",
-    "high_dim_strategy", "max_te_dim", "engine_kwargs", "placement", "auto_categorical", "max_cat_cardinality",
+    "high_dim_strategy", "max_te_dim", "engine_kwargs", "placement", "auto_categorical", "max_cat_cardinality", "weighting", "trim_ratio",
 )
 
 

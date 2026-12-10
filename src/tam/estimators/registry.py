@@ -62,6 +62,8 @@ _V1_DEFAULTS: Dict[str, Any] = {
     "placement": "auto",
     "auto_categorical": True,
     "max_cat_cardinality": 50,
+    "weighting": "trim",
+    "trim_ratio": 1.25,
 }
 
 PRESET_REGISTRY: Dict[str, PresetSpec] = {

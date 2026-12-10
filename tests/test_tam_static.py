@@ -276,6 +276,7 @@ def test_otam_group_col_simplex_per_group() -> None:
         distributional=True,
         quantiles=(0.10, 0.50, 0.90),
         random_state=42,
+        weighting="simplex",
     ).fit(df)
 
     gw = m.estimator_.group_weights_["mean"]
@@ -530,7 +531,7 @@ def test_a_fit_that_succeeds_is_never_degraded():
     train, test = _normal_series()
     model = TAM(
         method="static", basis="classic", formula="y ~ e(t, d=9) + e(x, d=7)", distributional=False, quantiles=False,
-        criterion="reml", strategy="holdout",
+        criterion="reml", strategy="holdout", weighting="simplex",
     ).fit(train)
     assert model.summary()["degradations"] == []
     np.testing.assert_allclose(

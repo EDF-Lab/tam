@@ -44,6 +44,18 @@ The problems are convex in $w$ and are solved by sequential quadratic programmin
 kept when no blend improves on it, or when there are fewer than ten validation rows. With grouped data the same three fits are made in
 every group that has at least two validation rows; the other groups take the pooled weights.
 
+## Trimmed weights
+
+The weights above minimise the loss of the blend on the validation rows, and may put weight on a basis that is poor on its
+own. A simpler rule only looks at the losses of the bases taken alone, $L_b$: with a ratio $r \ge 1$,
+
+$$K = \{ b : L_b \le r \min_c L_c \}, \qquad w_b = \begin{cases} 1/|K| & b \in K, \\ 0 & \text{otherwise.} \end{cases}$$
+
+A basis whose loss is not finite is not in $K$. For the distribution, each $L_b$ is computed on a value grid of its own, so
+that a basis far from the others does not change their scores. The rule has no optimisation step and one constant,
+$r = 1.25$; it depends on the zero of the loss, which is meaningful for the deviance, the CRPS and the pinball loss since
+all three are non-negative.
+
 ## Quantiles of the mixture
 
 The quantiles of the pool are not the blend of the quantiles. They are obtained by inverting $F_w(\cdot\mid x)$: the distribution
