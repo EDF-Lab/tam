@@ -7,7 +7,7 @@
         <link rel="prefetch" href="../../_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>The Radial Basis Function (RBF) Effect - TAM 1.6.2 documentation</title>
+        <title>The Radial Basis Function (RBF) Effect - TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="../../_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul class="current">
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -389,7 +394,7 @@ Evaluated via the bandwidth parameter <span class="math notranslate nohighlight"
 \[K_{Gauss}(x, c) = \exp(-\gamma \|x - c\|_2^2)\]</div>
 </div>
 <p><strong>2. The Matérn Correlation Family:</strong>
-Evaluated using the modified Bessel function of the second kind <span class="math notranslate nohighlight">\(\mathcal{K}_\nu\)</span>, controlled by the explicit smoothness parameter <span class="math notranslate nohighlight">\(\nu\)</span> <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id38" title="Peter Guttorp and Tilmann Gneiting. Studies in the history of probability and statistics xlix on the matérn correlation family. Biometrika, 93(4):989–995, 2006.">Guttorp and Gneiting, 2006</a>]</span>:</p>
+Evaluated using the modified Bessel function of the second kind <span class="math notranslate nohighlight">\(\mathcal{K}_\nu\)</span>, controlled by the explicit smoothness parameter <span class="math notranslate nohighlight">\(\nu\)</span> <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id39" title="Peter Guttorp and Tilmann Gneiting. Studies in the history of probability and statistics xlix on the matérn correlation family. Biometrika, 93(4):989–995, 2006.">Guttorp and Gneiting, 2006</a>]</span>:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[K_{Matern}(x, c) = \frac{2^{1-\nu}}{\Gamma(\nu)} \left(\sqrt{2\nu \gamma} \|x - c\|_2\right)^\nu \mathcal{K}_\nu\left(\sqrt{2\nu \gamma} \|x - c\|_2\right)\]</div>
@@ -398,12 +403,12 @@ Evaluated using the modified Bessel function of the second kind <span class="mat
 <section id="theoretical-critique-gaussian-vs-matern">
 <span id="theoretical-critique-gaussian-vs-matérn"></span><h2>Theoretical Critique: Gaussian vs. Matérn<a class="headerlink" href="#theoretical-critique-gaussian-vs-matern" title="Link to this heading">¶</a></h2>
 <p>While the Gaussian kernel is the default choice in standard machine learning, it possesses a severe theoretical flaw when applied to real-world physical systems.</p>
-<p><strong>The Infinite Differentiability Fallacy:</strong> The Gaussian kernel assumes that the underlying data-generating process possesses infinitely mean-square differentiable sample paths <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id78" title="Carl Edward Rasmussen and Christopher KI Williams. Gaussian processes for machine learning. Volume 2. MIT press Cambridge, MA, 2006.">Rasmussen and Williams, 2006</a>]</span>. For chaotic physical processes (e.g., electricity load, atmospheric temperature, or wind speeds), this assumption is highly unrealistic and forces the model to generate surfaces that are excessively smooth.</p>
-<p>By contrast, the Matérn class provides rigorous control over the differentiability of the spatial field via the <span class="math notranslate nohighlight">\(\nu\)</span> parameter. A process with a Matérn covariance is <span class="math notranslate nohighlight">\(\lceil \nu - 1 \rceil\)</span> times mean-square differentiable <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id78" title="Carl Edward Rasmussen and Christopher KI Williams. Gaussian processes for machine learning. Volume 2. MIT press Cambridge, MA, 2006.">Rasmussen and Williams, 2006</a>, <a class="reference internal" href="../../bibliography.html#id38" title="Peter Guttorp and Tilmann Gneiting. Studies in the history of probability and statistics xlix on the matérn correlation family. Biometrika, 93(4):989–995, 2006.">Guttorp and Gneiting, 2006</a>]</span>. This allows the TAM framework to exactly match the fractional Sobolev regularity of the underlying physical phenomenon.</p>
+<p><strong>The Infinite Differentiability Fallacy:</strong> The Gaussian kernel assumes that the underlying data-generating process possesses infinitely mean-square differentiable sample paths <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id79" title="Carl Edward Rasmussen and Christopher KI Williams. Gaussian processes for machine learning. Volume 2. MIT press Cambridge, MA, 2006.">Rasmussen and Williams, 2006</a>]</span>. For chaotic physical processes (e.g., electricity load, atmospheric temperature, or wind speeds), this assumption is highly unrealistic and forces the model to generate surfaces that are excessively smooth.</p>
+<p>By contrast, the Matérn class provides rigorous control over the differentiability of the spatial field via the <span class="math notranslate nohighlight">\(\nu\)</span> parameter. A process with a Matérn covariance is <span class="math notranslate nohighlight">\(\lceil \nu - 1 \rceil\)</span> times mean-square differentiable <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id79" title="Carl Edward Rasmussen and Christopher KI Williams. Gaussian processes for machine learning. Volume 2. MIT press Cambridge, MA, 2006.">Rasmussen and Williams, 2006</a>, <a class="reference internal" href="../../bibliography.html#id39" title="Peter Guttorp and Tilmann Gneiting. Studies in the history of probability and statistics xlix on the matérn correlation family. Biometrika, 93(4):989–995, 2006.">Guttorp and Gneiting, 2006</a>]</span>. This allows the TAM framework to exactly match the fractional Sobolev regularity of the underlying physical phenomenon.</p>
 </section>
 <section id="the-thin-plate-spline-kernel">
 <h2>The Thin-Plate Spline Kernel<a class="headerlink" href="#the-thin-plate-spline-kernel" title="Link to this heading">¶</a></h2>
-<p>A Gaussian or Matérn kernel has a bandwidth and a ridge penalty on the coefficients, which is not a smoothness penalty on the surface. The thin-plate spline <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id132" title="Jean Duchon. Splines minimizing rotation-invariant semi-norms in Sobolev spaces. In Constructive Theory of Functions of Several Variables, volume 571 of Lecture Notes in Mathematics, pages 85–100. Springer, 1977.">Duchon, 1977</a>, <a class="reference internal" href="../../bibliography.html#id131" title="Simon N. Wood. Thin plate regression splines. Journal of the Royal Statistical Society: Series B, 65(1):95–114, 2003.">Wood, 2003</a>]</span> is the minimiser, over functions of <span class="math notranslate nohighlight">\(d\)</span> coordinates, of the data misfit plus <span class="math notranslate nohighlight">\(\lambda\,J_m(f)\)</span>, where <span class="math notranslate nohighlight">\(J_m(f)=\int\lVert\nabla^m f\rVert^2\,dx\)</span> is the integral of the squared derivatives of order <span class="math notranslate nohighlight">\(m\)</span> (<span class="math notranslate nohighlight">\(2m&gt;d\)</span>). It has no bandwidth, it is isotropic (a rotation of the coordinates does not change the fit), and it is the natural two-dimensional counterpart of the cubic smoothing spline.</p>
+<p>A Gaussian or Matérn kernel has a bandwidth and a ridge penalty on the coefficients, which is not a smoothness penalty on the surface. The thin-plate spline <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id133" title="Jean Duchon. Splines minimizing rotation-invariant semi-norms in Sobolev spaces. In Constructive Theory of Functions of Several Variables, volume 571 of Lecture Notes in Mathematics, pages 85–100. Springer, 1977.">Duchon, 1977</a>, <a class="reference internal" href="../../bibliography.html#id132" title="Simon N. Wood. Thin plate regression splines. Journal of the Royal Statistical Society: Series B, 65(1):95–114, 2003.">Wood, 2003</a>]</span> is the minimiser, over functions of <span class="math notranslate nohighlight">\(d\)</span> coordinates, of the data misfit plus <span class="math notranslate nohighlight">\(\lambda\,J_m(f)\)</span>, where <span class="math notranslate nohighlight">\(J_m(f)=\int\lVert\nabla^m f\rVert^2\,dx\)</span> is the integral of the squared derivatives of order <span class="math notranslate nohighlight">\(m\)</span> (<span class="math notranslate nohighlight">\(2m&gt;d\)</span>). It has no bandwidth, it is isotropic (a rotation of the coordinates does not change the fit), and it is the natural two-dimensional counterpart of the cubic smoothing spline.</p>
 <p>On a set of centres <span class="math notranslate nohighlight">\(\kappa_1,\dots,\kappa_K\)</span> the fit is <span class="math notranslate nohighlight">\(f(x)=\sum_j\delta_j\,\eta_{m,d}(\lVert x-\kappa_j\rVert)+\sum_k\alpha_k\,p_k(x)\)</span>, with the radial basis</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
@@ -420,10 +425,10 @@ Evaluated using the modified Bessel function of the second kind <span class="mat
 <span id="structural-truncation--the-screening-effect-critique"></span><h2>Structural Truncation &amp; The Screening Effect (Critique)<a class="headerlink" href="#structural-truncation-the-screening-effect-critique" title="Link to this heading">¶</a></h2>
 <p>In standard Gaussian Processes, the RBF network is evaluated across all <span class="math notranslate nohighlight">\(N\)</span> empirical observations, requiring an intractable <span class="math notranslate nohighlight">\(\mathcal{O}(N^3)\)</span> dense Dual covariance inversion. The TAM framework explicitly truncates this space by projecting the continuous kernel strictly onto <span class="math notranslate nohighlight">\(M\)</span> localized centroids (<span class="math notranslate nohighlight">\(M \ll N\)</span>).</p>
 <p><em>Is this truncation mathematically optimal?</em></p>
-<p>Michael Stein’s research on the <strong>Screening Effect</strong> proves that optimal linear predictors can be constructed using only a localized subset of nearest observations, <em>provided</em> that the kernel’s spectral density does not decay faster than algebraically <span class="bibtex-citation" id="id5">[<a class="reference internal" href="../../bibliography.html#id71" title="Michael L Stein. The screening effect in kriging. The Annals of Statistics, 30(1):298–323, 2002.">Stein, 2002</a>]</span>.</p>
+<p>Michael Stein’s research on the <strong>Screening Effect</strong> proves that optimal linear predictors can be constructed using only a localized subset of nearest observations, <em>provided</em> that the kernel’s spectral density does not decay faster than algebraically <span class="bibtex-citation" id="id5">[<a class="reference internal" href="../../bibliography.html#id72" title="Michael L Stein. The screening effect in kriging. The Annals of Statistics, 30(1):298–323, 2002.">Stein, 2002</a>]</span>.</p>
 <ul class="simple">
-<li><p><strong>The Gaussian Failure:</strong> Because the spectral density of the Gaussian kernel decays exponentially at high frequencies, it violates the mathematical conditions required for the screening effect <span class="bibtex-citation" id="id6">[<a class="reference internal" href="../../bibliography.html#id71" title="Michael L Stein. The screening effect in kriging. The Annals of Statistics, 30(1):298–323, 2002.">Stein, 2002</a>]</span>. Consequently, truncating a Gaussian RBF network to a sparse subset of <span class="math notranslate nohighlight">\(M\)</span> centers introduces severe approximation errors and structural instability.</p></li>
-<li><p><strong>The Matérn Solution:</strong> The spectral density of the Matérn kernel decays algebraically. Therefore, the screening effect mathematically holds <span class="bibtex-citation" id="id7">[<a class="reference internal" href="../../bibliography.html#id71" title="Michael L Stein. The screening effect in kriging. The Annals of Statistics, 30(1):298–323, 2002.">Stein, 2002</a>]</span>. Truncating the Matérn RBF network to a finite Primal basis of <span class="math notranslate nohighlight">\(M\)</span> centers is not merely a computational heuristic; it is a theoretically protected approximation that retains near-optimal predictive efficiency.</p></li>
+<li><p><strong>The Gaussian Failure:</strong> Because the spectral density of the Gaussian kernel decays exponentially at high frequencies, it violates the mathematical conditions required for the screening effect <span class="bibtex-citation" id="id6">[<a class="reference internal" href="../../bibliography.html#id72" title="Michael L Stein. The screening effect in kriging. The Annals of Statistics, 30(1):298–323, 2002.">Stein, 2002</a>]</span>. Consequently, truncating a Gaussian RBF network to a sparse subset of <span class="math notranslate nohighlight">\(M\)</span> centers introduces severe approximation errors and structural instability.</p></li>
+<li><p><strong>The Matérn Solution:</strong> The spectral density of the Matérn kernel decays algebraically. Therefore, the screening effect mathematically holds <span class="bibtex-citation" id="id7">[<a class="reference internal" href="../../bibliography.html#id72" title="Michael L Stein. The screening effect in kriging. The Annals of Statistics, 30(1):298–323, 2002.">Stein, 2002</a>]</span>. Truncating the Matérn RBF network to a finite Primal basis of <span class="math notranslate nohighlight">\(M\)</span> centers is not merely a computational heuristic; it is a theoretically protected approximation that retains near-optimal predictive efficiency.</p></li>
 </ul>
 </section>
 <section id="rkhs-eligibility-optimal-penalization">
@@ -521,7 +526,7 @@ Evaluated using the modified Bessel function of the second kind <span class="mat
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="../../_static/documentation_options.js?v=452006c5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

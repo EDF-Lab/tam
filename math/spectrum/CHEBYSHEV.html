@@ -7,7 +7,7 @@
         <link rel="prefetch" href="../../_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>The Chebyshev Effect (Polynomial Minimax Basis) - TAM 1.6.2 documentation</title>
+        <title>The Chebyshev Effect (Polynomial Minimax Basis) - TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="../../_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul class="current">
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -376,14 +381,14 @@
 <section id="foundational-theory-runge-s-phenomenon-minimax-approximation">
 <span id="foundational-theory-runges-phenomenon--minimax-approximation"></span><h2>Foundational Theory: Runge’s Phenomenon &amp; Minimax Approximation<a class="headerlink" href="#foundational-theory-runge-s-phenomenon-minimax-approximation" title="Link to this heading">¶</a></h2>
 <p>To model smooth, long-term secular trends and continuous macro-phenomena, classical statistical models often rely on standard polynomial regression using a monomial basis (<span class="math notranslate nohighlight">\(1, x, x^2, \dots, x^n\)</span>).</p>
-<p>However, modern approximation theory dictates that evaluating high-degree monomials yields highly ill-conditioned Vandermonde matrices. More critically, uniformly spaced polynomial interpolation systematically triggers <strong>Runge’s phenomenon</strong>, catastrophic, unbounded oscillations at the boundaries of the interval <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id73" title="Lloyd N Trefethen. Approximation theory and approximation practice, extended edition. SIAM, 2019.">Trefethen, 2019</a>]</span>.</p>
-<p>To mathematically resolve this, the TAM framework abandons the monomial basis and instead projects the continuous input space onto a basis of orthogonal <strong>Chebyshev polynomials of the first kind</strong>, <span class="math notranslate nohighlight">\(T_n(x)\)</span>. Chebyshev polynomials are mathematically proven to achieve near-optimal <strong>minimax approximation</strong> (minimizing the maximum absolute error across the domain), guaranteeing that the interpolation error is distributed evenly without explosive boundary oscillations <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id73" title="Lloyd N Trefethen. Approximation theory and approximation practice, extended edition. SIAM, 2019.">Trefethen, 2019</a>]</span>.</p>
+<p>However, modern approximation theory dictates that evaluating high-degree monomials yields highly ill-conditioned Vandermonde matrices. More critically, uniformly spaced polynomial interpolation systematically triggers <strong>Runge’s phenomenon</strong>, catastrophic, unbounded oscillations at the boundaries of the interval <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id74" title="Lloyd N Trefethen. Approximation theory and approximation practice, extended edition. SIAM, 2019.">Trefethen, 2019</a>]</span>.</p>
+<p>To mathematically resolve this, the TAM framework abandons the monomial basis and instead projects the continuous input space onto a basis of orthogonal <strong>Chebyshev polynomials of the first kind</strong>, <span class="math notranslate nohighlight">\(T_n(x)\)</span>. Chebyshev polynomials are mathematically proven to achieve near-optimal <strong>minimax approximation</strong> (minimizing the maximum absolute error across the domain), guaranteeing that the interpolation error is distributed evenly without explosive boundary oscillations <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id74" title="Lloyd N Trefethen. Approximation theory and approximation practice, extended edition. SIAM, 2019.">Trefethen, 2019</a>]</span>.</p>
 </section>
 <section id="topological-constraints-formula-definition-phi">
 <span id="topological-constraints--formula-definition-"></span><h2>Topological Constraints &amp; Formula Definition (<span class="math notranslate nohighlight">\(\Phi\)</span>)<a class="headerlink" href="#topological-constraints-formula-definition-phi" title="Link to this heading">¶</a></h2>
-<p>As established in the data preparation pipeline, the input variable <span class="math notranslate nohighlight">\(x\)</span> is strictly normalized to the domain <span class="math notranslate nohighlight">\([-1, 1]\)</span> via an affine transformation. This is not merely a scaling heuristic; it is a fundamental topological requirement. Chebyshev polynomials only maintain their minimax approximation properties and their strict orthogonality (with respect to the singular weight function <span class="math notranslate nohighlight">\((1-x^2)^{-1/2}\)</span>) within this specific bounded interval <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id64" title="Theodore J. Rivlin. The Chebyshev Polynomials. John Wiley &amp; Sons, 2nd edition, 1990.">Rivlin, 1990</a>]</span>.</p>
-<p>The explicit finite-dimensional feature map <span class="math notranslate nohighlight">\(\phi(x)\)</span> evaluates these polynomials up to a specified <code class="docutils literal notranslate"><span class="pre">degree</span></code> <span class="math notranslate nohighlight">\(D\)</span>. However, evaluating Chebyshev polynomials via direct trigonometric definitions (<span class="math notranslate nohighlight">\(T_n(x) = \cos(n \arccos x)\)</span>) is computationally expensive, and expanding them into standard algebraic powers induces severe numerical instability.</p>
-<p>Instead, the framework utilizes the mathematically exact <strong>three-term recurrence relation</strong> <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id64" title="Theodore J. Rivlin. The Chebyshev Polynomials. John Wiley &amp; Sons, 2nd edition, 1990.">Rivlin, 1990</a>]</span>:</p>
+<p>As established in the data preparation pipeline, the input variable <span class="math notranslate nohighlight">\(x\)</span> is strictly normalized to the domain <span class="math notranslate nohighlight">\([-1, 1]\)</span> via an affine transformation. This is not merely a scaling heuristic; it is a fundamental topological requirement. Chebyshev polynomials only maintain their minimax approximation properties and their strict orthogonality (with respect to the singular weight function <span class="math notranslate nohighlight">\((1-x^2)^{-1/2}\)</span>) within this specific bounded interval <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id65" title="Theodore J. Rivlin. The Chebyshev Polynomials. John Wiley &amp; Sons, 2nd edition, 1990.">Rivlin, 1990</a>]</span>.</p>
+<p>The explicit finite-dimensional feature map <span class="math notranslate nohighlight">\(\phi(x)\)</span> evaluates these polynomials up to a maximum degree <span class="math notranslate nohighlight">\(D\)</span>. However, evaluating Chebyshev polynomials via direct trigonometric definitions (<span class="math notranslate nohighlight">\(T_n(x) = \cos(n \arccos x)\)</span>) is computationally expensive, and expanding them into standard algebraic powers induces severe numerical instability.</p>
+<p>Instead, the framework utilizes the mathematically exact <strong>three-term recurrence relation</strong> <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id65" title="Theodore J. Rivlin. The Chebyshev Polynomials. John Wiley &amp; Sons, 2nd edition, 1990.">Rivlin, 1990</a>]</span>:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[T_0(x) = 1\]</div>
@@ -402,10 +407,9 @@
 \[\phi_{chebyshev}(x) = \left[ T_n(x) \right]_{n=1}^D\]</div>
 </div>
 </section>
-<section id="numerical-stability-hardware-translation">
-<span id="numerical-stability--hardware-translation"></span><h2>Numerical Stability &amp; Hardware Translation<a class="headerlink" href="#numerical-stability-hardware-translation" title="Link to this heading">¶</a></h2>
-<p>A core engineering novelty of the TAM framework is the translation of this recurrence relation natively into GPU tensor operations. Higham proved that evaluating polynomial bases via direct exponentiation leads to catastrophic floating-point cancellation and massive roundoff errors on modern hardware <span class="bibtex-citation" id="id5">[<a class="reference internal" href="../../bibliography.html#id43" title="Nicholas J Higham. Accuracy and stability of numerical algorithms. SIAM, 2002.">Higham, 2002</a>]</span>.</p>
-<p>By strictly utilizing the three-term recurrence relation, the <code class="docutils literal notranslate"><span class="pre">_chebyshev.py</span></code> module explicitly bounds the floating-point arithmetic. Furthermore, by evaluating this recursively in-place (updating <span class="math notranslate nohighlight">\(T_n\)</span> using only the active <span class="math notranslate nohighlight">\(T_{n-1}\)</span> and <span class="math notranslate nohighlight">\(T_{n-2}\)</span> vectors), the tensor engine entirely avoids materializing dense, ill-conditioned intermediate matrices, ensuring perfectly stable gradients even at high polynomial degrees (<span class="math notranslate nohighlight">\(D &gt; 50\)</span>).</p>
+<section id="numerical-stability">
+<h2>Numerical Stability<a class="headerlink" href="#numerical-stability" title="Link to this heading">¶</a></h2>
+<p>Higham proved that evaluating polynomial bases via direct exponentiation leads to catastrophic floating-point cancellation and massive roundoff errors <span class="bibtex-citation" id="id5">[<a class="reference internal" href="../../bibliography.html#id44" title="Nicholas J Higham. Accuracy and stability of numerical algorithms. SIAM, 2002.">Higham, 2002</a>]</span>. The three-term recurrence avoids both: each <span class="math notranslate nohighlight">\(T_n\)</span> depends only on <span class="math notranslate nohighlight">\(T_{n-1}\)</span> and <span class="math notranslate nohighlight">\(T_{n-2}\)</span> and never forms a power of <span class="math notranslate nohighlight">\(x\)</span>, so the evaluation stays stable at high degrees.</p>
 </section>
 <section id="the-spectral-sobolev-penalty-p">
 <span id="the-spectral-sobolev-penalty-"></span><h2>The Spectral Sobolev Penalty (<span class="math notranslate nohighlight">\(P\)</span>)<a class="headerlink" href="#the-spectral-sobolev-penalty-p" title="Link to this heading">¶</a></h2>
@@ -413,14 +417,26 @@
 <p>The structural penalty sub-matrix <span class="math notranslate nohighlight">\(P_{chebyshev}\)</span> is defined as a purely diagonal matrix where the penalty applied to each polynomial term scales geometrically with its degree <span class="math notranslate nohighlight">\(n\)</span>, governed by a user-defined smoothness parameter <span class="math notranslate nohighlight">\(s\)</span>:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
-\[P_{chebyshev} = \lambda \cdot \text{diag}\left( n^{2s} \right)_{n=1}^D\]</div>
+\[P_{chebyshev} = \lambda \cdot \text{diag}\left( 1 + n^{2s} \right)_{n=1}^D\]</div>
 </div>
 <p>Where <span class="math notranslate nohighlight">\(\lambda\)</span> acts as the global regularization strength. Operationally, this acts as a mathematically exact low-pass filter <span class="bibtex-citation" id="id6">[<a class="reference internal" href="../../bibliography.html#id14" title="John P Boyd. Chebyshev and Fourier spectral methods. Courier Corporation, 2001.">Boyd, 2001</a>]</span>. As the polynomial degree <span class="math notranslate nohighlight">\(n\)</span> increases, the penalty scales aggressively, forcing the global solver to heavily penalize high-degree, high-frequency “wiggles” in favor of smooth, low-degree structural trends.</p>
+<p>The default order is <span class="math notranslate nohighlight">\(s = 2\)</span>; <span class="math notranslate nohighlight">\(s = 0\)</span> gives an isotropic ridge, <span class="math notranslate nohighlight">\(2\,I\)</span>.</p>
+<p><img alt="Chebyshev columns along a cold wave, and the diagonal Sobolev penalty" src="../../_images/chebyshev_geometry.png" /></p>
 </section>
 <section id="rkhs-eligibility">
 <h2>RKHS Eligibility<a class="headerlink" href="#rkhs-eligibility" title="Link to this heading">¶</a></h2>
-<p>By equipping the orthogonal polynomial basis with this strictly positive, degree-dependent diagonal penalty, the functional space is formally bounded within a valid Reproducing Kernel Hilbert Space (RKHS). Because <span class="math notranslate nohighlight">\(n^{2s} &gt; 0\)</span> strictly for all evaluated degrees <span class="math notranslate nohighlight">\(n \ge 1\)</span>, the penalty matrix is strictly positive definite.</p>
+<p>By equipping the orthogonal polynomial basis with this strictly positive, degree-dependent diagonal penalty, the functional space is formally bounded within a valid Reproducing Kernel Hilbert Space (RKHS). Because <span class="math notranslate nohighlight">\(1 + n^{2s} &gt; 0\)</span> strictly for all evaluated degrees <span class="math notranslate nohighlight">\(n \ge 1\)</span>, the penalty matrix is strictly positive definite.</p>
 <p>This formulation perfectly isolates the null space (the unpenalized constant <span class="math notranslate nohighlight">\(T_0\)</span> is intentionally excluded from the effect and handled by the global intercept). This satisfies Aronszajn’s conditions for RKHS invertibility <span class="bibtex-citation" id="id7">[<a class="reference internal" href="../../bibliography.html#id9" title="Nachman Aronszajn. Theory of reproducing kernels. Transactions of the American mathematical society, 68(3):337–404, 1950.">Aronszajn, 1950</a>]</span>, guaranteeing that the global macro-trend can be resolved exactly and simultaneously alongside complex local transients (wavelets) and deep neural features without mathematically corrupting the global convexity of the Ridge solver.</p>
+</section>
+<section id="cyclic-boundary-projected-chebyshev">
+<h2>Cyclic Boundary-Projected Chebyshev<a class="headerlink" href="#cyclic-boundary-projected-chebyshev" title="Link to this heading">¶</a></h2>
+<p>For a periodic variable the input is wrapped onto <span class="math notranslate nohighlight">\([-1, 1)\)</span> and <span class="math notranslate nohighlight">\(C^r\)</span> continuity at the seam (<span class="math notranslate nohighlight">\(r \in \{0, 1, 2\}\)</span>, by default <span class="math notranslate nohighlight">\(r = 1\)</span>) is imposed by a null-space boundary projection <span class="bibtex-citation" id="id8">[<a class="reference internal" href="../../bibliography.html#id14" title="John P Boyd. Chebyshev and Fourier spectral methods. Courier Corporation, 2001.">Boyd, 2001</a>]</span>. The closed-form boundary differences of <span class="math notranslate nohighlight">\(T_n\)</span> at <span class="math notranslate nohighlight">\(\pm 1\)</span>, for the active degrees <span class="math notranslate nohighlight">\(n = 1, \dots, D\)</span>, form a constraint matrix <span class="math notranslate nohighlight">\(C \in \mathbb{R}^{(r+1) \times D}\)</span>. With <span class="math notranslate nohighlight">\(Z \in \mathbb{R}^{D \times (D - r - 1)}\)</span> an orthonormal basis of <span class="math notranslate nohighlight">\(\ker(C)\)</span>, obtained by a singular value decomposition, the feature map and the penalty <span class="math notranslate nohighlight">\(S\)</span> become</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\tilde{\Phi}(u) = \Phi(u) Z, \qquad \tilde{S} = Z^\top S Z.\]</div>
+</div>
+<p>The projected basis spans a periodic polynomial subspace with a symmetric positive definite penalty <span class="math notranslate nohighlight">\(\tilde{S}\)</span>.</p>
+<p><img alt="Boundary-projected periodic Chebyshev columns, and the projected penalty" src="../../_images/chebyshev_cyclic_geometry.png" /></p>
 </section>
 </section>
 
@@ -482,9 +498,10 @@
 <li><a class="reference internal" href="#">The Chebyshev Effect (Polynomial Minimax Basis)</a><ul>
 <li><a class="reference internal" href="#foundational-theory-runge-s-phenomenon-minimax-approximation">Foundational Theory: Runge’s Phenomenon &amp; Minimax Approximation</a></li>
 <li><a class="reference internal" href="#topological-constraints-formula-definition-phi">Topological Constraints &amp; Formula Definition (<span class="math notranslate nohighlight">\(\Phi\)</span>)</a></li>
-<li><a class="reference internal" href="#numerical-stability-hardware-translation">Numerical Stability &amp; Hardware Translation</a></li>
+<li><a class="reference internal" href="#numerical-stability">Numerical Stability</a></li>
 <li><a class="reference internal" href="#the-spectral-sobolev-penalty-p">The Spectral Sobolev Penalty (<span class="math notranslate nohighlight">\(P\)</span>)</a></li>
 <li><a class="reference internal" href="#rkhs-eligibility">RKHS Eligibility</a></li>
+<li><a class="reference internal" href="#cyclic-boundary-projected-chebyshev">Cyclic Boundary-Projected Chebyshev</a></li>
 </ul>
 </li>
 </ul>
@@ -496,7 +513,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="../../_static/documentation_options.js?v=452006c5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

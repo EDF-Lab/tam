@@ -7,7 +7,7 @@
         <link rel="prefetch" href="../../_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>Mixtures &amp; Gaussian Copulas - TAM 1.6.2 documentation</title>
+        <title>Mixtures &amp; Gaussian Copulas - TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="../../_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul>
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -376,7 +381,7 @@
 </ul>
 <section id="finite-gaussian-mixture-em">
 <h2>Finite Gaussian mixture (EM)<a class="headerlink" href="#finite-gaussian-mixture-em" title="Link to this heading">¶</a></h2>
-<p>A <span class="math notranslate nohighlight">\(K\)</span>-component mixture of TAM regressions is fitted by Expectation-Maximization <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id114" title="Arthur P Dempster, Nan M Laird, and Donald B Rubin. Maximum likelihood from incomplete data via the em algorithm. Journal of the royal statistical society: series B (methodological), 39(1):1–22, 1977.">Dempster <em>et al.</em>, 1977</a>]</span> whose <strong>M-step is exactly the weighted atom</strong> with the posterior responsibilities <span class="math notranslate nohighlight">\(r_{ik}\)</span> as per-observation weights:</p>
+<p>A <span class="math notranslate nohighlight">\(K\)</span>-component mixture of TAM regressions is fitted by Expectation-Maximization <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id115" title="Arthur P Dempster, Nan M Laird, and Donald B Rubin. Maximum likelihood from incomplete data via the em algorithm. Journal of the royal statistical society: series B (methodological), 39(1):1–22, 1977.">Dempster <em>et al.</em>, 1977</a>]</span> whose <strong>M-step is exactly the weighted atom</strong> with the posterior responsibilities <span class="math notranslate nohighlight">\(r_{ik}\)</span> as per-observation weights:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[\text{E: } r_{ik} = \frac{\pi_k\,\mathcal N(t_i;\,\Phi_i\theta_k,\,\sigma_k)}{\sum_j \pi_j\,\mathcal N(t_i;\,\Phi_i\theta_j,\,\sigma_j)}, \qquad
@@ -386,7 +391,7 @@
 </section>
 <section id="gaussian-copula">
 <h2>Gaussian copula<a class="headerlink" href="#gaussian-copula" title="Link to this heading">¶</a></h2>
-<p>Sklar’s theorem <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id112" title="Abe Sklar. Fonctions de répartition à n dimensions et leurs marges. Publ. inst. statist. univ. Paris, 8:229–231, 1959.">Sklar, 1959</a>]</span> separates several correlated responses into independent <strong>margins</strong> (each a distributional <code class="docutils literal notranslate"><span class="pre">StaticTAM</span></code>) plus a <strong>copula</strong> for the dependence. Map each margin through its probability integral transform to a normal score <span class="math notranslate nohighlight">\(z_j=\Phi^{-1}(F_j(y_j))\)</span>, estimate the score correlation <span class="math notranslate nohighlight">\(R\)</span>, and obtain a joint anomaly score from the Mahalanobis distance:</p>
+<p>Sklar’s theorem <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id113" title="Abe Sklar. Fonctions de répartition à n dimensions et leurs marges. Publ. inst. statist. univ. Paris, 8:229–231, 1959.">Sklar, 1959</a>]</span> separates several correlated responses into independent <strong>margins</strong> (each a distributional <code class="docutils literal notranslate"><span class="pre">StaticTAM</span></code>) plus a <strong>copula</strong> for the dependence. Map each margin through its probability integral transform to a normal score <span class="math notranslate nohighlight">\(z_j=\Phi^{-1}(F_j(y_j))\)</span>, estimate the score correlation <span class="math notranslate nohighlight">\(R\)</span>, and obtain a joint anomaly score from the Mahalanobis distance:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[ \text{joint p-value} = \chi^2_d.\mathrm{sf}\big(z^\top R^{-1} z\big). \]</div>
@@ -463,7 +468,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="../../_static/documentation_options.js?v=452006c5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

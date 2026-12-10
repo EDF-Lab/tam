@@ -7,7 +7,7 @@
         <link rel="prefetch" href="../../_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>Auto-ML via Generalized Cross-Validation (GCV) - TAM 1.6.2 documentation</title>
+        <title>Auto-ML via Generalized Cross-Validation (GCV) - TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="../../_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../../math/core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../math/core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../math/core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../math/estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../math/estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul>
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -374,7 +379,7 @@
 <li><p><strong>Related mathematical theory:</strong> <a class="reference internal" href="../../math/core/05_gcv_theory.html"><span class="std std-doc">See the Mathematical Theory</span></a></p></li>
 </ul>
 <p>Hyperparameter tuning via standard Grid Search is computationally expensive. While earlier versions relied heavily on “Multi-Start” Coordinate Descent for all parameters, the framework fully automated the continuous penalty optimization via <code class="docutils literal notranslate"><span class="pre">StaticTAM.auto_fit()</span></code>.</p>
-<p>This engine leverages the <code class="docutils literal notranslate"><span class="pre">smart_solve_gcv</span></code> dispatcher, implementing Golub’s trace trick <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id37" title="Gene H Golub, Michael Heath, and Grace Wahba. Generalized cross-validation as a method for choosing a good ridge parameter. Technometrics, 21(2):215–223, 1979.">Golub <em>et al.</em>, 1979</a>]</span> to find the optimal regularization parameter (<span class="math notranslate nohighlight">\(\lambda\)</span>) for each effect simultaneously (for each margin of a <code class="docutils literal notranslate"><span class="pre">te()</span></code>: an effect exposes <code class="docutils literal notranslate"><span class="pre">penalty_coordinates()</span></code> and <code class="docutils literal notranslate"><span class="pre">set_penalty_coordinates()</span></code>, one coordinate by default and one per margin for a tensor product), without requiring K-fold retraining.</p>
+<p>This engine leverages the <code class="docutils literal notranslate"><span class="pre">smart_solve_gcv</span></code> dispatcher, implementing Golub’s trace trick <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id38" title="Gene H Golub, Michael Heath, and Grace Wahba. Generalized cross-validation as a method for choosing a good ridge parameter. Technometrics, 21(2):215–223, 1979.">Golub <em>et al.</em>, 1979</a>]</span> to find the optimal regularization parameter (<span class="math notranslate nohighlight">\(\lambda\)</span>) for each effect simultaneously (for each margin of a <code class="docutils literal notranslate"><span class="pre">te()</span></code>: an effect exposes <code class="docutils literal notranslate"><span class="pre">penalty_coordinates()</span></code> and <code class="docutils literal notranslate"><span class="pre">set_penalty_coordinates()</span></code>, one coordinate by default and one per margin for a tensor product), without requiring K-fold retraining.</p>
 <hr class="docutils" />
 <section id="the-orchestrator-and-api-entry-point">
 <h2>The Orchestrator and API Entry Point<a class="headerlink" href="#the-orchestrator-and-api-entry-point" title="Link to this heading">¶</a></h2>
@@ -419,6 +424,8 @@
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">criterion</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"gcv"</span><span class="p">,</span> <span class="s2">"reml"</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"criterion must be 'gcv' or 'reml'; got </span><span class="si">{</span><span class="n">criterion</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_mode_"</span><span class="p">,</span> <span class="s2">"plain"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"distributional"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">_distributional</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data_train</span><span class="p">,</span> <span class="n">select</span><span class="o">=</span><span class="n">criterion</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"--- Auto-Fitting with MSP-</span><span class="si">{</span><span class="n">criterion</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span><span class="si">}</span><span class="s2"> (Multiple Smoothing Parameters) ---"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">smoothing_criterion_</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">reml_score_</span> <span class="o">=</span> <span class="n">criterion</span><span class="p">,</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">reml_stop_reason_</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">reml_iterations_</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
@@ -442,6 +449,8 @@
             <span class="p">)</span>
         <span class="k">elif</span> <span class="n">criterion</span> <span class="o">==</span> <span class="s2">"reml"</span><span class="p">:</span>
             <span class="n">offset</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_offset_of</span><span class="p">(</span><span class="n">x_train</span><span class="p">)</span>
+            <span class="n">weight_column</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_weight_col_"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">sample_weights</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">weight_column</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stacked_column</span><span class="p">(</span><span class="n">balanced_data</span><span class="p">,</span> <span class="n">weight_column</span><span class="p">)</span>
             <span class="n">stop_info</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">coefficients_</span><span class="p">,</span> <span class="n">best_lambda_ps</span><span class="p">,</span> <span class="n">gcv_score</span> <span class="o">=</span> <span class="n">smart_solve_reml</span><span class="p">(</span>
                 <span class="n">x_data</span><span class="o">=</span><span class="n">x_train</span><span class="p">,</span>
@@ -452,11 +461,14 @@
                 <span class="n">alpha_p_list</span><span class="o">=</span><span class="n">alpha_p_list</span><span class="p">,</span>
                 <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span><span class="p">,</span>
                 <span class="n">stop_info</span><span class="o">=</span><span class="n">stop_info</span><span class="p">,</span>
+                <span class="n">sample_weights</span><span class="o">=</span><span class="n">sample_weights</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_reml_pass_info_</span> <span class="o">=</span> <span class="p">[</span><span class="n">stop_info</span><span class="p">]</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">offset</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_offset_of</span><span class="p">(</span><span class="n">x_train</span><span class="p">)</span>
+            <span class="n">weight_column</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_weight_col_"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">coefficients_</span><span class="p">,</span> <span class="n">best_lambda_ps</span><span class="p">,</span> <span class="n">gcv_score</span> <span class="o">=</span> <span class="n">smart_solve_gcv</span><span class="p">(</span>
+                <span class="n">sample_weights</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">weight_column</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stacked_column</span><span class="p">(</span><span class="n">balanced_data</span><span class="p">,</span> <span class="n">weight_column</span><span class="p">),</span>
                 <span class="n">x_data</span><span class="o">=</span><span class="n">x_train</span><span class="p">,</span>
                 <span class="n">y_data</span><span class="o">=</span><span class="n">y_train</span> <span class="k">if</span> <span class="n">offset</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">y_train</span> <span class="o">-</span> <span class="n">offset</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">y_train</span><span class="o">.</span><span class="n">dtype</span><span class="p">),</span>
                 <span class="n">effects_list</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">effects_list_</span><span class="p">,</span>
@@ -516,7 +528,7 @@
 <hr class="docutils" />
 <section id="discrete-coordinate-descent-optimization">
 <h2>Discrete Coordinate Descent Optimization<a class="headerlink" href="#discrete-coordinate-descent-optimization" title="Link to this heading">¶</a></h2>
-<p>To optimize the multiple parameters efficiently across the block-diagonal structure, <code class="docutils literal notranslate"><span class="pre">smart_solve_gcv</span></code> deploys a memory-safe Discrete Coordinate Descent loop <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id84" title="Stephen J Wright. Coordinate descent algorithms. Mathematical programming, 151(1):3–34, 2015.">Wright, 2015</a>]</span>.</p>
+<p>To optimize the multiple parameters efficiently across the block-diagonal structure, <code class="docutils literal notranslate"><span class="pre">smart_solve_gcv</span></code> deploys a memory-safe Discrete Coordinate Descent loop <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id85" title="Stephen J Wright. Coordinate descent algorithms. Mathematical programming, 151(1):3–34, 2015.">Wright, 2015</a>]</span>.</p>
 <ol class="arabic simple">
 <li><p><strong>Initialization:</strong> It extracts the starting <span class="math notranslate nohighlight">\(\log_{10}(\lambda)\)</span> values from the <code class="docutils literal notranslate"><span class="pre">effects_list</span></code>.</p></li>
 <li><p><strong>Iterative Search:</strong> For a maximum of 15 cycles, it iterates through each individual effect.</p></li>
@@ -793,7 +805,7 @@
     <span class="n">log_det_a</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">diagonal</span><span class="p">(</span><span class="n">factor</span><span class="p">,</span> <span class="n">dim1</span><span class="o">=-</span><span class="mi">2</span><span class="p">,</span> <span class="n">dim2</span><span class="o">=-</span><span class="mi">1</span><span class="p">))</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># (G,)</span>
     <span class="n">deviance</span> <span class="o">=</span> <span class="p">(</span><span class="n">y_sq</span> <span class="o">-</span> <span class="p">(</span><span class="n">beta</span> <span class="o">*</span> <span class="n">cov_xy</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)))</span><span class="o">.</span><span class="n">clamp_min</span><span class="p">(</span><span class="mf">1e-300</span><span class="p">)</span>  <span class="c1"># D_p, (G,)</span>
 
-    <span class="n">dof</span> <span class="o">=</span> <span class="n">n</span> <span class="o">-</span> <span class="n">basis</span><span class="o">.</span><span class="n">null_dim</span>
+    <span class="n">dof</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="n">basis</span><span class="o">.</span><span class="n">null_dim</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># fewer rows than unpenalised coefficients: no residual degree of freedom is left</span>
     <span class="k">if</span> <span class="n">known_scale</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">value</span> <span class="o">=</span> <span class="o">-</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">log_det_a</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">log_det_s</span> <span class="o">-</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">dof</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">deviance</span> <span class="o">/</span> <span class="n">dof</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
@@ -1289,7 +1301,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="../../_static/documentation_options.js?v=452006c5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -7,7 +7,7 @@
         <link rel="prefetch" href="../../_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>The Linear Tree Effect (Varying-Coefficient Models) - TAM 1.6.2 documentation</title>
+        <title>The Linear Tree Effect (Varying-Coefficient Models) - TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="../../_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul class="current">
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -376,7 +381,7 @@
 <section id="formula-definition-varying-coefficient-networks">
 <h2>Formula Definition: Varying-Coefficient Networks<a class="headerlink" href="#formula-definition-varying-coefficient-networks" title="Link to this heading">¶</a></h2>
 <p>By definition, a standard <code class="docutils literal notranslate"><span class="pre">TreeEffect</span></code> constructs a piecewise-constant response surface. It perfectly isolates spatial jumps and structural breaks but cannot calculate local gradients or continuous linear slopes within its terminal leaves.</p>
-<p>To build <strong>Piecewise Continuous Regressions</strong>, the TAM framework elevates the “Linear Tree” concept into a rigorous <strong>Varying-Coefficient (VC) Model</strong> <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id41" title="Trevor Hastie and Robert Tibshirani. Varying-coefficient models. Journal of the Royal Statistical Society Series B: Statistical Methodology, 55(4):757–779, 1993.">Hastie and Tibshirani, 1993</a>]</span>. The <code class="docutils literal notranslate"><span class="pre">LinearTreeEffect</span></code> (<code class="docutils literal notranslate"><span class="pre">lt</span></code>) explicitly decouples the variables defining the <strong>partitions/geography</strong> (<span class="math notranslate nohighlight">\(x_{part}\)</span>) from the continuous variables defining the <strong>local slopes</strong> (<span class="math notranslate nohighlight">\(x_{slope}\)</span>).</p>
+<p>To build <strong>Piecewise Continuous Regressions</strong>, the TAM framework elevates the “Linear Tree” concept into a rigorous <strong>Varying-Coefficient (VC) Model</strong> <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id42" title="Trevor Hastie and Robert Tibshirani. Varying-coefficient models. Journal of the Royal Statistical Society Series B: Statistical Methodology, 55(4):757–779, 1993.">Hastie and Tibshirani, 1993</a>]</span>. The <code class="docutils literal notranslate"><span class="pre">LinearTreeEffect</span></code> (<code class="docutils literal notranslate"><span class="pre">lt</span></code>) explicitly decouples the variables defining the <strong>partitions/geography</strong> (<span class="math notranslate nohighlight">\(x_{part}\)</span>) from the continuous variables defining the <strong>local slopes</strong> (<span class="math notranslate nohighlight">\(x_{slope}\)</span>).</p>
 <p>Mathematically, it encapsulates a base tree (acting as the local intercept <span class="math notranslate nohighlight">\(\beta_0(x_{part})\)</span>) and a tensor product of a slope tree with a linear effect (acting as the varying gradient <span class="math notranslate nohighlight">\(\beta_1(x_{part})\)</span>). The explicit Primal feature mapping geometrically concatenates these two spaces:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
@@ -395,8 +400,8 @@
 </section>
 <section id="theoretical-critique-resolving-mob-singularities">
 <h2>Theoretical Critique: Resolving MOB Singularities<a class="headerlink" href="#theoretical-critique-resolving-mob-singularities" title="Link to this heading">¶</a></h2>
-<p>In classical statistical literature, “Linear Trees” (such as M5 or MOB) rely on <strong>Model-Based Recursive Partitioning</strong> <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id87" title="Achim Zeileis, Torsten Hothorn, and Kurt Hornik. Model-based recursive partitioning. Journal of Computational and Graphical Statistics, 17(2):492–514, 2008.">Zeileis <em>et al.</em>, 2008</a>]</span>. These algorithms attempt to fit an unpenalized local Ordinary Least Squares (OLS) regression strictly inside every individual leaf.</p>
-<p><strong>The Singularity Flaw:</strong> As Zeileis et al. highlight, this recursive partitioning frequently triggers catastrophic matrix singularities. If a specific spatial partition (leaf) is starved of temporal data or lacks variance in the <span class="math notranslate nohighlight">\(x_{slope}\)</span> dimension, its local covariance matrix (<span class="math notranslate nohighlight">\(X^\top X\)</span>) becomes non-invertible, crashing the algorithm <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id87" title="Achim Zeileis, Torsten Hothorn, and Kurt Hornik. Model-based recursive partitioning. Journal of Computational and Graphical Statistics, 17(2):492–514, 2008.">Zeileis <em>et al.</em>, 2008</a>]</span>.</p>
+<p>In classical statistical literature, “Linear Trees” (such as M5 or MOB) rely on <strong>Model-Based Recursive Partitioning</strong> <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id88" title="Achim Zeileis, Torsten Hothorn, and Kurt Hornik. Model-based recursive partitioning. Journal of Computational and Graphical Statistics, 17(2):492–514, 2008.">Zeileis <em>et al.</em>, 2008</a>]</span>. These algorithms attempt to fit an unpenalized local Ordinary Least Squares (OLS) regression strictly inside every individual leaf.</p>
+<p><strong>The Singularity Flaw:</strong> As Zeileis et al. highlight, this recursive partitioning frequently triggers catastrophic matrix singularities. If a specific spatial partition (leaf) is starved of temporal data or lacks variance in the <span class="math notranslate nohighlight">\(x_{slope}\)</span> dimension, its local covariance matrix (<span class="math notranslate nohighlight">\(X^\top X\)</span>) becomes non-invertible, crashing the algorithm <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id88" title="Achim Zeileis, Torsten Hothorn, and Kurt Hornik. Model-based recursive partitioning. Journal of Computational and Graphical Statistics, 17(2):492–514, 2008.">Zeileis <em>et al.</em>, 2008</a>]</span>.</p>
 <p><strong>The TAM Solution:</strong> By formulating the varying-coefficient model globally via the Primal tensor product (<span class="math notranslate nohighlight">\(\Phi_{tree} \otimes \Phi_{lin}\)</span>), TAM entirely bypasses the localized OLS problem. The explicit structural penalty <span class="math notranslate nohighlight">\(P_{cross}\)</span> strictly dominates any empty or low-variance subspace. If a geographic region lacks sufficient data to resolve a local slope, the solver smoothly shrinks that unstable local gradient exactly to zero. The model safely falls back exclusively on the global linear trend, mathematically guaranteeing a globally full-rank system without algorithmic crashes.</p>
 </section>
 <section id="rkhs-eligibility">
@@ -495,7 +500,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="../../_static/documentation_options.js?v=452006c5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -7,7 +7,7 @@
         <link rel="prefetch" href="../../_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>The Tensor Product Effect (Interactions) - TAM 1.6.2 documentation</title>
+        <title>The Tensor Product Effect (Interactions) - TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="../../_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul class="current">
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -381,7 +386,7 @@
 <div class="math notranslate nohighlight">
 \[\phi_k(x_k) = \left[ h_{k,1}(x_k), h_{k,2}(x_k), \dots, h_{k,D_k}(x_k) \right]\]</div>
 </div>
-<p>The explicit multi-dimensional feature mapping for the joint observation <span class="math notranslate nohighlight">\((x_1, \dots, x_{K_{te}})\)</span> is defined by the recursive Kronecker product of these <span class="math notranslate nohighlight">\(K_{te}\)</span> basis vectors <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id55" title="Brian D Marx and Paul HC Eilers. Multidimensional penalized signal regression. Technometrics, 47(1):13–22, 2005.">Marx and Eilers, 2005</a>]</span>:</p>
+<p>The explicit multi-dimensional feature mapping for the joint observation <span class="math notranslate nohighlight">\((x_1, \dots, x_{K_{te}})\)</span> is defined by the recursive Kronecker product of these <span class="math notranslate nohighlight">\(K_{te}\)</span> basis vectors <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id56" title="Brian D Marx and Paul HC Eilers. Multidimensional penalized signal regression. Technometrics, 47(1):13–22, 2005.">Marx and Eilers, 2005</a>]</span>:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[\phi_{cross}(x_1, \dots, x_{K_{te}}) = \phi_1(x_1) \otimes \dots \otimes \phi_{K_{te}}(x_{K_{te}})\]</div>
@@ -400,8 +405,8 @@
 </section>
 <section id="optimal-penalization-scale-invariance">
 <h2>Optimal Penalization (Scale-Invariance)<a class="headerlink" href="#optimal-penalization-scale-invariance" title="Link to this heading">¶</a></h2>
-<p>Standard multivariate smoothers, such as isotropic Thin Plate Splines, enforce a uniform, rotationally invariant penalty across all dimensions. However, this geometric assumption mathematically fails when the interacting variables operate on radically heterogeneous physical units (e.g., time versus temperature or geographic coordinates versus financial prices). In these cases, a standard Euclidean distance metric becomes arbitrary and meaningless <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id81" title="Simon N Wood. Low-rank scale-invariant tensor product smooths for generalized additive mixed models. Biometrics, 62(4):1025–1036, 2006.">Wood, 2006</a>]</span>.</p>
-<p>To achieve optimal, scale-invariant smoothing, the framework applies an <strong>anisotropic penalty</strong> with <strong>one smoothing parameter per margin</strong>, as in <code class="docutils literal notranslate"><span class="pre">mgcv</span></code> <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id81" title="Simon N Wood. Low-rank scale-invariant tensor product smooths for generalized additive mixed models. Biometrics, 62(4):1025–1036, 2006.">Wood, 2006</a>]</span>. The global structural penalty sub-matrix <span class="math notranslate nohighlight">\(P_{cross}\)</span> is the sum, over the margins, of the Kronecker product of the unit-weight marginal penalty <span class="math notranslate nohighlight">\(\tilde P_i\)</span> with the identity matrix <span class="math notranslate nohighlight">\(I\)</span> of the opposing passive spaces, each term weighted by its own <span class="math notranslate nohighlight">\(\lambda_i\)</span>:</p>
+<p>Standard multivariate smoothers, such as isotropic Thin Plate Splines, enforce a uniform, rotationally invariant penalty across all dimensions. However, this geometric assumption mathematically fails when the interacting variables operate on radically heterogeneous physical units (e.g., time versus temperature or geographic coordinates versus financial prices). In these cases, a standard Euclidean distance metric becomes arbitrary and meaningless <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id82" title="Simon N Wood. Low-rank scale-invariant tensor product smooths for generalized additive mixed models. Biometrics, 62(4):1025–1036, 2006.">Wood, 2006</a>]</span>.</p>
+<p>To achieve optimal, scale-invariant smoothing, the framework applies an <strong>anisotropic penalty</strong> with <strong>one smoothing parameter per margin</strong>, as in <code class="docutils literal notranslate"><span class="pre">mgcv</span></code> <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id82" title="Simon N Wood. Low-rank scale-invariant tensor product smooths for generalized additive mixed models. Biometrics, 62(4):1025–1036, 2006.">Wood, 2006</a>]</span>. The global structural penalty sub-matrix <span class="math notranslate nohighlight">\(P_{cross}\)</span> is the sum, over the margins, of the Kronecker product of the unit-weight marginal penalty <span class="math notranslate nohighlight">\(\tilde P_i\)</span> with the identity matrix <span class="math notranslate nohighlight">\(I\)</span> of the opposing passive spaces, each term weighted by its own <span class="math notranslate nohighlight">\(\lambda_i\)</span>:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[P_{cross} = \sum_{i=1}^{K_{te}} \lambda_i \left( I_1 \otimes \dots \otimes \tilde P_i \otimes \dots \otimes I_{K_{te}} \right)\]</div>
@@ -412,7 +417,8 @@
 <div class="math notranslate nohighlight">
 \[P_{cross} = \lambda_1 (\tilde P_1 \otimes I_2) + \lambda_2 (I_1 \otimes \tilde P_2)\]</div>
 </div>
-<p>This explicit formulation reveals how the first term isolates structural roughness strictly along the <span class="math notranslate nohighlight">\(x_1\)</span> axis (mathematically bypassing <span class="math notranslate nohighlight">\(x_2\)</span> via the Identity matrix <span class="math notranslate nohighlight">\(I_2\)</span>), while the second term strictly penalizes <span class="math notranslate nohighlight">\(x_2\)</span>. Summing these orthogonal matrices generates a geometrically complete, scale-invariant regularization surface whose smoothness along each axis is estimated separately <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id81" title="Simon N Wood. Low-rank scale-invariant tensor product smooths for generalized additive mixed models. Biometrics, 62(4):1025–1036, 2006.">Wood, 2006</a>]</span>.</p>
+<p>This explicit formulation reveals how the first term isolates structural roughness strictly along the <span class="math notranslate nohighlight">\(x_1\)</span> axis (mathematically bypassing <span class="math notranslate nohighlight">\(x_2\)</span> via the Identity matrix <span class="math notranslate nohighlight">\(I_2\)</span>), while the second term strictly penalizes <span class="math notranslate nohighlight">\(x_2\)</span>. Summing these orthogonal matrices generates a geometrically complete, scale-invariant regularization surface whose smoothness along each axis is estimated separately <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id82" title="Simon N Wood. Low-rank scale-invariant tensor product smooths for generalized additive mixed models. Biometrics, 62(4):1025–1036, 2006.">Wood, 2006</a>]</span>.</p>
+<p><img alt="Tensor-product columns along the path where both features are equal, and the Kronecker-sum penalty" src="../../_images/tensor_geometry.png" /></p>
 </section>
 <section id="the-geometric-scale-of-the-kronecker-product">
 <h2>The Geometric Scale of the Kronecker Product<a class="headerlink" href="#the-geometric-scale-of-the-kronecker-product" title="Link to this heading">¶</a></h2>
@@ -457,13 +463,13 @@ p_{21} &amp; 0 &amp; 0 &amp; p_{22} &amp; 0 &amp; 0 \\
 <section id="rkhs-eligibility-and-the-representer-theorem">
 <h2>RKHS Eligibility and The Representer Theorem<a class="headerlink" href="#rkhs-eligibility-and-the-representer-theorem" title="Link to this heading">¶</a></h2>
 <p>The theoretical validity of this construction relies on the fundamental closure properties of kernels. Aronszajn formally proved that the class of positive definite reproducing kernels is strictly closed under pointwise multiplication <span class="bibtex-citation" id="id5">[<a class="reference internal" href="../../bibliography.html#id9" title="Nachman Aronszajn. Theory of reproducing kernels. Transactions of the American mathematical society, 68(3):337–404, 1950.">Aronszajn, 1950</a>]</span>. Therefore, the direct tensor product of multiple valid marginal Hilbert spaces, <span class="math notranslate nohighlight">\(\mathcal{H}_{cross} = \mathcal{H}_1 \otimes \dots \otimes \mathcal{H}_N\)</span>, rigorously generates a valid, finite-dimensional product RKHS.</p>
-<p>However, existence alone is insufficient for scalable computation. The Generalized Representer Theorem bridges this gap, proving that any regularized risk functional evaluated over this infinite-dimensional product space possesses a globally optimal solution that lies exactly within the span of the empirical finite-dimensional Primal mappings <span class="bibtex-citation" id="id6">[<a class="reference internal" href="../../bibliography.html#id67" title="Bernhard Schölkopf, Ralf Herbrich, and Alex J Smola. A generalized representer theorem. In International conference on computational learning theory, 416–426. Springer, 2001.">Schölkopf <em>et al.</em>, 2001</a>, <a class="reference internal" href="../../bibliography.html#id45" title="Thomas Hofmann, Bernhard Schölkopf, and Alexander J Smola. Kernel methods in machine learning. 2008.">Hofmann <em>et al.</em>, 2008</a>]</span>. This guarantees that TAM’s truncated matrix formulations do not merely approximate the interaction, but solve it mathematically optimally.</p>
+<p>However, existence alone is insufficient for scalable computation. The Generalized Representer Theorem bridges this gap, proving that any regularized risk functional evaluated over this infinite-dimensional product space possesses a globally optimal solution that lies exactly within the span of the empirical finite-dimensional Primal mappings <span class="bibtex-citation" id="id6">[<a class="reference internal" href="../../bibliography.html#id68" title="Bernhard Schölkopf, Ralf Herbrich, and Alex J Smola. A generalized representer theorem. In International conference on computational learning theory, 416–426. Springer, 2001.">Schölkopf <em>et al.</em>, 2001</a>, <a class="reference internal" href="../../bibliography.html#id46" title="Thomas Hofmann, Bernhard Schölkopf, and Alexander J Smola. Kernel methods in machine learning. 2008.">Hofmann <em>et al.</em>, 2008</a>]</span>. This guarantees that TAM’s truncated matrix formulations do not merely approximate the interaction, but solve it mathematically optimally.</p>
 </section>
 <section id="neural-interactions-and-marginal-clarity-critique">
 <h2>Neural Interactions and Marginal Clarity (Critique)<a class="headerlink" href="#neural-interactions-and-marginal-clarity-critique" title="Link to this heading">¶</a></h2>
 <p>While the tensor product seamlessly fuses classical bases like splines and polynomials, applying it naively to deep neural embeddings (<code class="docutils literal notranslate"><span class="pre">NeuralEffect</span></code>) introduces severe interpretability pathologies.</p>
-<p>If a model interacts two unconstrained neural feature maps without including their independent main effects, the resulting response surface entangles the main effect variance with pure interaction variance. To preserve strict structural auditability, we must respect the principle of <strong>Marginal Clarity</strong> <span class="bibtex-citation" id="id7">[<a class="reference internal" href="../../bibliography.html#id86" title="Zebin Yang, Aijun Zhang, and Agus Sudjianto. Gami-net: an explainable neural network based on generalized additive models with structured interactions. Pattern Recognition, 120:108192, 2021.">Yang <em>et al.</em>, 2021</a>]</span>.</p>
-<p>GAMI-Net highlights that to prevent this entanglement, interaction components must be structurally orthogonalized against their main effects <span class="bibtex-citation" id="id8">[<a class="reference internal" href="../../bibliography.html#id86" title="Zebin Yang, Aijun Zhang, and Agus Sudjianto. Gami-net: an explainable neural network based on generalized additive models with structured interactions. Pattern Recognition, 120:108192, 2021.">Yang <em>et al.</em>, 2021</a>]</span>. Within the TAM Primal resolution, this means that whenever a <code class="docutils literal notranslate"><span class="pre">TensorProductEffect</span></code> involving neural networks is declared, the underlying main effects must either be explicitly defined as separate additive terms in the formula, or the interaction penalty <span class="math notranslate nohighlight">\(\lambda\)</span> must be heavily regularized to ensure it only captures the residual joint variance that the marginal main effects fail to explain.</p>
+<p>If a model interacts two unconstrained neural feature maps without including their independent main effects, the resulting response surface entangles the main effect variance with pure interaction variance. To preserve strict structural auditability, we must respect the principle of <strong>Marginal Clarity</strong> <span class="bibtex-citation" id="id7">[<a class="reference internal" href="../../bibliography.html#id87" title="Zebin Yang, Aijun Zhang, and Agus Sudjianto. Gami-net: an explainable neural network based on generalized additive models with structured interactions. Pattern Recognition, 120:108192, 2021.">Yang <em>et al.</em>, 2021</a>]</span>.</p>
+<p>GAMI-Net highlights that to prevent this entanglement, interaction components must be structurally orthogonalized against their main effects <span class="bibtex-citation" id="id8">[<a class="reference internal" href="../../bibliography.html#id87" title="Zebin Yang, Aijun Zhang, and Agus Sudjianto. Gami-net: an explainable neural network based on generalized additive models with structured interactions. Pattern Recognition, 120:108192, 2021.">Yang <em>et al.</em>, 2021</a>]</span>. Within the TAM Primal resolution, this means that whenever a <code class="docutils literal notranslate"><span class="pre">TensorProductEffect</span></code> involving neural networks is declared, the underlying main effects must either be explicitly defined as separate additive terms in the formula, or the interaction penalty <span class="math notranslate nohighlight">\(\lambda\)</span> must be heavily regularized to ensure it only captures the residual joint variance that the marginal main effects fail to explain.</p>
 </section>
 <section id="theoretical-integration-hardware-translation">
 <span id="theoretical-integration--hardware-translation"></span><h2>Theoretical Integration &amp; Hardware Translation<a class="headerlink" href="#theoretical-integration-hardware-translation" title="Link to this heading">¶</a></h2>
@@ -574,7 +580,7 @@ p_{21} &amp; 0 &amp; 0 &amp; p_{22} &amp; 0 &amp; 0 \\
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="../../_static/documentation_options.js?v=452006c5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

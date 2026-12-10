@@ -7,7 +7,7 @@
         <link rel="prefetch" href="../../_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>The Fourier Effect (Sobolev Spectral Basis) - TAM 1.6.2 documentation</title>
+        <title>The Fourier Effect (Sobolev Spectral Basis) - TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="../../_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul class="current">
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -375,7 +380,7 @@
 </ul>
 <section id="foundational-theory-structural-evolution">
 <span id="foundational-theory--structural-evolution"></span><h2>Foundational Theory &amp; Structural Evolution<a class="headerlink" href="#foundational-theory-structural-evolution" title="Link to this heading">¶</a></h2>
-<p>To model rigid, deterministic seasonalities and cyclical phenomena (e.g., daily load profiles or yearly temperature variations), the framework projects the continuous input space into a frequency domain using a truncated Fourier series <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id39" title="Andrew C Harvey. Forecasting, structural time series models and the Kalman filter. Cambridge university press, 1989.">Harvey, 1989</a>]</span>.</p>
+<p>To model rigid, deterministic seasonalities and cyclical phenomena (e.g., daily load profiles or yearly temperature variations), the framework projects the continuous input space into a frequency domain using a truncated Fourier series <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id40" title="Andrew C Harvey. Forecasting, structural time series models and the Kalman filter. Cambridge university press, 1989.">Harvey, 1989</a>]</span>.</p>
 <p>In its foundational formulation for Weak Kernel Learning (WeaKL), Doumèche et al. (2025) defined this spectral basis within a Reproducing Kernel Hilbert Space (RKHS) using complex exponentials (<span class="math notranslate nohighlight">\(e^{ikx}\)</span>). While mathematically elegant for proving convergence in Sobolev spaces <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id26" title="Nathan Doumèche, Francis Bach, Éloi Bedek, Gérard Biau, Claire Boyer, and Yannig Goude. Forecasting time series with constraints. arXiv preprint arXiv:2502.10485, 2025.">Doumèche <em>et al.</em>, 2025</a>]</span>, managing complex-number arithmetic within deep tensor autograd engines (like PyTorch) introduces severe memory and performance bottlenecks.</p>
 <p>To achieve Gigadata scalability while strictly preserving the theoretical guarantees of WeaKL, the TAM framework re-architects this spectral projection. It maps the complex formulation into an exact, equivalent real-valued basis using strictly harmonic sines and cosines, maximizing native GPU matrix multiplication throughput.</p>
 </section>
@@ -408,13 +413,16 @@ The angular frequency is halved, mapping the <span class="math notranslate nohig
 </section>
 <section id="the-sobolev-structural-penalty-p">
 <span id="the-sobolev-structural-penalty-"></span><h2>The Sobolev Structural Penalty (<span class="math notranslate nohighlight">\(P\)</span>)<a class="headerlink" href="#the-sobolev-structural-penalty-p" title="Link to this heading">¶</a></h2>
-<p>Unpenalized Fourier series are highly susceptible to overfitting high-frequency noise. In kernel learning, this is mitigated by evaluating the function within a Sobolev space, which mathematically penalizes the roughness (derivatives) of the function <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id66" title="Bernhard Schölkopf and Alexander J Smola. Learning with kernels: support vector machines, regularization, optimization, and beyond. MIT press, 2002.">Schölkopf and Smola, 2002</a>]</span>.</p>
-<p>The TAM framework explicitly operationalizes this Sobolev norm <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id26" title="Nathan Doumèche, Francis Bach, Éloi Bedek, Gérard Biau, Claire Boyer, and Yannig Goude. Forecasting time series with constraints. arXiv preprint arXiv:2502.10485, 2025.">Doumèche <em>et al.</em>, 2025</a>, <a class="reference internal" href="../../bibliography.html#id70" title="Alex J Smola and Bernhard Schölkopf. A tutorial on support vector regression. Statistics and computing, 14(3):199–222, 2004.">Smola and Schölkopf, 2004</a>]</span>. The structural penalty sub-matrix <span class="math notranslate nohighlight">\(P_{fourier}\)</span> is defined as a strictly diagonal matrix where the penalty applied to each harmonic pair scales with its frequency <span class="math notranslate nohighlight">\(k\)</span>, governed by a smoothness parameter <span class="math notranslate nohighlight">\(s\)</span>:</p>
+<p>Unpenalized Fourier series are highly susceptible to overfitting high-frequency noise. In kernel learning, this is mitigated by evaluating the function within a Sobolev space, which mathematically penalizes the roughness (derivatives) of the function <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id67" title="Bernhard Schölkopf and Alexander J Smola. Learning with kernels: support vector machines, regularization, optimization, and beyond. MIT press, 2002.">Schölkopf and Smola, 2002</a>]</span>.</p>
+<p>The TAM framework explicitly operationalizes this Sobolev norm <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id26" title="Nathan Doumèche, Francis Bach, Éloi Bedek, Gérard Biau, Claire Boyer, and Yannig Goude. Forecasting time series with constraints. arXiv preprint arXiv:2502.10485, 2025.">Doumèche <em>et al.</em>, 2025</a>, <a class="reference internal" href="../../bibliography.html#id71" title="Alex J Smola and Bernhard Schölkopf. A tutorial on support vector regression. Statistics and computing, 14(3):199–222, 2004.">Smola and Schölkopf, 2004</a>]</span>. The structural penalty sub-matrix <span class="math notranslate nohighlight">\(P_{fourier}\)</span> is defined as a strictly diagonal matrix where the penalty applied to each harmonic pair scales with its frequency <span class="math notranslate nohighlight">\(k\)</span>, governed by a smoothness parameter <span class="math notranslate nohighlight">\(s\)</span>:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[P_{fourier} = \lambda \cdot \text{diag}\left( [1 + k^{2s}]_{k=1}^m \oplus [1 + k^{2s}]_{k=1}^m \right)\]</div>
 </div>
 <p>Because <span class="math notranslate nohighlight">\(1 + k^{2s} &gt; 0\)</span> strictly for all <span class="math notranslate nohighlight">\(k \ge 1\)</span>, the penalty matrix is strictly positive definite. This guarantees an empty null space (the unpenalized constant <span class="math notranslate nohighlight">\(k=0\)</span> is intentionally excluded from the effect and handled globally by the framework’s intercept). This rigorously satisfies Aronszajn’s conditions for a valid RKHS <span class="bibtex-citation" id="id5">[<a class="reference internal" href="../../bibliography.html#id9" title="Nachman Aronszajn. Theory of reproducing kernels. Transactions of the American mathematical society, 68(3):337–404, 1950.">Aronszajn, 1950</a>]</span>, ensuring the perfect invertibility of the global normal equations.</p>
+<p>The default order is <span class="math notranslate nohighlight">\(s = 2\)</span>, the order of the curvature penalty of a cubic spline.</p>
+<p><img alt="Fourier columns along a cold wave, and the diagonal Sobolev penalty" src="../../_images/fourier_geometry.png" /></p>
+<p><img alt="Columns of the periodic Fourier basis, and the diagonal Sobolev penalty" src="../../_images/fourier_cyclic_geometry.png" /></p>
 </section>
 <section id="theoretical-integration-hardware-translation">
 <span id="theoretical-integration--hardware-translation"></span><h2>Theoretical Integration &amp; Hardware Translation<a class="headerlink" href="#theoretical-integration-hardware-translation" title="Link to this heading">¶</a></h2>
@@ -494,7 +502,7 @@ The angular frequency is halved, mapping the <span class="math notranslate nohig
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="../../_static/documentation_options.js?v=452006c5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

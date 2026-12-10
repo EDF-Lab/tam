@@ -7,7 +7,7 @@
         <link rel="prefetch" href="../../_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>Risk: Static Conformal, Streaming ACI, EVT &amp; Epistemic - TAM 1.6.2 documentation</title>
+        <title>Risk: Static Conformal, Streaming ACI, EVT &amp; Epistemic - TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="../../_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../../math/core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../math/core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../math/core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../math/estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../math/estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul>
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../core/01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -444,7 +449,9 @@ sample count unless <code class="docutils literal notranslate"><span class="pre"
                     <span class="k">continue</span>
                 <span class="n">radius</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">conformal_quantile</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="nb">min</span><span class="p">(</span><span class="n">tau</span><span class="p">,</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="n">tau</span><span class="p">),</span> <span class="mi">12</span><span class="p">))</span>
                 <span class="n">columns</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">y_pred</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">tau</span> <span class="o">-</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">*</span> <span class="n">radius</span> <span class="o">*</span> <span class="n">scale_vector</span><span class="p">)</span>
-        <span class="n">table</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">(</span><span class="n">columns</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">ordered_levels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">levels</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)</span>
+        <span class="c1"># The levels do not cross on a row, and column j stays the one of levels[j].</span>
+        <span class="n">table</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">(</span><span class="n">columns</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">ordered_levels</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)]</span>
         <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="sa">f</span><span class="s2">"q</span><span class="si">{</span><span class="n">t</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">levels</span><span class="p">])</span>
 </pre></div>
 </div>
@@ -687,38 +694,52 @@ sample count unless <code class="docutils literal notranslate"><span class="pre"
     <span class="k">if</span> <span class="n">x_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"posterior_prediction currently supports single-group models only."</span><span class="p">)</span>
 
-    <span class="n">design_train</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">_build_design_matrix</span><span class="p">(</span><span class="n">x_train</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">))</span>
-    <span class="n">penalty</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">_build_penalty_matrix</span><span class="p">()</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
-    <span class="n">coefficients</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">coefficients_</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+    <span class="n">dtype</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">get_default_dtype</span><span class="p">()</span>
+    <span class="n">design_train</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">_build_design_matrix</span><span class="p">(</span><span class="n">x_train</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">dtype</span><span class="p">))</span>
+    <span class="n">device</span> <span class="o">=</span> <span class="n">design_train</span><span class="o">.</span><span class="n">device</span>
+    <span class="n">penalty</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">_build_penalty_matrix</span><span class="p">()</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">)</span>
+    <span class="n">coefficients</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">coefficients_</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">)</span>
     <span class="n">n_samples</span> <span class="o">=</span> <span class="n">x_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
     <span class="n">n_coeffs</span> <span class="o">=</span> <span class="n">design_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
 
     <span class="n">gram</span> <span class="o">=</span> <span class="n">design_train</span><span class="o">.</span><span class="n">mT</span> <span class="o">@</span> <span class="n">design_train</span>
-    <span class="n">regularized</span> <span class="o">=</span> <span class="n">gram</span> <span class="o">+</span> <span class="n">n_samples</span> <span class="o">*</span> <span class="n">penalty</span> <span class="o">+</span> <span class="mf">1e-6</span> <span class="o">*</span> <span class="n">n_samples</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n_coeffs</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+    <span class="n">regularized</span> <span class="o">=</span> <span class="n">gram</span> <span class="o">+</span> <span class="n">n_samples</span> <span class="o">*</span> <span class="n">penalty</span> <span class="o">+</span> <span class="mf">1e-6</span> <span class="o">*</span> <span class="n">n_samples</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n_coeffs</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
 
     <span class="c1"># Factor (Phi.T Phi + nS) once; reuse via triangular solves so neither the dense inverse nor the full</span>
     <span class="c1"># posterior covariance is ever materialised. cholesky_ex is non-throwing; on a rare non-PD factorisation</span>
     <span class="c1"># add a stronger ridge and retry.</span>
     <span class="n">cholesky_factor</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">cholesky_ex</span><span class="p">(</span><span class="n">regularized</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">bool</span><span class="p">((</span><span class="n">info</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">()):</span>
-        <span class="n">regularized</span> <span class="o">=</span> <span class="n">regularized</span> <span class="o">+</span> <span class="mf">1e-3</span> <span class="o">*</span> <span class="n">n_samples</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n_coeffs</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+        <span class="n">regularized</span> <span class="o">=</span> <span class="n">regularized</span> <span class="o">+</span> <span class="mf">1e-3</span> <span class="o">*</span> <span class="n">n_samples</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">n_coeffs</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
         <span class="n">cholesky_factor</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">cholesky_ex</span><span class="p">(</span><span class="n">regularized</span><span class="p">)</span>
 
-    <span class="n">residual</span> <span class="o">=</span> <span class="n">y_train</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span> <span class="o">-</span> <span class="n">design_train</span> <span class="o">@</span> <span class="n">coefficients</span>
+    <span class="n">residual</span> <span class="o">=</span> <span class="n">y_train</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">)</span> <span class="o">-</span> <span class="n">design_train</span> <span class="o">@</span> <span class="n">coefficients</span>
+    <span class="n">offset_train</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">_offset_of</span><span class="p">(</span><span class="n">x_train</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">offset_train</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">residual</span> <span class="o">=</span> <span class="n">residual</span> <span class="o">-</span> <span class="n">offset_train</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">residual</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
     <span class="n">residual_sum_of_squares</span> <span class="o">=</span> <span class="nb">float</span><span class="p">((</span><span class="n">residual</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
     <span class="c1"># Effective dof = tr((Phi.T Phi + nS)^-1 Phi.T Phi), via a Cholesky solve (no explicit inverse).</span>
     <span class="n">effective_dof</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"gii-&gt;g"</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">cholesky_solve</span><span class="p">(</span><span class="n">gram</span><span class="p">,</span> <span class="n">cholesky_factor</span><span class="p">))</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
     <span class="n">noise_variance</span> <span class="o">=</span> <span class="n">residual_sum_of_squares</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">n_samples</span> <span class="o">-</span> <span class="n">effective_dof</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
 
     <span class="n">x_new</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_prepared_tensors</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">new_data</span><span class="p">,</span> <span class="n">with_target</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-    <span class="n">design_new</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">_build_design_matrix</span><span class="p">(</span><span class="n">x_new</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">))</span>
-    <span class="n">prediction</span> <span class="o">=</span> <span class="p">(</span><span class="n">design_new</span> <span class="o">@</span> <span class="n">coefficients</span><span class="p">)</span><span class="o">.</span><span class="n">squeeze</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">squeeze</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+    <span class="n">design_new</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">_build_design_matrix</span><span class="p">(</span><span class="n">x_new</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">dtype</span><span class="p">))</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+    <span class="n">linear</span> <span class="o">=</span> <span class="n">design_new</span> <span class="o">@</span> <span class="n">coefficients</span>
+    <span class="n">offset_new</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">_offset_of</span><span class="p">(</span><span class="n">x_new</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">offset_new</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">linear</span> <span class="o">=</span> <span class="n">linear</span> <span class="o">+</span> <span class="n">offset_new</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">linear</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+    <span class="n">prediction</span> <span class="o">=</span> <span class="n">linear</span><span class="o">.</span><span class="n">squeeze</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">squeeze</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
     <span class="c1"># diag(Phi_new (Phi.T Phi + nS)^-1 Phi_new.T) via a solve against Phi_new.T (no D x D covariance).</span>
     <span class="n">covariance_solved</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cholesky_solve</span><span class="p">(</span><span class="n">design_new</span><span class="o">.</span><span class="n">mT</span><span class="p">,</span> <span class="n">cholesky_factor</span><span class="p">)</span>
     <span class="n">prediction_variance</span> <span class="o">=</span> <span class="p">(</span><span class="n">noise_variance</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span>
         <span class="s2">"gnd,gdn-&gt;gn"</span><span class="p">,</span> <span class="n">design_new</span><span class="p">,</span> <span class="n">covariance_solved</span>
     <span class="p">))</span><span class="o">.</span><span class="n">clamp_min</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
     <span class="n">epistemic_std</span> <span class="o">=</span> <span class="n">prediction_variance</span><span class="o">.</span><span class="n">sqrt</span><span class="p">()</span><span class="o">.</span><span class="n">squeeze</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+
+    <span class="n">placed</span> <span class="o">=</span> <span class="n">_in_row_order</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">prediction</span><span class="p">,</span> <span class="n">epistemic_std</span><span class="p">]),</span> <span class="n">new_data</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">group_col_</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">date_col_</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">unique_groups_</span>
+    <span class="p">)</span>
+    <span class="n">prediction</span><span class="p">,</span> <span class="n">epistemic_std</span> <span class="o">=</span> <span class="n">placed</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">placed</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span>
 
     <span class="n">z_value</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">stats</span><span class="o">.</span><span class="n">norm</span><span class="o">.</span><span class="n">ppf</span><span class="p">(</span><span class="mf">0.5</span> <span class="o">+</span> <span class="n">level</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
@@ -804,7 +825,7 @@ sample count unless <code class="docutils literal notranslate"><span class="pre"
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="../../_static/documentation_options.js?v=452006c5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

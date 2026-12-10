@@ -3,11 +3,11 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="The Exact Primal Resolution" href="math/core/01_primal_model.html"><link rel="prev" title="TAM (Time series Additive Model)" href="README.html">
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="The Exact Primal Resolution" href="math/core/01_primal_model.html"><link rel="prev" title="📘 TAMv1 User Guide" href="TAM.html">
         <link rel="prefetch" href="_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>📚 Theory Introduction of TAM and Cheatsheet - TAM 1.6.2 documentation</title>
+        <title>📚 Theory Introduction of TAM and Cheatsheet - TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="index.html"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1 current current-page"><a class="current reference internal" href="#">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="math/core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="math/core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="math/core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul>
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="architecture/core/01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="architecture/core/02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="architecture/core/03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="architecture/core/04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -370,6 +375,19 @@
 <span id="-theory-introduction-of-tam-and-cheatsheet"></span><h1>📚 Theory Introduction of TAM and Cheatsheet<a class="headerlink" href="#theory-introduction-of-tam-and-cheatsheet" title="Link to this heading">¶</a></h1>
 <p><a class="reference internal" href="README.html"><span class="std std-doc">⬅️ <code class="docutils literal notranslate"><span class="pre">README</span></code></span></a> | <a class="reference internal" href="EXAMPLES.html"><span class="std std-doc">🧪 <code class="docutils literal notranslate"><span class="pre">EXAMPLES</span></code></span></a> | <a class="reference internal" href="AUTHORS.html"><span class="std std-doc">👥 <code class="docutils literal notranslate"><span class="pre">AUTHORS</span></code></span></a> | <a class="reference internal" href="ACKNOWLEDGEMENTS.html"><span class="std std-doc">📝 <code class="docutils literal notranslate"><span class="pre">ACKNOWLEDGEMENTS</span></code></span></a></p>
 <p>This document serves as the central mathematical reference and directory for the Time series Additive Model (TAM) framework.</p>
+<hr class="docutils" />
+<section id="system-architecture-core-engine-research-lab">
+<span id="system-architecture-core-engine--research-lab"></span><h2>System Architecture: Core Engine &amp; Research Lab<a class="headerlink" href="#system-architecture-core-engine-research-lab" title="Link to this heading">¶</a></h2>
+<p>For standard mean, quantile, and distributional forecasting, start with the high-level <a class="reference internal" href="TAM.html"><span class="std std-doc"><strong><code class="docutils literal notranslate"><span class="pre">TAMv1</span></code> API</strong></span></a>. Below that facade, TAM’s low-level engine is organized into four tiers: Data Ingestion &amp; Preprocessing, the <code class="docutils literal notranslate"><span class="pre">StaticTAM</span></code> Primal Core, Meta-Learner Orchestrators, and Output/Evaluation Management.</p>
+<div align="center">
+  <img src="_static/architecture_diagram.png" width="960" alt="Low-Level TAM Engine Architecture Diagram">
+</div>
+<ul class="simple">
+<li><p><strong>Stable Core (<code class="docutils literal notranslate"><span class="pre">tam.estimators</span></code> &amp; <code class="docutils literal notranslate"><span class="pre">tam.model</span></code>):</strong> <code class="docutils literal notranslate"><span class="pre">TAMv1</span></code>, <code class="docutils literal notranslate"><span class="pre">StaticTAM</span></code> (primal P-WLS/IRLS with REML/GCV, group-chunking, and matrix-free Sparse CG), <code class="docutils literal notranslate"><span class="pre">AdaptiveTAM</span></code>, <code class="docutils literal notranslate"><span class="pre">OperaTAM</span></code>, <code class="docutils literal notranslate"><span class="pre">BenchmarkTracker</span></code>, and the <code class="docutils literal notranslate"><span class="pre">statistics</span></code> ecosystem (GLMs, Location-Scale, EM Mixtures, Gaussian Copulas, Conformal/ACI, and EVT).</p></li>
+<li><p><strong>Experimental Research Lab (<code class="docutils literal notranslate"><span class="pre">BETA</span></code> / <code class="docutils literal notranslate"><span class="pre">EXP</span></code>):</strong> <code class="docutils literal notranslate"><span class="pre">UniversalPhysicsEffect</span></code> (<code class="docutils literal notranslate"><span class="pre">phys()</span></code>, BETA), <code class="docutils literal notranslate"><span class="pre">KalmanTAM</span></code> (BETA), <code class="docutils literal notranslate"><span class="pre">HierarchicalTAM</span></code> (BETA), <code class="docutils literal notranslate"><span class="pre">AutoTAM</span></code> (EXP), <code class="docutils literal notranslate"><span class="pre">NeuralTAM</span></code> (EXP), <code class="docutils literal notranslate"><span class="pre">DiagnosticsTAM</span></code> (EXP), <code class="docutils literal notranslate"><span class="pre">SafetyTAM</span></code> (EXP), and the research spectrum bases marked <code class="docutils literal notranslate"><span class="pre">(BETA)</span></code> below.</p></li>
+</ul>
+<p><strong>Status flags.</strong> <strong>(BETA)</strong>: active research module, mostly functional but not fully validated. <strong>(EXP)</strong>: experimental or incomplete, may not work reliably.</p>
+</section>
 <hr class="docutils" />
 <section id="the-core-primal-equation">
 <h2>The Core Primal Equation<a class="headerlink" href="#the-core-primal-equation" title="Link to this heading">¶</a></h2>
@@ -569,7 +587,7 @@
 <section id="linear-l">
 <h3><a class="reference internal" href="math/spectrum/LINEAR.html"><span class="std std-doc">Linear (<code class="docutils literal notranslate"><span class="pre">l</span></code>)</span></a><a class="headerlink" href="#linear-l" title="Link to this heading">¶</a></h3>
 <ul class="simple">
-<li><p><strong>Syntax:</strong> <code class="docutils literal notranslate"><span class="pre">l(x,</span> <span class="pre">scaled=3.14,</span> <span class="pre">ap=-30)</span></code></p></li>
+<li><p><strong>Syntax:</strong> <code class="docutils literal notranslate"><span class="pre">l(x,</span> <span class="pre">scaled=3.14,</span> <span class="pre">ap=-30)</span></code> (extrapolation: <code class="docutils literal notranslate"><span class="pre">'continue'</span></code> by default)</p></li>
 <li><p><strong>Hyperparameters:</strong> <code class="docutils literal notranslate"><span class="pre">scaled</span></code>: Optional scaling factor applied to the input (defaults to <span class="math notranslate nohighlight">\(\pi\)</span> as a weakl legacy). <code class="docutils literal notranslate"><span class="pre">ap</span></code>: The penalty power defining the regularization strength.</p></li>
 <li><p><strong>Mapping function:</strong> <span class="math notranslate nohighlight">\(\phi_{lin}(x) = s \cdot x\)</span></p></li>
 <li><p><strong>Penalty Matrix:</strong> <span class="math notranslate nohighlight">\(P_{lin} = \lambda I\)</span> with <span class="math notranslate nohighlight">\(\lambda = 10^{ap}\)</span></p></li>
@@ -578,7 +596,7 @@
 <section id="fourier-f">
 <h3><a class="reference internal" href="math/spectrum/FOURIER.html"><span class="std std-doc">Fourier (<code class="docutils literal notranslate"><span class="pre">f</span></code>)</span></a><a class="headerlink" href="#fourier-f" title="Link to this heading">¶</a></h3>
 <ul class="simple">
-<li><p><strong>Syntax:</strong> <code class="docutils literal notranslate"><span class="pre">f(x,</span> <span class="pre">m=10,</span> <span class="pre">s=1,</span> <span class="pre">cyclic=True)</span></code></p></li>
+<li><p><strong>Syntax:</strong> <code class="docutils literal notranslate"><span class="pre">f(x,</span> <span class="pre">m=10,</span> <span class="pre">s=2,</span> <span class="pre">cyclic=False)</span></code>, <code class="docutils literal notranslate"><span class="pre">f(hour,</span> <span class="pre">m=4,</span> <span class="pre">cyclic=True,</span> <span class="pre">period='auto')</span></code> (extrapolation: <code class="docutils literal notranslate"><span class="pre">'constant'</span></code> by default, <code class="docutils literal notranslate"><span class="pre">'continue'</span></code> when cyclic)</p></li>
 <li><p><strong>Hyperparameters:</strong> <code class="docutils literal notranslate"><span class="pre">m</span></code>: Number of harmonic frequencies. <code class="docutils literal notranslate"><span class="pre">s</span></code>: Smoothness parameter that dictates the algebraic decay rate. <code class="docutils literal notranslate"><span class="pre">cyclic</span></code>: Strict periodic boundary (<code class="docutils literal notranslate"><span class="pre">True</span></code>) or relaxed boundary (<code class="docutils literal notranslate"><span class="pre">False</span></code>).</p></li>
 <li><p><strong>Mapping function:</strong> <span class="math notranslate nohighlight">\(\phi_{fourier}(x) = \left[ \cos(k \pi x), \sin(k \pi x) \right]_{k=1}^m \text{ if cyclic } \left[ \cos\left(\frac{k \pi x}{2}\right), \sin\left(\frac{k \pi x}{2}\right) \right]_{k=1}^m\)</span></p></li>
 <li><p><strong>Penalty Matrix:</strong> <span class="math notranslate nohighlight">\(P_{fourier} = \lambda \cdot \text{diag}\left( [1 + k^{2s}]_{k=1}^m \oplus [1 + k^{2s}]_{k=1}^m \right)\)</span></p></li>
@@ -587,28 +605,29 @@
 <section id="spline-s">
 <h3><a class="reference internal" href="math/spectrum/SPLINES.html"><span class="std std-doc">Spline (<code class="docutils literal notranslate"><span class="pre">s</span></code>)</span></a><a class="headerlink" href="#spline-s" title="Link to this heading">¶</a></h3>
 <ul class="simple">
-<li><p><strong>Syntax:</strong> <code class="docutils literal notranslate"><span class="pre">s(x,</span> <span class="pre">k=10,</span> <span class="pre">deg=3,</span> <span class="pre">p=2)</span></code></p></li>
-<li><p><strong>Hyperparameters:</strong> <code class="docutils literal notranslate"><span class="pre">k</span></code>: Number of fixed knots. <code class="docutils literal notranslate"><span class="pre">deg</span></code>: Degree of the B-spline polynomial. <code class="docutils literal notranslate"><span class="pre">p</span></code>: Order of the discrete difference operator used for penalization.</p></li>
-<li><p><strong>Mapping function:</strong> <span class="math notranslate nohighlight">\(\phi_{spline}(x) = [B_{1,m}(x), \dots, B_{K,m}(x)]^T\)</span></p></li>
+<li><p><strong>Syntax:</strong> <code class="docutils literal notranslate"><span class="pre">s(x,</span> <span class="pre">k=10,</span> <span class="pre">deg=3,</span> <span class="pre">p=2)</span></code>, <code class="docutils literal notranslate"><span class="pre">s(x,</span> <span class="pre">k=10,</span> <span class="pre">placement='quantile',</span> <span class="pre">knot_penalty='greville')</span></code> (extrapolation: <code class="docutils literal notranslate"><span class="pre">'linear'</span></code> by default, <code class="docutils literal notranslate"><span class="pre">'constant'</span></code> by default with a log link, <code class="docutils literal notranslate"><span class="pre">'continue'</span></code> when cyclic)</p></li>
+<li><p><strong>Hyperparameters:</strong> <code class="docutils literal notranslate"><span class="pre">k</span></code>: Number of fixed knots. <code class="docutils literal notranslate"><span class="pre">deg</span></code>: Degree of the B-spline polynomial. <code class="docutils literal notranslate"><span class="pre">p</span></code>: Order of the discrete difference operator used for penalization. <code class="docutils literal notranslate"><span class="pre">placement</span></code> (or <code class="docutils literal notranslate"><span class="pre">knots</span></code>): <code class="docutils literal notranslate"><span class="pre">'uniform'</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">'quantile'</span></code> internal knots. <code class="docutils literal notranslate"><span class="pre">knot_penalty</span></code>: <code class="docutils literal notranslate"><span class="pre">'greville'</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">'index'</span></code>, used with quantile knots.</p></li>
+<li><p><strong>Mapping function:</strong> <span class="math notranslate nohighlight">\(\phi_{spline}(x) = [B_{1,m}(x), \dots, B_{K,m}(x)]^T\)</span>, the B-splines of the Cox-de Boor recursion (de Boor, 1978), penalised by differences of adjacent coefficients (the P-splines of Eilers and Marx, 1996).</p></li>
 <li><p><strong>Penalty Matrix:</strong> <span class="math notranslate nohighlight">\(P_{spline} = \lambda (\Delta_d^T \Delta_d)\)</span></p></li>
+<li><p><strong>Quantile knots:</strong> the internal knots sit at quantiles of the training values and the penalty takes divided differences at the Greville abscissae: <a class="reference internal" href="math/spectrum/SPLINES.html"><span class="std std-doc">Splines</span></a>.</p></li>
 </ul>
 </section>
 <section id="chebyshev-p">
 <h3><a class="reference internal" href="math/spectrum/CHEBYSHEV.html"><span class="std std-doc">Chebyshev (<code class="docutils literal notranslate"><span class="pre">p</span></code>)</span></a><a class="headerlink" href="#chebyshev-p" title="Link to this heading">¶</a></h3>
 <ul class="simple">
-<li><p><strong>Syntax:</strong> <code class="docutils literal notranslate"><span class="pre">p(x,</span> <span class="pre">deg=5,</span> <span class="pre">s=0)</span></code></p></li>
-<li><p><strong>Hyperparameters:</strong> <code class="docutils literal notranslate"><span class="pre">deg</span></code>: Maximum evaluated polynomial degree. <code class="docutils literal notranslate"><span class="pre">s</span></code>: Smoothness parameter acting as a low-pass filter.</p></li>
+<li><p><strong>Syntax:</strong> <code class="docutils literal notranslate"><span class="pre">p(x,</span> <span class="pre">deg=5,</span> <span class="pre">s=2)</span></code>, <code class="docutils literal notranslate"><span class="pre">p(x,</span> <span class="pre">k=8)</span></code>, <code class="docutils literal notranslate"><span class="pre">p(x,</span> <span class="pre">cyclic=True)</span></code> (extrapolation: <code class="docutils literal notranslate"><span class="pre">'saturation'</span></code> by default, <code class="docutils literal notranslate"><span class="pre">'continue'</span></code> when cyclic)</p></li>
+<li><p><strong>Hyperparameters:</strong> <code class="docutils literal notranslate"><span class="pre">deg</span></code>: Maximum evaluated polynomial degree (<code class="docutils literal notranslate"><span class="pre">k</span></code> sets it when <code class="docutils literal notranslate"><span class="pre">deg</span></code> is omitted). <code class="docutils literal notranslate"><span class="pre">s</span></code>: Smoothness parameter acting as a low-pass filter. <code class="docutils literal notranslate"><span class="pre">cyclic</span></code>: periodic seam.</p></li>
 <li><p><strong>Mapping function:</strong> <span class="math notranslate nohighlight">\(\phi_{chebyshev}(x) = \left[ T_n(x) \right]_{n=1}^D\)</span></p></li>
-<li><p><strong>Penalty Matrix:</strong> <span class="math notranslate nohighlight">\(P_{chebyshev} = \lambda \cdot \text{diag}\left( n^{2s} \right)_{n=1}^D\)</span></p></li>
+<li><p><strong>Penalty Matrix:</strong> <span class="math notranslate nohighlight">\(P_{chebyshev} = \lambda \cdot \text{diag}\left( 1 + n^{2s} \right)_{n=1}^D\)</span></p></li>
 </ul>
 </section>
 <section id="categorical-c">
 <h3><a class="reference internal" href="math/spectrum/CATEGORICAL.html"><span class="std std-doc">Categorical (<code class="docutils literal notranslate"><span class="pre">c</span></code>)</span></a><a class="headerlink" href="#categorical-c" title="Link to this heading">¶</a></h3>
 <ul class="simple">
-<li><p><strong>Syntax:</strong> <code class="docutils literal notranslate"><span class="pre">c(x,</span> <span class="pre">n_cat=5,</span> <span class="pre">topo='ordinal',</span> <span class="pre">p_order=1)</span></code></p></li>
-<li><p><strong>Hyperparameters:</strong> <code class="docutils literal notranslate"><span class="pre">topo</span></code>: Topological mapping (<code class="docutils literal notranslate"><span class="pre">nominal</span></code>, <code class="docutils literal notranslate"><span class="pre">ordinal</span></code>, or <code class="docutils literal notranslate"><span class="pre">fourier</span></code>). <code class="docutils literal notranslate"><span class="pre">p_order</span></code>: The penalty order applied.</p></li>
+<li><p><strong>Syntax:</strong> <code class="docutils literal notranslate"><span class="pre">c(x)</span></code>, <code class="docutils literal notranslate"><span class="pre">c(x,</span> <span class="pre">topo='ordinal',</span> <span class="pre">p_order=1)</span></code>, <code class="docutils literal notranslate"><span class="pre">c(x,</span> <span class="pre">topo='fourier',</span> <span class="pre">s=2)</span></code>, <code class="docutils literal notranslate"><span class="pre">c(x,</span> <span class="pre">topo='graph',</span> <span class="pre">coords='lon:lat',</span> <span class="pre">k_neighbors=6)</span></code> (the number of levels is read from the data unless <code class="docutils literal notranslate"><span class="pre">n_cat</span></code> is given)</p></li>
+<li><p><strong>Hyperparameters:</strong> <code class="docutils literal notranslate"><span class="pre">topo</span></code>: Topological mapping (<code class="docutils literal notranslate"><span class="pre">nominal</span></code>, the default, <code class="docutils literal notranslate"><span class="pre">ordinal</span></code>, <code class="docutils literal notranslate"><span class="pre">fourier</span></code>, or <code class="docutils literal notranslate"><span class="pre">graph</span></code>). <code class="docutils literal notranslate"><span class="pre">p_order</span></code>: The penalty order applied (default 1). <code class="docutils literal notranslate"><span class="pre">s</span></code>: Sobolev order of the <code class="docutils literal notranslate"><span class="pre">fourier</span></code> topology (default 2). <code class="docutils literal notranslate"><span class="pre">unseen</span></code>: value of an unseen level (<code class="docutils literal notranslate"><span class="pre">'edge'</span></code> by default).</p></li>
 <li><p><strong>Mapping function:</strong> <strong>Nominal/Ordinal:</strong> <span class="math notranslate nohighlight">\(\phi_{cat}(x) = \left[ I(x=c_1), \dots, I(x=c_K) \right]^\top\)</span> | <strong>Fourier:</strong> <span class="math notranslate nohighlight">\(\phi_{cat}(x) = \left[ \cos\left(\frac{k \pi x}{2}\right), \sin\left(\frac{k \pi x}{2}\right) \right]_{k=1}^m\)</span></p></li>
-<li><p><strong>Penalty Matrix:</strong> <strong>Nominal:</strong> <span class="math notranslate nohighlight">\(P_{cat} = \lambda I\)</span> | <strong>Ordinal:</strong> <span class="math notranslate nohighlight">\(P_{cat} = \lambda D^\top D\)</span> | <strong>Fourier:</strong> <span class="math notranslate nohighlight">\(P_{cat} = \lambda \cdot \text{diag}\left( 1 + k^{2s} \right)\)</span></p></li>
+<li><p><strong>Penalty Matrix:</strong> <strong>Nominal:</strong> <span class="math notranslate nohighlight">\(P_{cat} = \lambda I\)</span> | <strong>Ordinal:</strong> <span class="math notranslate nohighlight">\(P_{cat} = \lambda D^\top D\)</span> | <strong>Fourier:</strong> <span class="math notranslate nohighlight">\(P_{cat} = \lambda \cdot \text{diag}\left( 1 + k^{2s} \right)\)</span> | <strong>Graph:</strong> <span class="math notranslate nohighlight">\(P_{cat} = \lambda (D - A)\)</span>, the Laplacian of the nearest-neighbour graph of the levels</p></li>
 </ul>
 </section>
 <section id="interaction-te">
@@ -624,8 +643,8 @@
 <section id="rbf-rbf">
 <h3><a class="reference internal" href="math/spectrum/RBF.html"><span class="std std-doc">RBF (<code class="docutils literal notranslate"><span class="pre">rbf</span></code>)</span></a><a class="headerlink" href="#rbf-rbf" title="Link to this heading">¶</a></h3>
 <ul class="simple">
-<li><p><strong>Syntax:</strong> <code class="docutils literal notranslate"><span class="pre">rbf(x,</span> <span class="pre">n_centers=50,</span> <span class="pre">gamma=0.1,</span> <span class="pre">nu=None,</span> <span class="pre">seed=42)</span></code></p></li>
-<li><p><strong>Hyperparameters:</strong> <code class="docutils literal notranslate"><span class="pre">n_centers</span></code>: Fixed set of strategically chosen prototypes or centroids, sampled from the training points with <code class="docutils literal notranslate"><span class="pre">seed</span></code> (default 42). <code class="docutils literal notranslate"><span class="pre">gamma</span></code>: Bandwidth parameter (inverse squared length-scale). <code class="docutils literal notranslate"><span class="pre">nu</span></code>: Smoothness parameter for the Matérn kernel that strictly controls fractional differentiability.</p></li>
+<li><p><strong>Syntax:</strong> <code class="docutils literal notranslate"><span class="pre">rbf(x,</span> <span class="pre">n_centers=50,</span> <span class="pre">gamma=None,</span> <span class="pre">nu=None,</span> <span class="pre">seed=42)</span></code></p></li>
+<li><p><strong>Hyperparameters:</strong> <code class="docutils literal notranslate"><span class="pre">n_centers</span></code>: Fixed set of strategically chosen prototypes or centroids, sampled from the training points with <code class="docutils literal notranslate"><span class="pre">seed</span></code> (default 42). <code class="docutils literal notranslate"><span class="pre">gamma</span></code>: Bandwidth parameter (inverse squared length-scale), set by the median heuristic when omitted. <code class="docutils literal notranslate"><span class="pre">nu</span></code>: Smoothness parameter for the Matérn kernel that strictly controls fractional differentiability.</p></li>
 <li><p><strong>Mapping function:</strong> <span class="math notranslate nohighlight">\(\phi_{rbf}(x) = \left[ K(x, c_1), \dots, K(x, c_M) \right]^\top\)</span></p></li>
 <li><p><strong>Penalty Matrix:</strong> <span class="math notranslate nohighlight">\(P_{rbf} = \lambda I\)</span></p></li>
 </ul>
@@ -659,14 +678,16 @@
 <section id="wavelet-w">
 <h3><a class="reference internal" href="math/spectrum/WAVELETS.html"><span class="std std-doc">Wavelet (<code class="docutils literal notranslate"><span class="pre">w</span></code>)</span></a><a class="headerlink" href="#wavelet-w" title="Link to this heading">¶</a></h3>
 <ul class="simple">
-<li><p><strong>Syntax:</strong> <code class="docutils literal notranslate"><span class="pre">w(x,</span> <span class="pre">n_scales=5,</span> <span class="pre">n_locations=20)</span></code>.</p></li>
-<li><p><strong>Hyperparameters:</strong> <code class="docutils literal notranslate"><span class="pre">n_scales</span></code>: Number of logarithmically spaced dilations. <code class="docutils literal notranslate"><span class="pre">n_locations</span></code>: Number of linearly spaced centers.</p></li>
+<li><p><strong>Syntax:</strong> <code class="docutils literal notranslate"><span class="pre">w(x,</span> <span class="pre">n_scales=5,</span> <span class="pre">n_locations=20)</span></code>, <code class="docutils literal notranslate"><span class="pre">w(x,</span> <span class="pre">placement='quantile')</span></code> (extrapolation: <code class="docutils literal notranslate"><span class="pre">'constant'</span></code> by default, <code class="docutils literal notranslate"><span class="pre">'continue'</span></code> when cyclic).</p></li>
+<li><p><strong>Hyperparameters:</strong> <code class="docutils literal notranslate"><span class="pre">n_scales</span></code>: Number of logarithmically spaced dilations. <code class="docutils literal notranslate"><span class="pre">n_locations</span></code>: Number of centers. <code class="docutils literal notranslate"><span class="pre">placement</span></code> (or <code class="docutils literal notranslate"><span class="pre">locations</span></code>): <code class="docutils literal notranslate"><span class="pre">'uniform'</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">'quantile'</span></code>; not available for a cyclic wavelet. <code class="docutils literal notranslate"><span class="pre">backbone</span></code>: one unpenalised linear column, off by default and not available for a cyclic wavelet.</p></li>
+<li><p><strong>Atoms:</strong> <span class="math notranslate nohighlight">\(\psi\)</span> is the Ricker (“Mexican hat”) wavelet (Ricker, 1951).</p></li>
+<li><p><strong>Quantile centers:</strong> the centers follow the quantiles of the training values and each width follows the local spacing: <a class="reference internal" href="math/spectrum/WAVELETS.html"><span class="std std-doc">Wavelets</span></a>.</p></li>
 <li><p><strong>Mapping function:</strong> <span class="math notranslate nohighlight">\(\phi_{wavelet}(x) = \left[ \frac{1}{\sqrt{a_i}} \psi\left(\frac{x - b_j}{a_i}\right) \right]_{i=1, \dots, n_{scales}}^{j=1, \dots, n_{locations}}\)</span></p></li>
 <li><p><strong>Penalty Matrix:</strong> <span class="math notranslate nohighlight">\(P_{wavelet} = \lambda \cdot \text{diag}\left( \frac{1}{a_i^2} \right)\)</span></p></li>
 </ul>
 </section>
-<section id="physics-phys">
-<h3><a class="reference internal" href="math/spectrum/PHYSICS_PIKL.html"><span class="std std-doc">Physics (<code class="docutils literal notranslate"><span class="pre">phys</span></code>)</span></a><a class="headerlink" href="#physics-phys" title="Link to this heading">¶</a></h3>
+<section id="physics-phys-beta">
+<h3><a class="reference internal" href="math/spectrum/PHYSICS_PIKL.html"><span class="std std-doc">Physics (<code class="docutils literal notranslate"><span class="pre">phys</span></code>)</span></a> (BETA)<a class="headerlink" href="#physics-phys-beta" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><strong>Syntax:</strong> <code class="docutils literal notranslate"><span class="pre">phys(x,</span> <span class="pre">basis='spline',</span> <span class="pre">k=20,</span> <span class="pre">D1=0.5,</span> <span class="pre">D2=1.0)</span></code></p></li>
 <li><p><strong>Hyperparameters:</strong> <code class="docutils literal notranslate"><span class="pre">basis</span></code>: The underlying feature map utilized (<code class="docutils literal notranslate"><span class="pre">spline</span></code>, <code class="docutils literal notranslate"><span class="pre">fourier</span></code>, or <code class="docutils literal notranslate"><span class="pre">neural</span></code>). <code class="docutils literal notranslate"><span class="pre">D0/D1/D2</span></code>: Explicit weights for the differential equation operator.</p></li>
@@ -871,6 +892,18 @@
 </section>
 </section>
 <hr class="docutils" />
+<section id="simultaneous-gaussian-location-scale-estimation">
+<h2>Simultaneous Gaussian Location-Scale Estimation<a class="headerlink" href="#simultaneous-gaussian-location-scale-estimation" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">StaticTAM({&quot;mu&quot;:</span> <span class="pre">...,</span> <span class="pre">&quot;sigma&quot;:</span> <span class="pre">...},</span> <span class="pre">dist_kwargs={&quot;solver&quot;:</span> <span class="pre">&quot;joint_efs&quot;})</span></code> estimates both heads at once, by damped Newton steps on the penalised Gaussian likelihood and Fellner-Schall updates of the smoothing weights on its Laplace approximate marginal likelihood. The default, <code class="docutils literal notranslate"><span class="pre">solver=&quot;decoupled&quot;</span></code>, fits the location, then the scale on its squared residuals.
+Equations: <a class="reference internal" href="math/statistics/02_distributional.html"><span class="std std-doc">Distributional (math)</span></a>. Implementation: <a class="reference internal" href="architecture/statistics/02_distributional_code.html"><span class="std std-doc">Distributional (architecture)</span></a>.</p>
+</section>
+<hr class="docutils" />
+<section id="the-scale-head-and-the-transformed-targets-of-stam">
+<h2>The Scale Head and the Transformed Targets of <code class="docutils literal notranslate"><span class="pre">sTAM</span></code><a class="headerlink" href="#the-scale-head-and-the-transformed-targets-of-stam" title="Link to this heading">¶</a></h2>
+<p><strong>Variance guard.</strong> With <code class="docutils literal notranslate"><span class="pre">scale_guard=True</span></code>, the scale head of each basis is held to the range it showed on the training rows, and replaced by the constant residual variance when its fit is unusable. With <code class="docutils literal notranslate"><span class="pre">target_transform=&quot;log&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;log1p&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">transform_kwargs={&quot;mean_correction&quot;:</span> <span class="pre">True}</span></code> gives the log-normal mean with a capped variance; <code class="docutils literal notranslate"><span class="pre">&quot;growth&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;level&quot;</span></code> model the target relative to a reference column.
+Rules and equations: <a class="reference internal" href="math/estimators/01_multibasis_static.html"><span class="std std-doc">Multi-basis static estimation (math)</span></a>. Implementation: <a class="reference internal" href="architecture/estimators/01_multibasis_static_code.html"><span class="std std-doc">Multi-basis static estimators (architecture)</span></a>.</p>
+</section>
+<hr class="docutils" />
 <section id="benchmark-proof-the-power-of-topology-meta-learning">
 <span id="-benchmark-proof-the-power-of-topology--meta-learning"></span><h2>📊 Benchmark Proof: The Power of Topology &amp; Meta-Learning<a class="headerlink" href="#benchmark-proof-the-power-of-topology-meta-learning" title="Link to this heading">¶</a></h2>
 <p><em>(To reproduce these results, execute <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">use_cases/cheatsheet.py</span></code> located in the repository, note: results of BETA/EXP modules may differ, timing depends on the hardware configuration).</em></p>
@@ -953,6 +986,14 @@
 <li><p><strong>The Statistics Dictionary:</strong> <a class="reference internal" href="math/core/07_the_statistics_api.html"><span class="std std-doc">🧠 Theory</span></a> | <a class="reference internal" href="architecture/core/07_the_statistics_api.html"><span class="std std-doc">💻 Architecture</span></a></p></li>
 </ul>
 </section>
+<section id="estimators">
+<span id="-estimators"></span><h3>🧩 Estimators<a class="headerlink" href="#estimators" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p><strong>User guide:</strong> <a class="reference internal" href="TAM.html"><span class="std std-doc">📘 <code class="docutils literal notranslate"><span class="pre">TAM</span></code> and <code class="docutils literal notranslate"><span class="pre">TAMv1</span></code></span></a></p></li>
+<li><p><strong>Multi-Basis Static Estimation:</strong> <a class="reference internal" href="math/estimators/01_multibasis_static.html"><span class="std std-doc">🧠 Theory</span></a> | <a class="reference internal" href="architecture/estimators/01_multibasis_static_code.html"><span class="std std-doc">💻 Architecture</span></a></p></li>
+<li><p><strong>Simplex Aggregation of the Bases:</strong> <a class="reference internal" href="math/estimators/02_simplex_aggregation.html"><span class="std std-doc">🧠 Theory</span></a> | <a class="reference internal" href="architecture/estimators/02_simplex_aggregation_code.html"><span class="std std-doc">💻 Architecture</span></a></p></li>
+</ul>
+</section>
 <section id="meta-learners-inference">
 <span id="-meta-learners--inference"></span><h3>🛡️ Meta-Learners &amp; Inference<a class="headerlink" href="#meta-learners-inference" title="Link to this heading">¶</a></h3>
 <ul class="simple">
@@ -967,14 +1008,6 @@
 <li><p><strong>MLOps Evaluation:</strong> <a class="reference internal" href="math/meta/10_mlops_evaluation.html"><span class="std std-doc">🧠 Theory</span></a> | <a class="reference internal" href="architecture/meta/10_mlops_tracking_code.html"><span class="std std-doc">💻 Architecture</span></a></p></li>
 </ul>
 </section>
-</section>
-<hr class="docutils" />
-<section id="status-flags">
-<h2>Status flags<a class="headerlink" href="#status-flags" title="Link to this heading">¶</a></h2>
-<ul class="simple">
-<li><p><strong>(BETA)</strong>: Research modules under active development. Mostly functional but not fully validated. API may change.</p></li>
-<li><p><strong>(EXP)</strong>: Experimental or incomplete features. May not function correctly.</p></li>
-</ul>
 </section>
 </section>
 
@@ -992,14 +1025,14 @@
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="README.html">
+          <a class="prev-page" href="TAM.html">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">TAM (Time series Additive Model)</div>
+                <div class="title">📘 TAMv1 User Guide</div>
                 
               </div>
             </a>
@@ -1034,6 +1067,7 @@
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">📚 Theory Introduction of TAM and Cheatsheet</a><ul>
+<li><a class="reference internal" href="#system-architecture-core-engine-research-lab">System Architecture: Core Engine &amp; Research Lab</a></li>
 <li><a class="reference internal" href="#the-core-primal-equation">The Core Primal Equation</a></li>
 <li><a class="reference internal" href="#the-core-and-meta-models">The Core and Meta Models</a><ul>
 <li><a class="reference internal" href="#the-core-model">The Core Model</a></li>
@@ -1052,7 +1086,7 @@
 <li><a class="reference internal" href="#neural-n"><span class="xref myst">Neural (<code class="docutils literal notranslate"><span class="pre">n</span></code>)</span></a></li>
 <li><a class="reference internal" href="#tree-t"><span class="xref myst">Tree (<code class="docutils literal notranslate"><span class="pre">t</span></code>)</span></a></li>
 <li><a class="reference internal" href="#wavelet-w"><span class="xref myst">Wavelet (<code class="docutils literal notranslate"><span class="pre">w</span></code>)</span></a></li>
-<li><a class="reference internal" href="#physics-phys"><span class="xref myst">Physics (<code class="docutils literal notranslate"><span class="pre">phys</span></code>)</span></a></li>
+<li><a class="reference internal" href="#physics-phys-beta"><span class="xref myst">Physics (<code class="docutils literal notranslate"><span class="pre">phys</span></code>)</span> (BETA)</a></li>
 <li><a class="reference internal" href="#pid-pid"><span class="xref myst">PID (<code class="docutils literal notranslate"><span class="pre">pid</span></code>)</span></a></li>
 <li><a class="reference internal" href="#linear-tree-lt"><span class="xref myst">Linear Tree (<code class="docutils literal notranslate"><span class="pre">lt</span></code>)</span></a></li>
 <li><a class="reference internal" href="#causal-path-signature-sig-beta"><span class="xref myst">Causal Path Signature (<code class="docutils literal notranslate"><span class="pre">sig</span></code>)</span> (BETA)</a></li>
@@ -1079,6 +1113,8 @@
 <li><a class="reference internal" href="#singular-spectrum-analysis-ssa-beta"><span class="xref myst">Singular Spectrum Analysis (<code class="docutils literal notranslate"><span class="pre">ssa</span></code>)</span> (BETA)</a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#simultaneous-gaussian-location-scale-estimation">Simultaneous Gaussian Location-Scale Estimation</a></li>
+<li><a class="reference internal" href="#the-scale-head-and-the-transformed-targets-of-stam">The Scale Head and the Transformed Targets of <code class="docutils literal notranslate"><span class="pre">sTAM</span></code></a></li>
 <li><a class="reference internal" href="#benchmark-proof-the-power-of-topology-meta-learning">📊 Benchmark Proof: The Power of Topology &amp; Meta-Learning</a><ul>
 <li><a class="reference internal" href="#key-takeaways-for-practitioners">💡 Key Takeaways for Practitioners:</a></li>
 <li><a class="reference internal" href="#visualizing-the-benchmark-benchmarktracker">📈 Visualizing the Benchmark (<code class="docutils literal notranslate"><span class="pre">BenchmarkTracker</span></code>)</a></li>
@@ -1087,10 +1123,10 @@
 </li>
 <li><a class="reference internal" href="#full-documentation-map">🧭 Full Documentation Map</a><ul>
 <li><a class="reference internal" href="#the-core-engine">⚙️ The Core Engine</a></li>
+<li><a class="reference internal" href="#estimators">🧩 Estimators</a></li>
 <li><a class="reference internal" href="#meta-learners-inference">🛡️ Meta-Learners &amp; Inference</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#status-flags">Status flags</a></li>
 </ul>
 </li>
 </ul>
@@ -1102,7 +1138,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="_static/documentation_options.js?v=452006c5"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

@@ -3,11 +3,11 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="PyTorch Math Dispatcher &amp; Matrix-Free Solvers" href="03_math_dispatcher.html"><link rel="prev" title="The Additive API and Object-Oriented Architecture" href="01_additive_api.html">
+<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="PyTorch Math Dispatcher &amp; Matrix-Free Solvers" href="03_math_dispatcher.html"><link rel="prev" title="Simplex Aggregation (src/tam/estimators/otam.py)" href="../estimators/02_simplex_aggregation_code.html">
         <link rel="prefetch" href="../../_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>The Engineering of Normalization and Padding - TAM 1.6.2 documentation</title>
+        <title>The Engineering of Normalization and Padding - TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="../../_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../../math/core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../math/core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../math/core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../math/estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../math/estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul>
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1 current current-page"><a class="current reference internal" href="#">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -376,7 +381,7 @@
 <p>This chapter covers the technical aspects of data preparation. It explains how the theoretical principles of N-Dim Broadcasting are implemented in Python via PyTorch and Pandas, ensuring numerical stability and compatibility with massively parallel GPU architectures.</p>
 <section id="tensor-uniformization-group-balancing">
 <h2>Tensor Uniformization: Group Balancing<a class="headerlink" href="#tensor-uniformization-group-balancing" title="Link to this heading">¶</a></h2>
-<p>The Primal solver operates exclusively on structured tensors of shape <span class="math notranslate nohighlight">\((G \times N \times D)\)</span> for base static training. A major technical constraint emerges when dealing with panel data econometrics <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id93" title="Manuel Arellano. Panel data econometrics. OUP Oxford, 2003.">Arellano, 2003</a>]</span>: in reality, isolated time series (groups) rarely share the exact same length <span class="math notranslate nohighlight">\(N\)</span>.</p>
+<p>The Primal solver operates exclusively on structured tensors of shape <span class="math notranslate nohighlight">\((G \times N \times D)\)</span> for base static training. A major technical constraint emerges when dealing with panel data econometrics <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id94" title="Manuel Arellano. Panel data econometrics. OUP Oxford, 2003.">Arellano, 2003</a>]</span>: in reality, isolated time series (groups) rarely share the exact same length <span class="math notranslate nohighlight">\(N\)</span>.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">utils.py</span></code> script resolves this issue via the <code class="docutils literal notranslate"><span class="pre">_balance_groups</span></code> function, which enforces the mathematical uniformity of the temporal dimension through two distinct strategies:</p>
 <ul class="simple">
 <li><p><strong>The <code class="docutils literal notranslate"><span class="pre">drop</span></code> method (Truncation):</strong> Truncates all series to the length of the shortest series present in the dataset, formally guaranteeing a perfectly balanced panel.</p></li>
@@ -487,7 +492,7 @@
 </section>
 <section id="affine-normalization-and-3d-stacking">
 <h2>Affine Normalization and 3D Stacking<a class="headerlink" href="#affine-normalization-and-3d-stacking" title="Link to this heading">¶</a></h2>
-<p>Once balanced, the data must be projected into the mathematical <span class="math notranslate nohighlight">\([-1, 1]\)</span> interval. This affine transformation is not merely for numerical scaling; it is a strict geometric requirement. Orthogonal bases like Chebyshev polynomials are only mathematically stable and bounded on the <span class="math notranslate nohighlight">\([-1, 1]\)</span> domain, preventing the catastrophic Runge phenomenon <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id64" title="Theodore J. Rivlin. The Chebyshev Polynomials. John Wiley &amp; Sons, 2nd edition, 1990.">Rivlin, 1990</a>]</span>. Furthermore, standardizing the input space guarantees that the resulting global covariance matrix remains numerically well-conditioned during the exact Primal inversion <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id51" title="Yann LeCun, Léon Bottou, Genevieve B Orr, and Klaus-Robert Müller. Efficient backprop. In Neural Networks: Tricks of the Trade, pages 9–50. Springer, 1998.">LeCun <em>et al.</em>, 1998</a>]</span>.</p>
+<p>Once balanced, the data must be projected into the mathematical <span class="math notranslate nohighlight">\([-1, 1]\)</span> interval. This affine transformation is not merely for numerical scaling; it is a strict geometric requirement. Orthogonal bases like Chebyshev polynomials are only mathematically stable and bounded on the <span class="math notranslate nohighlight">\([-1, 1]\)</span> domain, preventing the catastrophic Runge phenomenon <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id65" title="Theodore J. Rivlin. The Chebyshev Polynomials. John Wiley &amp; Sons, 2nd edition, 1990.">Rivlin, 1990</a>]</span>. Furthermore, standardizing the input space guarantees that the resulting global covariance matrix remains numerically well-conditioned during the exact Primal inversion <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id52" title="Yann LeCun, Léon Bottou, Genevieve B Orr, and Klaus-Robert Müller. Efficient backprop. In Neural Networks: Tricks of the Trade, pages 9–50. Springer, 1998.">LeCun <em>et al.</em>, 1998</a>]</span>.</p>
 <p>Instead of looping through groups in Python, the <code class="docutils literal notranslate"><span class="pre">_transform_data_stacked</span></code> function uses vectorized Pandas operations to apply the affine transformation:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
@@ -619,7 +624,7 @@
 </section>
 <section id="vectorized-sliding-windows-adaptive-online">
 <h2>Vectorized Sliding Windows (Adaptive Online)<a class="headerlink" href="#vectorized-sliding-windows-adaptive-online" title="Link to this heading">¶</a></h2>
-<p>For the Adaptive meta-learner, managing the continuous shift of historical bounds is essential for online GAM selection and adaptation to concept drift <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id91" title="Keshav Das, Julie Keisler, Margaux Brégère, and Amaury Durand. Automl algorithms for online generalized additive model selection: application to electricity demand forecasting. arXiv preprint arXiv:2503.24019, 2025.">Das <em>et al.</em>, 2025</a>]</span>. Constructing rolling historical windows iteratively in Python would create a massive CPU bottleneck.</p>
+<p>For the Adaptive meta-learner, managing the continuous shift of historical bounds is essential for online GAM selection and adaptation to concept drift <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id92" title="Keshav Das, Julie Keisler, Margaux Brégère, and Amaury Durand. Automl algorithms for online generalized additive model selection: application to electricity demand forecasting. arXiv preprint arXiv:2503.24019, 2025.">Das <em>et al.</em>, 2025</a>]</span>. Constructing rolling historical windows iteratively in Python would create a massive CPU bottleneck.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">_transform_data_adaptive</span></code> function bypasses this by utilizing advanced PyTorch tensor indexing to formalize the adaptive online approach natively on the hardware <span class="bibtex-citation" id="id5">[<a class="reference internal" href="../../bibliography.html#id26" title="Nathan Doumèche, Francis Bach, Éloi Bedek, Gérard Biau, Claire Boyer, and Yannig Goude. Forecasting time series with constraints. arXiv preprint arXiv:2502.10485, 2025.">Doumèche <em>et al.</em>, 2025</a>]</span>.</p>
 <ul class="simple">
 <li><p><strong>Index Calculation:</strong> It calculates the starting points from the beginning of each series (the first window trains on the first rows), the last window being cut at the end of the data.</p></li>
@@ -839,7 +844,16 @@
 <h2>Reassembly and Decomposition<a class="headerlink" href="#reassembly-and-decomposition" title="Link to this heading">¶</a></h2>
 <p>After the core engine computes the predictions (or decomposes them per-effect), the multidimensional PyTorch tensors must be safely mapped back to the user’s original 2D Pandas DataFrame.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">_reassemble_decomposed_predictions</span></code> function reverses the stacking process. It flattens the predicted tensors along the batch dimensions and precisely aligns them against the groups actually stacked, in fitted order, to guarantee absolute data integrity. A frame holding only some of the fitted groups stacks only those (<code class="docutils literal notranslate"><span class="pre">_groups_in_data</span></code>), and prediction picks their coefficients by position in <code class="docutils literal notranslate"><span class="pre">unique_groups_</span></code> (<code class="docutils literal notranslate"><span class="pre">_coefficients_of_groups</span></code>); a group never seen in training raises a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> (<code class="docutils literal notranslate"><span class="pre">_check_known_groups</span></code>). Predictions and effects are placed <strong>by row position, in date order inside each group</strong> (<code class="docutils literal notranslate"><span class="pre">_group_positions</span></code>), never by index label: a frame with duplicate labels (<code class="docutils literal notranslate"><span class="pre">pd.concat</span></code> without <code class="docutils literal notranslate"><span class="pre">ignore_index</span></code>), interleaved groups or rows in any order gets every value on its own row, and its index is returned unchanged; a group with fewer values than rows (a warm-up) is aligned to its end.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">_reassemble_predictions</span><span class="p">(</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">_in_row_order</span><span class="p">(</span><span class="n">values</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span> <span class="n">group_col</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">date_col</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">groups</span><span class="p">:</span> <span class="n">List</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""``values`` of a single group, computed in date order, put back on the rows of ``data`` (first axis)."""</span>
+    <span class="n">framed</span> <span class="o">=</span> <span class="n">_ensure_dummies</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">group_col</span><span class="p">,</span> <span class="n">date_col</span><span class="p">)</span>
+    <span class="n">positions</span> <span class="o">=</span> <span class="n">_all_group_positions</span><span class="p">(</span><span class="n">framed</span><span class="p">,</span> <span class="n">group_col</span><span class="p">,</span> <span class="nb">list</span><span class="p">(</span><span class="n">groups</span><span class="p">)[:</span><span class="mi">1</span><span class="p">],</span> <span class="n">date_col</span><span class="p">,</span> <span class="n">_date_keys</span><span class="p">(</span><span class="n">framed</span><span class="p">,</span> <span class="n">date_col</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">),)</span> <span class="o">+</span> <span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+    <span class="n">out</span><span class="p">[</span><span class="n">positions</span><span class="p">[</span><span class="o">-</span><span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">):]]</span> <span class="o">=</span> <span class="n">values</span>
+    <span class="k">return</span> <span class="n">out</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_reassemble_predictions</span><span class="p">(</span>
     <span class="n">original_data</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span>
     <span class="n">predictions_stacked</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
     <span class="n">group_col</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
@@ -927,14 +941,14 @@ To prevent silent row-scrambling (zipping sorted tensors to unsorted indices), t
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="01_additive_api.html">
+          <a class="prev-page" href="../estimators/02_simplex_aggregation_code.html">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">The Additive API and Object-Oriented Architecture</div>
+                <div class="title">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</div>
                 
               </div>
             </a>
@@ -989,7 +1003,7 @@ To prevent silent row-scrambling (zipping sorted tensors to unsorted indices), t
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="../../_static/documentation_options.js?v=452006c5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

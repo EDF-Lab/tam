@@ -7,7 +7,7 @@
         <link rel="prefetch" href="_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>TAM 1.6.2 documentation</title>
+        <title>TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="#"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="#"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="math/core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="math/core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="math/core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul>
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="architecture/core/01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="architecture/core/02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="architecture/core/03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="architecture/core/04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -370,13 +375,13 @@
 <h1>Time series Additive Model (TAM) Official Documentation<a class="headerlink" href="#time-series-additive-model-tam-official-documentation" title="Link to this heading">¶</a></h1>
 <section class="tex2jax_ignore mathjax_ignore" id="tam-time-series-additive-model">
 <h2>TAM (Time series Additive Model)<a class="headerlink" href="#tam-time-series-additive-model" title="Link to this heading">¶</a></h2>
-<p><a class="reference internal" href="EXAMPLES.html"><span class="std std-doc">🧪 <code class="docutils literal notranslate"><span class="pre">EXAMPLES</span></code></span></a> | <a class="reference internal" href="THEORY.html"><span class="std std-doc">📚 <code class="docutils literal notranslate"><span class="pre">THEORY</span></code></span></a> | <a class="reference internal" href="#paper.md"><span class="xref myst">📄 <code class="docutils literal notranslate"><span class="pre">PAPER</span></code></span></a></p>
-<p><strong>Version:</strong> 1.6.2<br />
+<p><a class="reference internal" href="TAM.html"><span class="std std-doc">📘 <code class="docutils literal notranslate"><span class="pre">TAMv1</span> <span class="pre">GUIDE</span></code></span></a> | <a class="reference internal" href="THEORY.html"><span class="std std-doc">📚 <code class="docutils literal notranslate"><span class="pre">THEORY</span> <span class="pre">&amp;</span> <span class="pre">CORE</span> <span class="pre">ENGINE</span></code></span></a> | <a class="reference internal" href="EXAMPLES.html"><span class="std std-doc">🧪 <code class="docutils literal notranslate"><span class="pre">EXAMPLES</span></code></span></a> | <a class="reference internal" href="#paper.md"><span class="xref myst">📄 <code class="docutils literal notranslate"><span class="pre">PAPER</span></code></span></a></p>
+<p><strong>Version:</strong> 1.6.3<br />
 <strong>License:</strong> LGPL-3.0-or-later.<br />
 <strong>Copyright (c):</strong> 2023-2026 EDF (Electricité De France).<br />
 <strong>Copyright (c):</strong> 2023-2025 Sorbonne Université.</p>
 <p><strong>Active contributor:</strong> Yann Allioux (2025-2026)<br />
-<strong>Past contributors:</strong>  Nathan Doumèche (2023-2025) and Éloi Bedek (2024-2025)<br />
+<strong>Past contributors:</strong> Nathan Doumèche (2023-2025) and Éloi Bedek (2024-2025)<br />
 <strong>Scientific advisor:</strong> Yannig Goude</p>
 <p><a class="reference external" href="https://pypi.org/project/tam-ml/"><img alt="PyPI Version" src="https://img.shields.io/pypi/v/tam-ml.svg" /></a>
 <a class="reference external" href="https://pytorch.org/"><img alt="Powered by PyTorch" src="https://img.shields.io/badge/PyTorch-Core-ee4c2c.svg" /></a>
@@ -385,53 +390,11 @@
 <a class="reference external" href="https://www.python.org/downloads/"><img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10+-blue.svg" /></a>
 <a class="reference external" href="https://github.com/EDF-Lab/tam"><img alt="GitHub Repo stars" src="https://img.shields.io/github/stars/EDF-Lab/tam?style=social" /></a>
 <a class="reference external" href="https://doi.org/10.5281/zenodo.20543271"><img alt="DOI: TAM" src="https://zenodo.org/badge/DOI/10.5281/zenodo.20543271.svg" /></a></p>
-<p><strong>The unified framework for interpretable, physics-informed, and high-performance time series forecasting.</strong></p>
-<p>TAM gives you the transparency of standard statistical models (like linear regression and splines) with the raw processing power and scale of deep learning. Build your model using simple formula syntax, and our engine will resolve it efficiently on modern GPU architectures via PyTorch, featuring a glass-box architecture with isolated, interpretable components, robust memory management, and exact mathematical resolution.</p>
-<hr class="docutils" />
-<section id="statement-of-need-why-tam">
-<span id="-statement-of-need-why-tam"></span><h3>🎯 Statement of Need (Why TAM?)<a class="headerlink" href="#statement-of-need-why-tam" title="Link to this heading">¶</a></h3>
-<p>Traditional Generalized Additive Models (GAMs) are strictly bound by CPU limits, making them computationally intractable for massive datasets and highly complex feature topologies. Furthermore, exact dual kernel methods like Gaussian Processes suffer from a temporal scaling bottleneck, preventing them from handling long, high-frequency time series.</p>
-<p><strong>TAM bridges the gap between classical statistics and modern tensor algebra.</strong> By solving a global convex optimization problem strictly in the Primal space, TAM completely bypasses the dual inversion bottleneck. To prevent Out-Of-Memory (OOM) crashes on extreme scales, TAM’s hardware-aware dispatcher protects the system on two fronts: it utilizes <strong>Group-Chunking</strong> to safely process infinite data volumes, and automatically routes massive feature spaces to a matrix-free <strong>Sparse Conjugate Gradient</strong> solver. This allows researchers to scale interpretable learning directly within GPU/CPU caches.</p>
-</section>
-<hr class="docutils" />
-<section id="stable-framework-v1-2">
-<span id="-stable-framework-v12"></span><h3>⚙️ Stable Framework (v1.2+)<a class="headerlink" href="#stable-framework-v1-2" title="Link to this heading">¶</a></h3>
-<p>These modules form the mathematically proven, production-ready core of the framework, designed for robust industrial deployment, covered by tests and the regression suite:</p>
-<ul class="simple">
-<li><p><strong>Machine Learning for Time Series:</strong> TAM projects a matrix of exogenous features into a finite-dimensional space via basis mappings against a target.</p></li>
-<li><p><strong>Core (<code class="docutils literal notranslate"><span class="pre">StaticTAM</span></code>):</strong> Fits the optimal linear model via primal resolution, with optional joint tuning of:</p>
-<ul>
-<li><p>the ridge penalty <span class="math notranslate nohighlight">\(\lambda\)</span> using Generalized Cross-Validation (GCV),</p></li>
-<li><p>other hyperparameters via Multi-Start Coordinate Descent.</p></li>
-</ul>
-</li>
-<li><p><strong>Adaptive (<code class="docutils literal notranslate"><span class="pre">AdaptiveTAM</span></code>):</strong> Corrects residuals in real-time using parallel sliding-windows to handle concept drift.</p></li>
-<li><p><strong>Expertise (<code class="docutils literal notranslate"><span class="pre">OperaTAM</span></code>):</strong> Aggregates external expert models dynamically with mathematical regret bounds.</p></li>
-<li><p><strong>Evaluation (<code class="docutils literal notranslate"><span class="pre">BenchmarkTracker</span></code>):</strong> Tracks temporal degradation, calculates NaN-safe metrics, and analyzes residual autocorrelation.</p></li>
-<li><p><strong>Distributional &amp; Uncertainty (<code class="docutils literal notranslate"><span class="pre">statistics</span></code>):</strong> Non-Gaussian targets (Poisson, Gamma, Binomial), Location-Scale modeling, EM Mixtures, Gaussian Copulas, and rigorous risk bounding via Conformal Prediction (ACI) and Extreme Value Theory (EVT).</p></li>
-</ul>
-</section>
-<hr class="docutils" />
-<section id="experimental-research-lab-beta-exp">
-<span id="-experimental-research-lab-beta--exp"></span><h3>🔬 Experimental Research Lab (BETA / EXP)<a class="headerlink" href="#experimental-research-lab-beta-exp" title="Link to this heading">¶</a></h3>
-<p>We actively collaborate with the academic community to push the boundaries of TAMs. These modules are under active theoretical development:</p>
-<ul class="simple">
-<li><p><strong>Physics-Informed (<code class="docutils literal notranslate"><span class="pre">UniversalPhysicsEffect</span></code>) (BETA):</strong> Embeds physical laws (ODEs/PDEs) directly into the model as analytical regularization constraints.</p></li>
-<li><p><strong>Dynamic (<code class="docutils literal notranslate"><span class="pre">KalmanTAM</span></code>) (BETA):</strong> Tracks evolving behaviors and coefficients over time via an Extended Kalman Filter.</p></li>
-<li><p><strong>Hierarchy (<code class="docutils literal notranslate"><span class="pre">HierarchicalTAM</span></code>) (BETA):</strong> Optimizes parent/child series simultaneously in the Primal space (National = Sum of Regions).</p></li>
-<li><p><strong>AutoML (<code class="docutils literal notranslate"><span class="pre">AutoTAM</span></code>) (EXP):</strong> Evolutionary Search to discover optimal GAM topologies using successive halving &amp; parsimony pruning.</p></li>
-<li><p><strong>Hybrid (<code class="docutils literal notranslate"><span class="pre">NeuralTAM</span></code>) (EXP):</strong> Integrates Deep Neural Networks via orthogonal residual backfitting to capture extreme non-linearities.</p></li>
-</ul>
-</section>
-<hr class="docutils" />
-<section id="system-architecture-overview">
-<span id="-system-architecture-overview"></span><h3>🏗️ System Architecture Overview<a class="headerlink" href="#system-architecture-overview" title="Link to this heading">¶</a></h3>
-<p>The modern architecture (v1.2.1+) is divided into four distinct tiers: Data Ingestion &amp; Preprocessing, the Core Engine, the Meta-Learner Orchestrators, and Output Management.</p>
+<p><strong>Interpretable, multi-basis additive models in PyTorch — mean, quantile, and distributional forecasts in one call.</strong></p>
+<p><code class="docutils literal notranslate"><span class="pre">tam-ml</span></code> builds forecasts as a sum of readable effects: trend, seasonality, weather response, interactions, and holidays. <code class="docutils literal notranslate"><span class="pre">TAMv1</span></code> compiles your formula across four classical penalized smooth bases (P-splines, Fourier, Chebyshev polynomials, and wavelets), tunes every smoothing penalty automatically via vectorized primal REML on CPU or GPU, and blends the bases on a leak-free simplex. One call returns point forecasts, calibrated quantiles, a full predictive distribution, and exact additive effect decompositions.</p>
 <div align="center">
-  <img src="_static/architecture_diagram.png" width="1000" alt="Architecture Diagram">
+  <img src="_static/tam_v1_light.png" width="960" alt="TAMv1 Architecture: Formula Input, Multi-Basis Primal REML and Simplex Blending, Glass-Box Output">
 </div>
-<p>Raw data flows through dynamic normalizers before being processed by the <code class="docutils literal notranslate"><span class="pre">StaticTAM</span></code> core. The outputs can then be wrapped by advanced Meta-Learners (like <code class="docutils literal notranslate"><span class="pre">AdaptiveTAM</span></code> or <code class="docutils literal notranslate"><span class="pre">OperaTAM</span></code>) to handle real-world constraints like data drift, risk bounds, multi-level aggregation, and stochastic state tracking.</p>
-</section>
 <hr class="docutils" />
 <section id="installation">
 <span id="-installation"></span><h3>🛠️ Installation<a class="headerlink" href="#installation" title="Link to this heading">¶</a></h3>
@@ -439,122 +402,105 @@
 </pre></div>
 </div>
 <blockquote>
-<div><p><strong>Threads:</strong> to limit the CPU threads, set <code class="docutils literal notranslate"><span class="pre">OMP_NUM_THREADS</span></code> and <code class="docutils literal notranslate"><span class="pre">MKL_NUM_THREADS</span></code> in the environment before starting Python (see <code class="docutils literal notranslate"><span class="pre">architecture/core/04_hardware_memory.md</span></code>).</p>
-</div></blockquote>
-<blockquote>
-<div><p>⚠️ <strong>Hardware Note:</strong> TAM relies heavily on PyTorch for VRAM management and tensor acceleration. Ensure you have installed the correct PyTorch distribution (CUDA for NVIDIA, or MPS for Apple Silicon) for your specific hardware to fully leverage the framework’s GPU capabilities.</p>
+<div><p><strong>Hardware &amp; Threads:</strong> <code class="docutils literal notranslate"><span class="pre">tam-ml</span></code> runs on CPU (double precision by default) and accelerates automatically on NVIDIA CUDA or Apple Silicon (MPS) when the matching PyTorch build is installed. To control CPU threading, set <code class="docutils literal notranslate"><span class="pre">OMP_NUM_THREADS</span></code> and <code class="docutils literal notranslate"><span class="pre">MKL_NUM_THREADS</span></code> before starting Python (see <a class="reference internal" href="architecture/core/04_hardware_memory.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">architecture/core/04_hardware_memory.md</span></code></span></a>).</p>
 </div></blockquote>
 </section>
 <hr class="docutils" />
-<section id="the-dictionary-of-effects">
-<span id="-the-dictionary-of-effects"></span><h3>🧩 The Dictionary of Effects<a class="headerlink" href="#the-dictionary-of-effects" title="Link to this heading">¶</a></h3>
-<p>TAM is designed as a framework where you build models by summing generic “Effects”.</p>
-<p>To understand the deep mathematical behavior of the framework, click on any effect to read its complete theoretical documentation (including its mapping function and structural penalty):
-<strong><a class="reference internal" href="math/spectrum/LINEAR.html"><span class="std std-doc">Linear</span></a></strong> / <strong><a class="reference internal" href="math/spectrum/FOURIER.html"><span class="std std-doc">Fourier</span></a></strong> / <strong><a class="reference internal" href="math/spectrum/SPLINES.html"><span class="std std-doc">Spline</span></a></strong> / <strong><a class="reference internal" href="math/spectrum/CHEBYSHEV.html"><span class="std std-doc">Chebyshev</span></a></strong> / <strong><a class="reference internal" href="math/spectrum/CATEGORICAL.html"><span class="std std-doc">Categorical</span></a></strong> / <strong><a class="reference internal" href="math/spectrum/CROSS_TENSOR.html"><span class="std std-doc">Interaction</span></a></strong> / <strong><a class="reference internal" href="math/spectrum/RBF.html"><span class="std std-doc">RBF</span></a></strong> / <strong><a class="reference internal" href="math/spectrum/NEURAL.html"><span class="std std-doc">Neural</span></a></strong> / <strong><a class="reference internal" href="math/spectrum/TREE.html"><span class="std std-doc">Tree</span></a></strong> / <strong><a class="reference internal" href="math/spectrum/LINEAR_TREE.html"><span class="std std-doc">Linear Tree</span></a></strong> / <strong><a class="reference internal" href="math/spectrum/WAVELETS.html"><span class="std std-doc">Wavelet</span></a></strong> / <strong><a class="reference internal" href="math/spectrum/PID.html"><span class="std std-doc">PID</span></a></strong> / <strong><a class="reference internal" href="math/spectrum/PHYSICS_PIKL.html"><span class="std std-doc">Physics</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/SIGNATURE.html"><span class="std std-doc">Signature</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/SINGLE_INDEX.html"><span class="std std-doc">Single-Index</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/KAN.html"><span class="std std-doc">KAN</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/THERMAL_INERTIA.html"><span class="std std-doc">Thermal Inertia</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/DEGREE_DAY.html"><span class="std std-doc">Degree Days</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/WARPED_CALENDAR.html"><span class="std std-doc">Warped Calendar</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/MACRO_TREND.html"><span class="std std-doc">Macro Trend</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/TEMPORAL_OPERATOR.html"><span class="std std-doc">Temporal Operators</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/PATCH_BASIS.html"><span class="std std-doc">Patch Basis</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/FOUNDATION.html"><span class="std std-doc">Foundation Basis</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/KOOPMAN_DMD.html"><span class="std std-doc">Koopman EDMD</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/PRIOR_SPECTRAL.html"><span class="std std-doc">Prior Spectral</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/HIPPO_SSM.html"><span class="std std-doc">HiPPO SSM</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/TRANSFORMER_FAVOR.html"><span class="std std-doc">Performer Attention</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/BISPECTRUM.html"><span class="std std-doc">Bispectrum</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/WAVELET_SCATTERING.html"><span class="std std-doc">Wavelet Scattering</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/T_JEPA.html"><span class="std std-doc">T-JEPA</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/FNO.html"><span class="std std-doc">FNO</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/HURST.html"><span class="std std-doc">Hurst fGn</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/FRACTIONAL_PHYSICS.html"><span class="std std-doc">Fractional Physics</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/EXU.html"><span class="std std-doc">ExU Neural</span></a></strong> (BETA)
-/ <strong><a class="reference internal" href="math/spectrum/SSA.html"><span class="std std-doc">SSA</span></a></strong> (BETA)</p>
-</section>
-<hr class="docutils" />
-<section id="quick-start">
-<span id="-quick-start"></span><h3>🚀 Quick Start<a class="headerlink" href="#quick-start" title="Link to this heading">¶</a></h3>
-<p>Fit a standard interpretable model on historical data using an R-style formula syntax.</p>
-<blockquote>
-<div><p>💡<strong>For Scikit-Learn Users:</strong> You do not need to manually split your target <code class="docutils literal notranslate"><span class="pre">y</span></code> and feature matrix <code class="docutils literal notranslate"><span class="pre">X</span></code>. The framework parses the formula string to dynamically extract the target and build the tensor matrices directly from your Pandas DataFrame.</p>
-</div></blockquote>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">tam</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ta</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">importlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">resources</span>
+<section id="quickstart">
+<span id="-quickstart"></span><h3>🚀 Quickstart<a class="headerlink" href="#quickstart" title="Link to this heading">¶</a></h3>
+<p>Write one readable formula with <code class="docutils literal notranslate"><span class="pre">e()</span></code> for smooth effects; <code class="docutils literal notranslate"><span class="pre">TAMv1</span></code> handles basis expansion, REML smoothing, validation blending, and out-of-distribution scale guarding automatically.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">tam</span><span class="w"> </span><span class="kn">import</span> <span class="n">TAMv1</span>
 
-<span class="c1"># 1. Load Data</span>
-<span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">resources</span><span class="o">.</span><span class="n">files</span><span class="p">(</span><span class="s1">'tam.data'</span><span class="p">)</span><span class="o">.</span><span class="n">joinpath</span><span class="p">(</span><span class="s1">'airpassengers.csv'</span><span class="p">))</span><span class="o">.</span><span class="n">dropna</span><span class="p">()</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-<span class="n">df</span><span class="p">[</span><span class="s1">'date'</span><span class="p">]</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_datetime</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s1">'date'</span><span class="p">])</span>
-<span class="n">d_dict</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'train'</span><span class="p">:</span> <span class="n">df</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:</span><span class="o">-</span><span class="mi">24</span><span class="p">],</span> <span class="s1">'test'</span><span class="p">:</span> <span class="n">df</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="o">-</span><span class="mi">24</span><span class="p">:]}</span>
+<span class="n">formula</span> <span class="o">=</span> <span class="s2">"load ~ e(temperature) + e(doy, cyclic=True) + holiday"</span>
 
-<span class="c1"># 2. Define competing architectures via formulas</span>
-<span class="n">f1</span> <span class="o">=</span> <span class="s2">"log_passengers ~ c(month, topo='fourier', ap=-8.0) + l(lag_log_passengers, ap=-30.0)"</span>
-<span class="n">f2</span> <span class="o">=</span> <span class="s2">"log_passengers ~ n(month) + l(lag_log_passengers, ap=-30.0)"</span>
+<span class="c1"># Fit mean, quantiles (q_05 ... q_95), and heteroscedastic distribution in one call</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">TAMv1</span><span class="p">(</span><span class="n">formula</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">)</span>
+<span class="n">pred</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">test</span><span class="p">)</span>              <span class="c1"># y_pred, q_05, q_10, q_50, q_90, q_95, sigma</span>
 
-<span class="c1"># 3. Fit and predict standard models</span>
-<span class="n">df</span><span class="p">[</span><span class="s1">'E1'</span><span class="p">]</span> <span class="o">=</span> <span class="n">ta</span><span class="o">.</span><span class="n">StaticTAM</span><span class="p">(</span><span class="n">formula</span><span class="o">=</span><span class="n">f1</span><span class="p">,</span> <span class="n">date_col</span><span class="o">=</span><span class="s2">"date"</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">d_dict</span><span class="p">[</span><span class="s1">'train'</span><span class="p">])</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">df</span><span class="p">)[</span><span class="s2">"Estimatedlog_passengers"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
-<span class="n">df</span><span class="p">[</span><span class="s1">'E2'</span><span class="p">]</span> <span class="o">=</span> <span class="n">ta</span><span class="o">.</span><span class="n">StaticTAM</span><span class="p">(</span><span class="n">formula</span><span class="o">=</span><span class="n">f2</span><span class="p">,</span> <span class="n">date_col</span><span class="o">=</span><span class="s2">"date"</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">d_dict</span><span class="p">[</span><span class="s1">'train'</span><span class="p">])</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">df</span><span class="p">)[</span><span class="s2">"Estimatedlog_passengers"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
-
-<span class="c1"># 4. Dynamically aggregate experts using OperaTAM</span>
-<span class="n">opera</span> <span class="o">=</span> <span class="n">ta</span><span class="o">.</span><span class="n">OperaTAM</span><span class="p">(</span><span class="s2">"log_passengers ~ l(E1) + l(E2)"</span><span class="p">,</span> <span class="n">algorithm</span><span class="o">=</span><span class="s1">'MLPOL'</span><span class="p">,</span> <span class="n">date_col</span><span class="o">=</span><span class="s1">'date'</span><span class="p">,</span> <span class="n">horizon_steps</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
-<span class="n">df</span><span class="p">[</span><span class="s1">'OPERA'</span><span class="p">]</span> <span class="o">=</span> <span class="n">opera</span><span class="o">.</span><span class="n">predict_online</span><span class="p">(</span><span class="n">df</span><span class="p">)[</span><span class="s1">'prediction_opera'</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
-
-<span class="c1"># Option B (Production): Train on history, apply frozen weights to the future</span>
-<span class="c1"># opera.fit(d_dict['train'])</span>
-<span class="c1"># test_predictions = opera.predict(d_dict['test'])</span>
-
-<span class="c1"># 5. Evaluate and plot</span>
-<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">col</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"Expert 1"</span><span class="p">,</span> <span class="s2">"E1"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"Expert 2"</span><span class="p">,</span> <span class="s2">"E2"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"OPERA"</span><span class="p">,</span> <span class="s2">"OPERA"</span><span class="p">)]:</span>
-    <span class="n">tr</span> <span class="o">=</span> <span class="n">ta</span><span class="o">.</span><span class="n">BenchmarkTracker</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
-    <span class="n">tr</span><span class="o">.</span><span class="n">y_pred_full</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
-    <span class="n">tr</span><span class="o">.</span><span class="n">slice_and_evaluate</span><span class="p">(</span><span class="n">d_dict</span><span class="p">,</span> <span class="n">target_col</span><span class="o">=</span><span class="s1">'value'</span><span class="p">)</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">] Test MAPE: </span><span class="si">{</span><span class="n">tr</span><span class="o">.</span><span class="n">get_metric</span><span class="p">(</span><span class="s1">'test'</span><span class="p">,</span><span class="w"> </span><span class="s1">'MAPE'</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">%"</span><span class="p">)</span>
-
-<span class="n">opera</span><span class="o">.</span><span class="n">plot_weights</span><span class="p">(</span><span class="n">df</span><span class="o">=</span><span class="n">df</span><span class="p">)</span>
+<span class="c1"># Inspect every additive effect and the fitted model</span>
+<span class="n">effects</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">decompose</span><span class="p">(</span><span class="n">test</span><span class="p">)</span>         <span class="c1"># term-by-term contributions summing to the forecast</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">describe</span><span class="p">())</span>                 <span class="c1"># readable report (strategy, compiled formulas, blend weights)</span>
 </pre></div>
 </div>
+<p>Common one-line variants:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Point forecast only (fastest)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">TAMv1</span><span class="p">(</span><span class="n">formula</span><span class="p">,</span> <span class="n">quantiles</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">distributional</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">)</span>
+
+<span class="c1"># One model per group (e.g. half-hour of day) with chronological splits</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">TAMv1</span><span class="p">(</span><span class="n">formula</span> <span class="o">+</span> <span class="s2">" | tod"</span><span class="p">,</span> <span class="n">date_col</span><span class="o">=</span><span class="s2">"date"</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">)</span>
+
+<span class="c1"># Let an unseen-validation tournament choose between holdout-refit and cross-validation</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">TAMv1</span><span class="p">(</span><span class="n">formula</span><span class="p">,</span> <span class="n">strategy</span><span class="o">=</span><span class="s2">"select"</span><span class="p">,</span> <span class="n">date_col</span><span class="o">=</span><span class="s2">"date"</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Read the full <strong><code class="docutils literal notranslate"><span class="pre">TAMv1</span></code> User Guide</strong> in <a class="reference internal" href="TAM.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">TAM.md</span></code></span></a> for formula syntax (<code class="docutils literal notranslate"><span class="pre">e(x,</span> <span class="pre">y)</span></code>, <code class="docutils literal notranslate"><span class="pre">e(x):group</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span> <span class="pre">~</span> <span class="pre">.</span></code>), knot placement (<code class="docutils literal notranslate"><span class="pre">placement=&quot;quantile&quot;</span></code>), target transforms (<code class="docutils literal notranslate"><span class="pre">log</span></code>, <code class="docutils literal notranslate"><span class="pre">asinh</span></code>, <code class="docutils literal notranslate"><span class="pre">logit</span></code>, <code class="docutils literal notranslate"><span class="pre">boxcox</span></code>, <code class="docutils literal notranslate"><span class="pre">growth</span></code>), <code class="docutils literal notranslate"><span class="pre">scale_guard</span></code>, <code class="docutils literal notranslate"><span class="pre">cdf()</span></code>, <code class="docutils literal notranslate"><span class="pre">crps()</span></code>, and <code class="docutils literal notranslate"><span class="pre">anomaly_score()</span></code>.</p>
 </section>
 <hr class="docutils" />
-<section id="project-structure-documentation">
-<span id="-project-structure--documentation"></span><h3>📂 Project Structure &amp; Documentation<a class="headerlink" href="#project-structure-documentation" title="Link to this heading">¶</a></h3>
+<section id="tamv1-and-the-unified-tam-architecture">
+<span id="-tamv1-and-the-unified-tam-architecture"></span><h3>🏗️ <code class="docutils literal notranslate"><span class="pre">TAMv1</span></code> and the Unified <code class="docutils literal notranslate"><span class="pre">TAM</span></code> Architecture<a class="headerlink" href="#tamv1-and-the-unified-tam-architecture" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">tam-ml</span></code> exposes two high-level entry points so scientific reproducibility and future algorithmic evolution never collide:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Entry Point</p></th>
+<th class="head"><p>Role</p></th>
+<th class="head"><p>Defaults</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong><code class="docutils literal notranslate"><span class="pre">TAMv1(formula,</span> <span class="pre">...)</span></code></strong></p></td>
+<td><p>Frozen scientific preset (<code class="docutils literal notranslate"><span class="pre">TAM(method=&quot;v1&quot;,</span> <span class="pre">...)</span></code>). Multi-basis penalized additive regression for mean, quantile, and distributional outputs.</p></td>
+<td><p><strong>Frozen permanently</strong> — identical model behavior across future releases.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong><code class="docutils literal notranslate"><span class="pre">TAM(method=...,</span> <span class="pre">...)</span></code></strong></p></td>
+<td><p>General evolving entry point hosting current and upcoming methods (<code class="docutils literal notranslate"><span class="pre">&quot;v1&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;static&quot;</span></code>, and future online/adaptive, state-space, and hierarchical presets).</p></td>
+<td><p>May improve over time as new methods graduate from the research engine.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="what-tamv1-gives-you-out-of-the-box">
+<h4>What <code class="docutils literal notranslate"><span class="pre">TAMv1</span></code> Gives You Out of the Box<a class="headerlink" href="#what-tamv1-gives-you-out-of-the-box" title="Link to this heading">¶</a></h4>
 <ul class="simple">
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">src/tam/</span></code></strong> - 🐍 SOURCE CODE</p></li>
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">math/</span></code></strong> - 🧠 THE “WHY”: Mathematical theory, theorems, and RKHS equations.</p></li>
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">architecture/</span></code></strong> - 💻 THE “HOW”: PyTorch OOP, VRAM management, and code extraction.</p></li>
+<li><p><strong>Four complementary smooth families (<code class="docutils literal notranslate"><span class="pre">s</span></code>, <code class="docutils literal notranslate"><span class="pre">f</span></code>, <code class="docutils literal notranslate"><span class="pre">p</span></code>, <code class="docutils literal notranslate"><span class="pre">w</span></code>):</strong> P-splines, Fourier harmonics, Chebyshev polynomials, and Ricker wavelets — combined per head via leak-free validation simplex weights.</p></li>
+<li><p><strong>Three coherent regression heads:</strong> Exponential-family mean (<code class="docutils literal notranslate"><span class="pre">gaussian</span></code>, <code class="docutils literal notranslate"><span class="pre">poisson</span></code>, <code class="docutils literal notranslate"><span class="pre">gamma</span></code>, <code class="docutils literal notranslate"><span class="pre">binomial</span></code>, <code class="docutils literal notranslate"><span class="pre">negative_binomial</span></code>, <code class="docutils literal notranslate"><span class="pre">tweedie</span></code>), multi-quantile (<code class="docutils literal notranslate"><span class="pre">expectile</span></code> or mixture inversion), and location-scale distributional prediction with <code class="docutils literal notranslate"><span class="pre">scale_guard=True</span></code>.</p></li>
+<li><p><strong>Vectorized primal REML:</strong> Closed-form primal solves with analytic Newton REML on CPU and GPU, avoiding the <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span> dual kernel bottleneck and out-of-memory failures via automatic chunking.</p></li>
+<li><p><strong>Glass-box interpretability:</strong> Exact additive decomposition (<code class="docutils literal notranslate"><span class="pre">decompose()</span></code>), effective degrees of freedom (<code class="docutils literal notranslate"><span class="pre">edf()</span></code>), and plain-text reporting (<code class="docutils literal notranslate"><span class="pre">describe()</span></code>).</p></li>
 </ul>
-<p>Read the full documentation:</p>
+</section>
+</section>
+<hr class="docutils" />
+<section id="low-level-core-engine-research-lab">
+<span id="-low-level-core-engine--research-lab"></span><h3>⚙️ Low-Level Core Engine &amp; Research Lab<a class="headerlink" href="#low-level-core-engine-research-lab" title="Link to this heading">¶</a></h3>
+<p>Need direct control over individual effects, online drift tracking, or experimental research modules? The underlying engine remains directly accessible in <code class="docutils literal notranslate"><span class="pre">tam.model</span></code> and is documented in full in <strong><a class="reference internal" href="THEORY.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">THEORY.md</span></code></span></a></strong>:</p>
 <ul class="simple">
-<li><p><strong><a class="reference internal" href="math/core/01_primal_model.html"><span class="std std-doc">🧠 The Math (The “Why”)</span></a>:</strong> Deep dive into the Primal Solver, Sobolev Spaces, and RKHS.</p></li>
-<li><p><strong><a class="reference internal" href="architecture/core/01_additive_api.html"><span class="std std-doc">💻 The Architecture (The “How”)</span></a>:</strong> Explore the Object-Oriented PyTorch implementation and OOM-safe memory dispatching.</p></li>
-<li><p><strong><a class="reference internal" href="EXAMPLES.html"><span class="std std-doc">🧪 Gallery of Examples</span></a>:</strong> Runnable scripts covering Finance, Energy, Medicine, and Physics.</p></li>
+<li><p><strong>Core Primal Solver (<code class="docutils literal notranslate"><span class="pre">StaticTAM</span></code>):</strong> Single-basis primal P-WLS / IRLS solver, custom penalty grids, simultaneous Gaussian location-scale (<code class="docutils literal notranslate"><span class="pre">solver=&quot;joint_efs&quot;</span></code>), EM mixtures, copulas, conformal prediction (<code class="docutils literal notranslate"><span class="pre">ConformalDistributionalTAM</span></code>), and extreme-value tails (<code class="docutils literal notranslate"><span class="pre">fit_gpd_tail</span></code>).</p></li>
+<li><p><strong>Meta-Learners &amp; Research Lab:</strong> Online sliding-window adaptation (<code class="docutils literal notranslate"><span class="pre">AdaptiveTAM</span></code>), dynamic expert aggregation (<code class="docutils literal notranslate"><span class="pre">OperaTAM</span></code> / <code class="docutils literal notranslate"><span class="pre">HierarchicalOperaTAM</span></code>), state-space Kalman tracking (<code class="docutils literal notranslate"><span class="pre">KalmanTAM</span></code> [BETA]), hierarchical reconciliation (<code class="docutils literal notranslate"><span class="pre">HierarchicalTAM</span></code> [BETA]), deep backfitting (<code class="docutils literal notranslate"><span class="pre">NeuralTAM</span></code> [EXP]), AutoML (<code class="docutils literal notranslate"><span class="pre">AutoTAM</span></code> [EXP]), and the 35-effect Spectrum (including physics-informed <code class="docutils literal notranslate"><span class="pre">phys()</span></code> PDEs, trees, RBFs, signatures, and spectral operators).</p></li>
 </ul>
 </section>
 <hr class="docutils" />
-<section id="project-community">
-<span id="-project--community"></span><h3>👥 Project &amp; Community<a class="headerlink" href="#project-community" title="Link to this heading">¶</a></h3>
+<section id="documentation-reproducibility">
+<span id="-documentation--reproducibility"></span><h3>📂 Documentation &amp; Reproducibility<a class="headerlink" href="#documentation-reproducibility" title="Link to this heading">¶</a></h3>
 <ul class="simple">
-<li><p><strong><a class="reference internal" href="AUTHORS.html"><span class="std std-doc">👥 Authors &amp; Contributions</span></a>:</strong> Meet the team behind TAM.</p></li>
-<li><p><strong><a class="reference internal" href="ACKNOWLEDGEMENTS.html"><span class="std std-doc">🔬 Scientific Background &amp; Acknowledgements</span></a>:</strong> Academic references and BibTeX for the foundational papers.</p></li>
-<li><p><strong><a class="reference internal" href="CONTRIBUTING.html"><span class="std std-doc">🤝 Contributing</span></a>:</strong> Read our strict Mirror Architecture guidelines before submitting a PR.</p></li>
+<li><p><strong><a class="reference internal" href="TAM.html"><span class="std std-doc">📘 <code class="docutils literal notranslate"><span class="pre">TAMv1</span></code> User Guide</span></a>:</strong> Complete reference for <code class="docutils literal notranslate"><span class="pre">TAMv1</span></code> formulas, strategies, transforms, and diagnostics.</p></li>
+<li><p><strong><a class="reference internal" href="THEORY.html"><span class="std std-doc">📚 Theory, Core Engine &amp; Effects Cheatsheet</span></a>:</strong> Primal equations, low-level <code class="docutils literal notranslate"><span class="pre">StaticTAM</span></code>, Meta-Learners, and the full 35-effect Spectrum (the effect classes exported by <code class="docutils literal notranslate"><span class="pre">tam.model.spectrum</span></code>, <code class="docutils literal notranslate"><span class="pre">BaseEffect</span></code> aside).</p></li>
+<li><p><strong><a class="reference internal" href="EXAMPLES.html"><span class="std std-doc">🧪 Gallery of Examples</span></a>:</strong> Runnable scripts across Energy, Finance, Medicine, and Physics.</p></li>
+<li><p><strong><a class="reference internal" href="math/core/01_primal_model.html"><span class="std std-doc">🧠 Math Proofs</span></a></strong> | <strong><a class="reference internal" href="architecture/core/01_additive_api.html"><span class="std std-doc">💻 PyTorch Architecture</span></a></strong> — strict Mirror Architecture separating theory from engineering.</p></li>
+<li><p><strong><a class="reference internal" href="AUTHORS.html"><span class="std std-doc">👥 Authors</span></a></strong> | <strong><a class="reference internal" href="ACKNOWLEDGEMENTS.html"><span class="std std-doc">🔬 Acknowledgements</span></a></strong> | <strong><a class="reference internal" href="CONTRIBUTING.html"><span class="std std-doc">🤝 Contributing</span></a></strong> | <strong><a class="reference internal" href="CHANGELOG.html"><span class="std std-doc">🆕 Changelog</span></a></strong></p></li>
 </ul>
 </section>
 <hr class="docutils" />
 <section id="citation">
 <h3>Citation<a class="headerlink" href="#citation" title="Link to this heading">¶</a></h3>
-<p>If you use these packages in your research, please cite them using their permanent archives:</p>
+<p>If you use <code class="docutils literal notranslate"><span class="pre">tam-ml</span></code> in your research, please cite the archived release:</p>
 <ul class="simple">
-<li><p><strong>TAM:</strong> <a class="reference external" href="https://doi.org/10.5281/zenodo.20543271">https://doi.org/10.5281/zenodo.20543271</a></p></li>
+<li><p><strong>TAM (All versions):</strong> <a class="reference external" href="https://doi.org/10.5281/zenodo.20543271">https://doi.org/10.5281/zenodo.20543271</a></p></li>
 </ul>
-<p><strong>TAM</strong></p>
 <div class="highlight-bibtex notranslate"><div class="highlight"><pre><span></span><span class="nc">@misc</span><span class="p">{</span><span class="nl">tam2026package</span><span class="p">,</span>
-<span class="w">  </span><span class="na">title</span><span class="p">=</span><span class="s">{TAM: Time series Additive Model (v1.6.2)}</span><span class="p">,</span>
+<span class="w">  </span><span class="na">title</span><span class="p">=</span><span class="s">{TAM: Time series Additive Model (v1.6.3)}</span><span class="p">,</span>
 <span class="w">  </span><span class="na">author</span><span class="p">=</span><span class="s">{Allioux, Yann and Goude, Yannig}</span><span class="p">,</span>
 <span class="w">  </span><span class="na">year</span><span class="p">=</span><span class="s">{2026}</span><span class="p">,</span>
-<span class="w">  </span><span class="na">doi</span><span class="p">=</span><span class="s">{10.5281/zenodo.24469018}</span><span class="p">,</span>
+<span class="w">  </span><span class="na">doi</span><span class="p">=</span><span class="s">{10.5281/zenodo.24801910}</span><span class="p">,</span>
 <span class="w">  </span><span class="na">note</span><span class="p">=</span><span class="s">{With foundational WeaKL research by Nathan Doumèche, and tensorisation and adaptive model contributions by Éloi Bedek}</span>
 <span class="p">}</span>
 </pre></div>
@@ -562,7 +508,6 @@
 <ul class="simple">
 <li><p><strong>FORCE Dataset:</strong> <a class="reference external" href="https://doi.org/10.5281/zenodo.21109133">https://doi.org/10.5281/zenodo.21109133</a></p></li>
 </ul>
-<p><strong>FORCE Dataset</strong></p>
 <div class="highlight-bibtex notranslate"><div class="highlight"><pre><span></span><span class="nc">@dataset</span><span class="p">{</span><span class="nl">force2026dataset</span><span class="p">,</span>
 <span class="w">  </span><span class="na">title</span><span class="p">=</span><span class="s">{FORCE Dataset: French Open Research Catalogue of Energy - 2026 Snapshot}</span><span class="p">,</span>
 <span class="w">  </span><span class="na">author</span><span class="p">=</span><span class="s">{Allioux, Yann and Goude, Yannig}</span><span class="p">,</span>
@@ -578,16 +523,8 @@
 <section id="issues-support">
 <span id="-issues--support"></span><h3>🐛 Issues &amp; Support<a class="headerlink" href="#issues-support" title="Link to this heading">¶</a></h3>
 <ul class="simple">
-<li><p>Found a bug or VRAM leak? Please open an <strong>Issue</strong> on our repository with a minimal reproducible example.</p></li>
-<li><p>Have a question about the math? Check the <a class="reference internal" href="THEORY.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">📚</span> <span class="pre">THEORY</span></code></span></a> manual or start a <strong>Discussion</strong>.</p></li>
-</ul>
-</section>
-<hr class="docutils" />
-<section id="status-flags">
-<h3>Status Flags<a class="headerlink" href="#status-flags" title="Link to this heading">¶</a></h3>
-<ul class="simple">
-<li><p><strong>(BETA)</strong>: Active research module. Mostly functional but not fully validated.</p></li>
-<li><p><strong>(EXP)</strong>: Experimental or incomplete. May not function reliably.</p></li>
+<li><p>Found a bug or VRAM issue? Open an <strong>Issue</strong> on GitHub with a minimal reproducible example.</p></li>
+<li><p>Questions about modeling or theory? Check <a class="reference internal" href="TAM.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">TAM.md</span></code></span></a>, <a class="reference internal" href="THEORY.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">THEORY.md</span></code></span></a>, or start a <strong>Discussion</strong>.</p></li>
 </ul>
 </section>
 </section>
@@ -660,18 +597,16 @@
             <ul>
 <li><a class="reference internal" href="#">Time series Additive Model (TAM) Official Documentation</a><ul>
 <li><a class="reference internal" href="#tam-time-series-additive-model">TAM (Time series Additive Model)</a><ul>
-<li><a class="reference internal" href="#statement-of-need-why-tam">🎯 Statement of Need (Why TAM?)</a></li>
-<li><a class="reference internal" href="#stable-framework-v1-2">⚙️ Stable Framework (v1.2+)</a></li>
-<li><a class="reference internal" href="#experimental-research-lab-beta-exp">🔬 Experimental Research Lab (BETA / EXP)</a></li>
-<li><a class="reference internal" href="#system-architecture-overview">🏗️ System Architecture Overview</a></li>
 <li><a class="reference internal" href="#installation">🛠️ Installation</a></li>
-<li><a class="reference internal" href="#the-dictionary-of-effects">🧩 The Dictionary of Effects</a></li>
-<li><a class="reference internal" href="#quick-start">🚀 Quick Start</a></li>
-<li><a class="reference internal" href="#project-structure-documentation">📂 Project Structure &amp; Documentation</a></li>
-<li><a class="reference internal" href="#project-community">👥 Project &amp; Community</a></li>
+<li><a class="reference internal" href="#quickstart">🚀 Quickstart</a></li>
+<li><a class="reference internal" href="#tamv1-and-the-unified-tam-architecture">🏗️ <code class="docutils literal notranslate"><span class="pre">TAMv1</span></code> and the Unified <code class="docutils literal notranslate"><span class="pre">TAM</span></code> Architecture</a><ul>
+<li><a class="reference internal" href="#what-tamv1-gives-you-out-of-the-box">What <code class="docutils literal notranslate"><span class="pre">TAMv1</span></code> Gives You Out of the Box</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#low-level-core-engine-research-lab">⚙️ Low-Level Core Engine &amp; Research Lab</a></li>
+<li><a class="reference internal" href="#documentation-reproducibility">📂 Documentation &amp; Reproducibility</a></li>
 <li><a class="reference internal" href="#citation">Citation</a></li>
 <li><a class="reference internal" href="#issues-support">🐛 Issues &amp; Support</a></li>
-<li><a class="reference internal" href="#status-flags">Status Flags</a></li>
 </ul>
 </li>
 </ul>
@@ -685,7 +620,7 @@
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="_static/documentation_options.js?v=452006c5"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

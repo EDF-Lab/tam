@@ -3,11 +3,11 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="The Spline Effect (P-Splines)" href="SPLINES.html"><link rel="prev" title="One Atom, Many Statistics: The Statistics API" href="../core/07_the_statistics_api.html">
+<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="The Spline Effect (P-Splines)" href="SPLINES.html"><link rel="prev" title="Simplex Aggregation of the Bases" href="../estimators/02_simplex_aggregation.html">
         <link rel="prefetch" href="../../_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>The Linear Effect (Ridge Regression) - TAM 1.6.2 documentation</title>
+        <title>The Linear Effect (Ridge Regression) - TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="../../_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul class="current">
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -384,31 +389,32 @@
 </section>
 <section id="optimal-penalization">
 <h2>Optimal Penalization<a class="headerlink" href="#optimal-penalization" title="Link to this heading">¶</a></h2>
-<p>To bound the hypothesis space, we apply Tikhonov (Ridge) regularization <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id44" title="Arthur E Hoerl and Robert W Kennard. Ridge regression: biased estimation for nonorthogonal problems. Technometrics, 12(1):55–67, 1970.">Hoerl and Kennard, 1970</a>, <a class="reference internal" href="../../bibliography.html#id72" title="Andrey Nikolayevich Tikhonov and others. On the stability of inverse problems. Dokl. Akad. Nauk SSSR, 39(5):195–198, 1943.">Tikhonov and others, 1943</a>]</span>. The structural penalty sub-matrix is defined as a scaled identity matrix, <span class="math notranslate nohighlight">\(P_{lin} = \lambda I\)</span> (where <span class="math notranslate nohighlight">\(\lambda\)</span> represents the penalty weight, classically denoted as <span class="math notranslate nohighlight">\(\lambda\)</span>). Consequently, the penalty evaluated within the global unified risk translates exactly to the squared <span class="math notranslate nohighlight">\(L_2\)</span> norm of the linear coefficients:</p>
+<p>To bound the hypothesis space, we apply Tikhonov (Ridge) regularization <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id45" title="Arthur E Hoerl and Robert W Kennard. Ridge regression: biased estimation for nonorthogonal problems. Technometrics, 12(1):55–67, 1970.">Hoerl and Kennard, 1970</a>, <a class="reference internal" href="../../bibliography.html#id73" title="Andrey Nikolayevich Tikhonov and others. On the stability of inverse problems. Dokl. Akad. Nauk SSSR, 39(5):195–198, 1943.">Tikhonov and others, 1943</a>]</span>. The structural penalty sub-matrix is defined as a scaled identity matrix, <span class="math notranslate nohighlight">\(P_{lin} = \lambda I\)</span> (where <span class="math notranslate nohighlight">\(\lambda\)</span> represents the penalty weight, classically denoted as <span class="math notranslate nohighlight">\(\lambda\)</span>). Consequently, the penalty evaluated within the global unified risk translates exactly to the squared <span class="math notranslate nohighlight">\(L_2\)</span> norm of the linear coefficients:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[||P_{lin}^{1/2} \theta_{lin}||_2^2 = \lambda ||\theta_{lin}||_2^2\]</div>
 </div>
+<p><img alt="The linear column along a cold wave, and its ridge penalty" src="../../_images/linear_geometry.png" /></p>
 </section>
 <section id="rkhs-eligibility">
 <h2>RKHS Eligibility<a class="headerlink" href="#rkhs-eligibility" title="Link to this heading">¶</a></h2>
-<p>This direct projection corresponds precisely to the homogeneous Dot Product Kernel (or Linear Kernel), defined as <span class="math notranslate nohighlight">\(k(x, x') = \langle x, x' \rangle = x^\top x'\)</span> <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id78" title="Carl Edward Rasmussen and Christopher KI Williams. Gaussian processes for machine learning. Volume 2. MIT press Cambridge, MA, 2006.">Rasmussen and Williams, 2006</a>]</span>.</p>
+<p>This direct projection corresponds precisely to the homogeneous Dot Product Kernel (or Linear Kernel), defined as <span class="math notranslate nohighlight">\(k(x, x') = \langle x, x' \rangle = x^\top x'\)</span> <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id79" title="Carl Edward Rasmussen and Christopher KI Williams. Gaussian processes for machine learning. Volume 2. MIT press Cambridge, MA, 2006.">Rasmussen and Williams, 2006</a>]</span>.</p>
 <p>By equipping the standard Euclidean space with the strictly positive definite penalty norm induced by <span class="math notranslate nohighlight">\(\lambda I\)</span>, the coefficients are rigorously bounded. This guarantees that the linear mapping satisfies Mercer’s conditions, formally operating as a valid, finite-dimensional Reproducing Kernel Hilbert Space (RKHS). The framework mathematically ensures the strict invertibility of the global covariance matrix <span class="math notranslate nohighlight">\(\left( \Phi^\top \Lambda^\top \Lambda \Phi + T_{\text{eff}} P \right)\)</span>. This stabilizes the global matrix resolution, entirely preventing numerical singularities without artificially suppressing the linear signal.</p>
 </section>
 <section id="raw-covariates-and-varying-coefficients">
 <h2>Raw Covariates and Varying Coefficients<a class="headerlink" href="#raw-covariates-and-varying-coefficients" title="Link to this heading">¶</a></h2>
-<p>Every feature is normalised to <span class="math notranslate nohighlight">\([-1,1]\)</span> before it reaches an effect. For a covariate <span class="math notranslate nohighlight">\(z\)</span> that multiplies a smooth, <span class="math notranslate nohighlight">\(f(x)\,z\)</span> (a varying coefficient <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id41" title="Trevor Hastie and Robert Tibshirani. Varying-coefficient models. Journal of the Royal Statistical Society Series B: Statistical Methodology, 55(4):757–779, 1993.">Hastie and Tibshirani, 1993</a>]</span>: the slope in <span class="math notranslate nohighlight">\(z\)</span> depends on <span class="math notranslate nohighlight">\(x\)</span>), this normalisation replaces <span class="math notranslate nohighlight">\(z\)</span> by <span class="math notranslate nohighlight">\(\tilde z=az+b\)</span>, and the term becomes <span class="math notranslate nohighlight">\(f(x)\,(az+b)=a\,f(x)z+b\,f(x)\)</span>: the shift <span class="math notranslate nohighlight">\(b\)</span> adds a copy of <span class="math notranslate nohighlight">\(f(x)\)</span> that the model has to separate from the main effect of <span class="math notranslate nohighlight">\(x\)</span>, and the surface is no longer zero where <span class="math notranslate nohighlight">\(z=0\)</span>. Keeping <span class="math notranslate nohighlight">\(z\)</span> as it is, <span class="math notranslate nohighlight">\(\phi_{lin}(z)=z\)</span>, makes the interaction exactly <span class="math notranslate nohighlight">\(f(x)\,z\)</span>, so that it vanishes with <span class="math notranslate nohighlight">\(z\)</span> and the coefficient function <span class="math notranslate nohighlight">\(f\)</span> is the slope in the units of <span class="math notranslate nohighlight">\(z\)</span>. The price is that the penalty on the slope is no longer scale free: it acts on the raw units of <span class="math notranslate nohighlight">\(z\)</span>.</p>
+<p>Every feature is normalised to <span class="math notranslate nohighlight">\([-1,1]\)</span> before it reaches an effect. For a covariate <span class="math notranslate nohighlight">\(z\)</span> that multiplies a smooth, <span class="math notranslate nohighlight">\(f(x)\,z\)</span> (a varying coefficient <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id42" title="Trevor Hastie and Robert Tibshirani. Varying-coefficient models. Journal of the Royal Statistical Society Series B: Statistical Methodology, 55(4):757–779, 1993.">Hastie and Tibshirani, 1993</a>]</span>: the slope in <span class="math notranslate nohighlight">\(z\)</span> depends on <span class="math notranslate nohighlight">\(x\)</span>), this normalisation replaces <span class="math notranslate nohighlight">\(z\)</span> by <span class="math notranslate nohighlight">\(\tilde z=az+b\)</span>, and the term becomes <span class="math notranslate nohighlight">\(f(x)\,(az+b)=a\,f(x)z+b\,f(x)\)</span>: the shift <span class="math notranslate nohighlight">\(b\)</span> adds a copy of <span class="math notranslate nohighlight">\(f(x)\)</span> that the model has to separate from the main effect of <span class="math notranslate nohighlight">\(x\)</span>, and the surface is no longer zero where <span class="math notranslate nohighlight">\(z=0\)</span>. Keeping <span class="math notranslate nohighlight">\(z\)</span> as it is, <span class="math notranslate nohighlight">\(\phi_{lin}(z)=z\)</span>, makes the interaction exactly <span class="math notranslate nohighlight">\(f(x)\,z\)</span>, so that it vanishes with <span class="math notranslate nohighlight">\(z\)</span> and the coefficient function <span class="math notranslate nohighlight">\(f\)</span> is the slope in the units of <span class="math notranslate nohighlight">\(z\)</span>. The price is that the penalty on the slope is no longer scale free: it acts on the raw units of <span class="math notranslate nohighlight">\(z\)</span>.</p>
 </section>
 <section id="the-offset-intercept-integration">
 <h2>The Offset (Intercept) Integration<a class="headerlink" href="#the-offset-intercept-integration" title="Link to this heading">¶</a></h2>
 <p>A critical distinction of the TAM framework lies in its handling of the global bias (the Intercept).</p>
-<p>Standard practice in Ordinary Least Squares (OLS) and traditional Ridge regression leaves the intercept unpenalized. This ensures that the solution remains invariant to translations of the target variable <span class="math notranslate nohighlight">\(Y\)</span>, and guarantees that the intercept simply evaluates to the mean of the response when the predictors are centered <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id40" title="Trevor Hastie, Robert Tibshirani, and Jerome Friedman. The Elements of Statistical Learning: Data Mining, Inference, and Prediction. Springer Science &amp; Business Media, 2009.">Hastie <em>et al.</em>, 2009</a>]</span>. However, the TAM algorithm abandons this separation to maintain maximum hardware efficiency and matrix uniformity. The bias is treated as a regularized weight natively integrated into the global linear system <span class="bibtex-citation" id="id5">[<a class="reference internal" href="../../bibliography.html#id26" title="Nathan Doumèche, Francis Bach, Éloi Bedek, Gérard Biau, Claire Boyer, and Yannig Goude. Forecasting time series with constraints. arXiv preprint arXiv:2502.10485, 2025.">Doumèche <em>et al.</em>, 2025</a>]</span>.</p>
+<p>Standard practice in Ordinary Least Squares (OLS) and traditional Ridge regression leaves the intercept unpenalized. This ensures that the solution remains invariant to translations of the target variable <span class="math notranslate nohighlight">\(Y\)</span>, and guarantees that the intercept simply evaluates to the mean of the response when the predictors are centered <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id41" title="Trevor Hastie, Robert Tibshirani, and Jerome Friedman. The Elements of Statistical Learning: Data Mining, Inference, and Prediction. Springer Science &amp; Business Media, 2009.">Hastie <em>et al.</em>, 2009</a>]</span>. However, the TAM algorithm abandons this separation to maintain maximum hardware efficiency and matrix uniformity. The bias is treated as a regularized weight natively integrated into the global linear system <span class="bibtex-citation" id="id5">[<a class="reference internal" href="../../bibliography.html#id26" title="Nathan Doumèche, Francis Bach, Éloi Bedek, Gérard Biau, Claire Boyer, and Yannig Goude. Forecasting time series with constraints. arXiv preprint arXiv:2502.10485, 2025.">Doumèche <em>et al.</em>, 2025</a>]</span>.</p>
 <p>To achieve this, the Offset is defined mathematically as a constant “phantom” linear effect, where the feature map evaluates to a vector of ones:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[\phi_{offset}(x) = 1\]</div>
 </div>
-<p>Theoretically, applying a penalty <span class="math notranslate nohighlight">\(\lambda_{offset}\)</span> to this vector equates to placing a zero-mean Gaussian prior <span class="math notranslate nohighlight">\(\mathcal{N}(0, \lambda_{offset}^{-1})\)</span> strictly on the mean of the process <span class="bibtex-citation" id="id6">[<a class="reference internal" href="../../bibliography.html#id78" title="Carl Edward Rasmussen and Christopher KI Williams. Gaussian processes for machine learning. Volume 2. MIT press Cambridge, MA, 2006.">Rasmussen and Williams, 2006</a>]</span>. By adjusting this specific <span class="math notranslate nohighlight">\(\lambda\)</span> toward zero (e.g., <span class="math notranslate nohighlight">\(10^{-3}\)</span>), the prior variance approaches infinity. This seamlessly recovers the unpenalized, translation-invariant behavior of classical models (acting as an improper prior) while keeping the global algebraic resolution perfectly intact and OOM-safe.</p>
+<p>Theoretically, applying a penalty <span class="math notranslate nohighlight">\(\lambda_{offset}\)</span> to this vector equates to placing a zero-mean Gaussian prior <span class="math notranslate nohighlight">\(\mathcal{N}(0, \lambda_{offset}^{-1})\)</span> strictly on the mean of the process <span class="bibtex-citation" id="id6">[<a class="reference internal" href="../../bibliography.html#id79" title="Carl Edward Rasmussen and Christopher KI Williams. Gaussian processes for machine learning. Volume 2. MIT press Cambridge, MA, 2006.">Rasmussen and Williams, 2006</a>]</span>. By adjusting this specific <span class="math notranslate nohighlight">\(\lambda\)</span> toward zero (e.g., <span class="math notranslate nohighlight">\(10^{-3}\)</span>), the prior variance approaches infinity. This seamlessly recovers the unpenalized, translation-invariant behavior of classical models (acting as an improper prior) while keeping the global algebraic resolution perfectly intact and OOM-safe.</p>
 </section>
 </section>
 
@@ -426,14 +432,14 @@
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="../core/07_the_statistics_api.html">
+          <a class="prev-page" href="../estimators/02_simplex_aggregation.html">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">One Atom, Many Statistics: The Statistics API</div>
+                <div class="title">Simplex Aggregation of the Bases</div>
                 
               </div>
             </a>
@@ -484,7 +490,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="../../_static/documentation_options.js?v=452006c5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

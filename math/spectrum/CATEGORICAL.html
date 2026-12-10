@@ -7,7 +7,7 @@
         <link rel="prefetch" href="../../_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>The Categorical Effect (Discrete Topologies) - TAM 1.6.2 documentation</title>
+        <title>The Categorical Effect (Discrete Topologies) - TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="../../_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul class="current">
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -396,21 +401,21 @@ If the discrete categories represent sampled points of an underlying continuous 
 <div class="math notranslate nohighlight">
 \[P_{cat} = \lambda I\]</div>
 </div>
-<p>This uniformly shrinks the coefficients toward zero, acting as an optimal Bayesian prior that prevents sparse or rare categories from dominating the global variance <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id82" title="Simon N Wood. Generalized additive models: an introduction with R. chapman and hall/CRC, 2017.">Wood, 2017</a>]</span>.</p>
+<p>This uniformly shrinks the coefficients toward zero, acting as an optimal Bayesian prior that prevents sparse or rare categories from dominating the global variance <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id83" title="Simon N Wood. Generalized additive models: an introduction with R. chapman and hall/CRC, 2017.">Wood, 2017</a>]</span>.</p>
 </li>
-<li><p><strong>Ordinal (Ordered) Categories:</strong> If the classes possess a natural sequence (e.g., age groups), an isotropic penalty destroys this inherent topological information. Instead, we enforce smooth clustering by penalizing the transitions between adjacent categories <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id35" title="Jan Gertheiss and Gerhard Tutz. Sparse modeling of categorial explanatory variables. 2010.">Gertheiss and Tutz, 2010</a>]</span>. The optimal penalty is constructed using a finite difference matrix <span class="math notranslate nohighlight">\(D\)</span>:</p>
+<li><p><strong>Ordinal (Ordered) Categories:</strong> If the classes possess a natural sequence (e.g., age groups), an isotropic penalty destroys this inherent topological information. Instead, we enforce smooth clustering by penalizing the transitions between adjacent categories <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id36" title="Jan Gertheiss and Gerhard Tutz. Sparse modeling of categorial explanatory variables. 2010.">Gertheiss and Tutz, 2010</a>]</span>. The optimal penalty is constructed using a finite difference matrix <span class="math notranslate nohighlight">\(D\)</span>:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[P_{cat} = \lambda D^\top D\]</div>
 </div>
 <p>where <span class="math notranslate nohighlight">\(D \in \mathbb{R}^{(K-1) \times K}\)</span> computes the first-order discrete differences <span class="math notranslate nohighlight">\(\beta_k - \beta_{k-1}\)</span>. Minimizing this quadratic form strictly encourages adjacent categories to share similar statistical weights.</p>
 </li>
-<li><p><strong>Spatial (Graph) Categories:</strong> If the levels are regions of a map, the neighbouring regions should have similar effects. Link each level to the levels whose centroids are its <span class="math notranslate nohighlight">\(k\)</span> nearest (the edge set is symmetrised), let <span class="math notranslate nohighlight">\(A\in\{0,1\}^{K\times K}\)</span> be the adjacency matrix and <span class="math notranslate nohighlight">\(D\)</span> its degree matrix, and penalize the differences along the edges, a Gaussian Markov random field <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id133" title="Håvard Rue and Leonhard Held. Gaussian Markov Random Fields: Theory and Applications. Chapman &amp; Hall/CRC, 2005.">Rue and Held, 2005</a>]</span>:</p>
+<li><p><strong>Spatial (Graph) Categories:</strong> If the levels are regions of a map, the neighbouring regions should have similar effects. Link each level to the levels whose centroids are its <span class="math notranslate nohighlight">\(k\)</span> nearest (the edge set is symmetrised), let <span class="math notranslate nohighlight">\(A\in\{0,1\}^{K\times K}\)</span> be the adjacency matrix and <span class="math notranslate nohighlight">\(D\)</span> its degree matrix, and penalize the differences along the edges, a Gaussian Markov random field <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id134" title="Håvard Rue and Leonhard Held. Gaussian Markov Random Fields: Theory and Applications. Chapman &amp; Hall/CRC, 2005.">Rue and Held, 2005</a>]</span>:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[P_{cat} = \lambda\,\big(D-A+\varepsilon I\big),\qquad \beta^\top(D-A)\beta=\sum_{i\sim j}(\beta_i-\beta_j)^2,\]</div>
 </div>
-<p>with a small <span class="math notranslate nohighlight">\(\varepsilon\)</span> that makes the matrix positive definite (the Laplacian alone has the constants in its null space). A region with few observations is pulled toward the mean of its neighbours, and a region without any is the harmonic average of them, which is the small-area estimator of disease mapping <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id134" title="Julian Besag, Jeremy York, and Annie Mollié. Bayesian image restoration, with two applications in spatial statistics. Annals of the Institute of Statistical Mathematics, 43(1):1–20, 1991.">Besag <em>et al.</em>, 1991</a>]</span>. The centroid of a level is the mean of the coordinates of its training rows, so a level with no training row has no neighbours and keeps the zero effect.</p>
+<p>with a small <span class="math notranslate nohighlight">\(\varepsilon\)</span> that makes the matrix positive definite (the Laplacian alone has the constants in its null space). A region with few observations is pulled toward the mean of its neighbours, and a region without any is the harmonic average of them, which is the small-area estimator of disease mapping <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id135" title="Julian Besag, Jeremy York, and Annie Mollié. Bayesian image restoration, with two applications in spatial statistics. Annals of the Institute of Statistical Mathematics, 43(1):1–20, 1991.">Besag <em>et al.</em>, 1991</a>]</span>. The centroid of a level is the mean of the coordinates of its training rows, so a level with no training row has no neighbours and keeps the zero effect.</p>
 </li>
 <li><p><strong>Cyclical (Fourier) Categories:</strong> If the categories are discrete representations of a continuous cycle, they inherit the exact diagonal Sobolev penalty from the Fourier effect:</p>
 <div class="math-wrapper docutils container">
@@ -420,6 +425,11 @@ If the discrete categories represent sampled points of an underlying continuous 
 <p>This structurally filters out high-frequency ringing artifacts across the discrete bins, stabilizing time-series learning by mapping discrete dummies to continuous angular projections <span class="bibtex-citation" id="id5">[<a class="reference internal" href="../../bibliography.html#id26" title="Nathan Doumèche, Francis Bach, Éloi Bedek, Gérard Biau, Claire Boyer, and Yannig Goude. Forecasting time series with constraints. arXiv preprint arXiv:2502.10485, 2025.">Doumèche <em>et al.</em>, 2025</a>]</span>.</p>
 </li>
 </ul>
+<p>On circular levels the default Sobolev order is <span class="math notranslate nohighlight">\(s = 2\)</span>, so harmonic <span class="math notranslate nohighlight">\(j\)</span> is penalised by <span class="math notranslate nohighlight">\(1 + j^{4}\)</span> and neighbouring levels are tied together;
+<span class="math notranslate nohighlight">\(s = 0\)</span> penalises every harmonic alike.</p>
+<p><img alt="Indicator columns of the day of the week, and the nominal ridge penalty" src="../../_images/categorical_geometry.png" /></p>
+<p><img alt="Indicator columns of the day of the week, and the difference penalty of ordered levels" src="../../_images/categorical_ordinal_geometry.png" /></p>
+<p><img alt="Harmonic columns of the day of the week, and the Sobolev penalty on circular levels" src="../../_images/categorical_circular_geometry.png" /></p>
 </section>
 <section id="rkhs-eligibility">
 <h2>RKHS Eligibility<a class="headerlink" href="#rkhs-eligibility" title="Link to this heading">¶</a></h2>
@@ -502,7 +512,7 @@ If the discrete categories represent sampled points of an underlying continuous 
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="../../_static/documentation_options.js?v=452006c5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

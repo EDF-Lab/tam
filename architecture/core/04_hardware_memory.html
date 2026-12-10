@@ -7,7 +7,7 @@
         <link rel="prefetch" href="../../_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>Hardware Memory Dispatch &amp; Anti-OOM Systems - TAM 1.6.2 documentation</title>
+        <title>Hardware Memory Dispatch &amp; Anti-OOM Systems - TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="../../_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../../math/core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../math/core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../math/core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../math/estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../math/estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul>
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -384,7 +389,8 @@
         <span class="bp">self</span><span class="p">,</span> 
         <span class="n">current_batch</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> 
         <span class="n">context</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> 
-        <span class="n">allow_cpu_fallback</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">allow_cpu_fallback</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">device</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Handles Out-Of-Memory events by clearing cache and reducing batch sizes.</span>
@@ -393,14 +399,16 @@
 <span class="sd">            current_batch: The batch size that triggered the OOM.</span>
 <span class="sd">            context: String describing the operation that failed.</span>
 <span class="sd">            allow_cpu_fallback: Whether to attempt execution on CPU if batch hits 1.</span>
+<span class="sd">            device: The device of the operation that failed; the manager's own device when None.</span>
 <span class="sd">            </span>
 <span class="sd">        Returns:</span>
 <span class="sd">            Tuple[int, torch.device]: The new safe batch size and compute device.</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">empty_cache</span><span class="p">()</span>
+        <span class="n">run_device</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">device</span> <span class="k">if</span> <span class="n">device</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">current_batch</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">allow_cpu_fallback</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span> <span class="o">!=</span> <span class="s2">"cpu"</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">allow_cpu_fallback</span> <span class="ow">and</span> <span class="n">run_device</span><span class="o">.</span><span class="n">type</span> <span class="o">!=</span> <span class="s2">"cpu"</span><span class="p">:</span>
                 <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
                     <span class="sa">f</span><span class="s2">"[OOM] VRAM exhausted during </span><span class="si">{</span><span class="n">context</span><span class="si">}</span><span class="s2">. "</span>
                     <span class="s2">"Falling back to CPU execution."</span>
@@ -418,7 +426,7 @@
             <span class="sa">f</span><span class="s2">"Reducing batch from </span><span class="si">{</span><span class="n">current_batch</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">new_batch</span><span class="si">}</span><span class="s2">."</span>
         <span class="p">)</span>
         
-        <span class="k">return</span> <span class="n">new_batch</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">device</span>
+        <span class="k">return</span> <span class="n">new_batch</span><span class="p">,</span> <span class="n">run_device</span>
 </pre></div>
 </div>
 </section>
@@ -526,7 +534,7 @@
 <hr class="docutils" />
 <section id="sparse-routing-and-in-place-memory-tricks">
 <h2>Sparse Routing and In-Place Memory Tricks<a class="headerlink" href="#sparse-routing-and-in-place-memory-tricks" title="Link to this heading">¶</a></h2>
-<p>For algorithmic structures like Random Forests (Random Binning Features), the theoretical feature dimension <span class="math notranslate nohighlight">\(D\)</span> expands drastically, creating severe matrix parallelization bottlenecks <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id85" title="Lingfei Wu, Ian EH Yen, Jie Chen, and Rui Yan. Revisiting random binning features: fast convergence and strong parallelizability. In Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining, 1265–1274. 2016.">Wu <em>et al.</em>, 2016</a>]</span>. The framework utilizes aggressive low-level PyTorch optimizations inside <code class="docutils literal notranslate"><span class="pre">_tree.py</span></code> to prevent these models from crashing the server upon instantiation:</p>
+<p>For algorithmic structures like Random Forests (Random Binning Features), the theoretical feature dimension <span class="math notranslate nohighlight">\(D\)</span> expands drastically, creating severe matrix parallelization bottlenecks <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id86" title="Lingfei Wu, Ian EH Yen, Jie Chen, and Rui Yan. Revisiting random binning features: fast convergence and strong parallelizability. In Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining, 1265–1274. 2016.">Wu <em>et al.</em>, 2016</a>]</span>. The framework utilizes aggressive low-level PyTorch optimizations inside <code class="docutils literal notranslate"><span class="pre">_tree.py</span></code> to prevent these models from crashing the server upon instantiation:</p>
 <ul class="simple">
 <li><p><strong>In-Place Bounding:</strong> The binary leaf allocations naturally produce massive tensors. Instead of allocating a secondary normalized tensor to apply the <span class="math notranslate nohighlight">\(1/\sqrt{B}\)</span> RKHS bound, the framework strictly enforces an in-place mutation using <code class="docutils literal notranslate"><span class="pre">.mul_(self.scale)</span></code>. This minor optimization physically prevents PyTorch from allocating an extra redundant gigabyte in VRAM.</p></li>
 </ul>
@@ -590,7 +598,7 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tree_offsets</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tree_offsets</span><span class="o">.</span><span class="n">device</span> <span class="o">!=</span> <span class="n">dev</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_tree_offsets</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_trees</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">dev</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">)</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">leaves_per_tree</span>
 
-        <span class="n">phi_tensor</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="o">*</span><span class="n">batch_shape</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">total_leaves</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">dev</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+        <span class="n">phi_tensor</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="o">*</span><span class="n">batch_shape</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">total_leaves</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">dev</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">get_default_dtype</span><span class="p">())</span>
         <span class="n">phi_tensor</span><span class="o">.</span><span class="n">scatter_</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">leaf_indices</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tree_offsets</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">phi_tensor</span>
 </pre></div>
@@ -609,7 +617,7 @@
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sparsity_alpha</span> <span class="o">&gt;</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s1">'empirical_counts'</span><span class="p">):</span>
             <span class="c1"># Calculate Anisotropic Penalty based on empirical data counts</span>
-            <span class="n">C_i</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">empirical_counts</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">TORCH_DEVICE</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+            <span class="n">C_i</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">empirical_counts</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">TORCH_DEVICE</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">get_default_dtype</span><span class="p">())</span>
             <span class="n">C_bar</span> <span class="o">=</span> <span class="n">C_i</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
             <span class="n">epsilon</span> <span class="o">=</span> <span class="mf">1.0</span>  <span class="c1"># Smoothing constant to prevent division by zero</span>
             
@@ -764,7 +772,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="../../_static/documentation_options.js?v=452006c5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

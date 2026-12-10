@@ -3,11 +3,11 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="The Engineering of Normalization and Padding" href="02_data_pipeline.html"><link rel="prev" title="Empirical Evaluation and MLOps Diagnostics" href="../../math/meta/10_mlops_evaluation.html">
+<link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="Multi-Basis Static Estimators (src/tam/estimators/)" href="../estimators/01_multibasis_static_code.html"><link rel="prev" title="Empirical Evaluation and MLOps Diagnostics" href="../../math/meta/10_mlops_evaluation.html">
         <link rel="prefetch" href="../../_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>The Additive API and Object-Oriented Architecture - TAM 1.6.2 documentation</title>
+        <title>The Additive API and Object-Oriented Architecture - TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="../../_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../../math/core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../math/core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../math/core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../math/estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../math/estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul>
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul class="current">
 <li class="toctree-l1 current current-page"><a class="current reference internal" href="#">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -398,7 +403,7 @@
 <ul class="simple">
 <li><p>It explicitly manages state definitions (<code class="docutils literal notranslate"><span class="pre">coefficients_</span></code>, <code class="docutils literal notranslate"><span class="pre">norm_params_</span></code>).</p></li>
 <li><p>It standardizes the temporal alignment and handling of missing groups. <em>(For exact tensor padding logic, refer to the <a class="reference internal" href="02_data_pipeline.html"><span class="std std-doc">Data Pipeline</span></a>).</em></p></li>
-<li><p>It defines the continuous optimization problem logically, forcing child classes to implement the specific construction of the design matrix <span class="math notranslate nohighlight">\(\Phi\)</span> and the penalty matrix <span class="math notranslate nohighlight">\(P\)</span> required to stabilize the regularized normal equations <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id44" title="Arthur E Hoerl and Robert W Kennard. Ridge regression: biased estimation for nonorthogonal problems. Technometrics, 12(1):55–67, 1970.">Hoerl and Kennard, 1970</a>]</span>.</p></li>
+<li><p>It defines the continuous optimization problem logically, forcing child classes to implement the specific construction of the design matrix <span class="math notranslate nohighlight">\(\Phi\)</span> and the penalty matrix <span class="math notranslate nohighlight">\(P\)</span> required to stabilize the regularized normal equations <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id45" title="Arthur E Hoerl and Robert W Kennard. Ridge regression: biased estimation for nonorthogonal problems. Technometrics, 12(1):55–67, 1970.">Hoerl and Kennard, 1970</a>]</span>.</p></li>
 </ul>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">BaseTAM</span><span class="p">(</span><span class="n">ABC</span><span class="p">):</span>
 <span class="w">    </span><span class="sa">r</span><span class="sd">"""</span>
@@ -506,7 +511,8 @@
     <span class="n">token_values</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
     <span class="n">default_alpha_p</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">include_offset</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-    <span class="n">data_info</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span> 
+    <span class="n">data_info</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">spline_extrapolate</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"linear"</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">BaseEffect</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Instantiates a list of Effect objects based on parsed formula terms.</span>
@@ -523,6 +529,7 @@
 <span class="sd">        default_alpha_p: Default log10(lambda_p) if not specified.</span>
 <span class="sd">        include_offset: Whether to prepend an OffsetEffect (Intercept). </span>
 <span class="sd">                        False for recursive calls (e.g., inside 'te()').</span>
+<span class="sd">        spline_extrapolate: Extrapolation of a non-cyclic 's' term that gives none.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        List of instantiated BaseEffect objects.</span>
@@ -580,7 +587,8 @@
         <span class="n">_internal_effects_list</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">BaseEffect</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">_internal_features_config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">target_transform</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">transform_kwargs</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">transform_kwargs</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">_internal_log_head</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Initializes the StaticTAM model.</span>
@@ -597,7 +605,9 @@
 <span class="sd">                on data that isn't already sorted by time.</span>
 <span class="sd">            default_alpha_p: Default log10(lambda_p) regularization strength.</span>
 <span class="sd">            dist_kwargs: Options of the distributional and mixture modes: ``refit_rounds`` (weighted refits of the location, 0 by</span>
-<span class="sd">                default), ``refit_tol`` (relative change of the location that stops them), ``scale_correction`` (``"none"``, ``"leverage"`` or</span>
+<span class="sd">                default), ``refit_tol`` (relative change of the location that stops them), ``weight_range`` (bound on the ratio of the</span>
+<span class="sd">                inverse-variance weights to their median, 25), ``solver`` (``"decoupled"`` by default, or ``"joint_efs"``: both heads</span>
+<span class="sd">                estimated together, Gaussian location, Gamma scale and one group), ``scale_correction`` (``"none"``, ``"leverage"`` or</span>
 <span class="sd">                ``"edf"``: debias the squared residuals of the scale model), ``tail_family``, ``kurtosis_threshold``,</span>
 <span class="sd">                ``scale_shrinkage``, ``location_alpha_p``, ``scale_alpha_p``, and the target scale: ``target_transform``</span>
 <span class="sd">                (``"log"`` by default, ``"none"``, ``"asinh"`` for a skewed target with negative values, ``"logit"`` for a</span>
@@ -611,6 +621,7 @@
 <span class="sd">                (second-order correction ``E[y] = g^-1(z) + (g^-1)''(z) var / 2``) instead of the median-type back-transform.</span>
 <span class="sd">            _internal_effects_list: (Internal) Used for restoring state during grid search.</span>
 <span class="sd">            _internal_features_config: (Internal) Used for restoring state during grid search.</span>
+<span class="sd">            _internal_log_head: (Internal) The target is already on a log scale (the log-variance model of a location-scale fit).</span>
 <span class="sd">        """</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
 
@@ -635,6 +646,7 @@
         
         <span class="bp">self</span><span class="o">.</span><span class="n">effects_list_</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">formula_</span> <span class="o">=</span> <span class="n">formula</span> 
+        <span class="bp">self</span><span class="o">.</span><span class="n">_log_head_</span> <span class="o">=</span> <span class="n">_internal_log_head</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">default_alpha_p_</span> <span class="o">=</span> <span class="n">default_alpha_p</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">group_col_</span> <span class="o">=</span> <span class="n">group_col</span> <span class="ow">or</span> <span class="s2">"__dummy_group__"</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">date_col_</span> <span class="o">=</span> <span class="n">date_col</span> <span class="ow">or</span> <span class="s2">"__dummy_date__"</span>
@@ -665,6 +677,8 @@
                 <span class="n">refit_rounds</span><span class="o">=</span><span class="n">dk</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"refit_rounds"</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span>
                 <span class="n">refit_tol</span><span class="o">=</span><span class="n">dk</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"refit_tol"</span><span class="p">,</span> <span class="mf">1e-4</span><span class="p">),</span>
                 <span class="n">scale_correction</span><span class="o">=</span><span class="n">dk</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"scale_correction"</span><span class="p">,</span> <span class="s2">"none"</span><span class="p">),</span>
+                <span class="n">solver</span><span class="o">=</span><span class="n">dk</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"solver"</span><span class="p">,</span> <span class="s2">"decoupled"</span><span class="p">),</span>
+                <span class="n">weight_range</span><span class="o">=</span><span class="n">dk</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"weight_range"</span><span class="p">,</span> <span class="n">_distributional</span><span class="o">.</span><span class="n">_WEIGHT_RANGE</span><span class="p">),</span>
             <span class="p">)</span>
             <span class="k">return</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_mode_</span> <span class="o">=</span> <span class="s2">"plain"</span>
@@ -719,23 +733,17 @@
             
             <span class="k">try</span><span class="p">:</span>
                 <span class="c1"># Attempt standard instantiation; valid string hyperparams will pass.</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">effects_list_</span> <span class="o">=</span> <span class="n">create_effects_from_parsed_terms</span><span class="p">(</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">parsed_terms_</span><span class="p">,</span> 
-                    <span class="n">token_values</span><span class="o">=</span><span class="p">{},</span> 
-                    <span class="n">default_alpha_p</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">default_alpha_p_</span>
-                <span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">effects_list_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_create_effects</span><span class="p">({})</span>
             <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-                <span class="c1"># Missing categorical counts are filled later in _prepare_data</span>
-                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"requires 'n_cat'"</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">):</span>
+                <span class="c1"># Detect grid tokens recursively (including inside te() sub-terms) even if an earlier c() raised "requires 'n_cat'".</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_has_grid_search_tokens</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">parsed_terms_</span><span class="p">):</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">is_grid_search_template_</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="nb">print</span><span class="p">(</span><span class="s2">"Model initialized with Grid Search tokens. Use 'grid_search_fit()'."</span><span class="p">)</span>
+                <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"requires 'n_cat'"</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">):</span>
+                    <span class="c1"># Missing categorical counts are filled later in _prepare_data</span>
                     <span class="k">pass</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="c1"># If instantiation structurally fails and strings are present, it implies grid tokens are actively blocking the types.</span>
-                    <span class="n">has_str_vals</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">parsed_terms_</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">t</span><span class="p">[</span><span class="s1">'params'</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
-                    <span class="k">if</span> <span class="n">has_str_vals</span><span class="p">:</span>
-                        <span class="bp">self</span><span class="o">.</span><span class="n">is_grid_search_template_</span> <span class="o">=</span> <span class="kc">True</span>
-                        <span class="nb">print</span><span class="p">(</span><span class="s2">"Model initialized with Grid Search tokens. Use 'grid_search_fit()'."</span><span class="p">)</span>
-                    <span class="k">else</span><span class="p">:</span>
-                        <span class="k">raise</span> <span class="n">e</span>
+                    <span class="k">raise</span> <span class="n">e</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"`formula` must be provided to initialize StaticTAM."</span><span class="p">)</span>
 </pre></div>
@@ -808,43 +816,13 @@
     <span class="n">feature_names</span> <span class="o">=</span> <span class="p">[</span><span class="n">e</span><span class="o">.</span><span class="n">feature_name</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">effects_list</span> <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">OffsetEffect</span><span class="p">)]</span>
     <span class="n">name_counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">feature_names</span><span class="p">)</span>
 
-    <span class="c1"># Map effect types to short prefixes for disambiguation</span>
-    <span class="n">type_map</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="s1">'linear'</span><span class="p">:</span> <span class="s1">'l'</span><span class="p">,</span> <span class="s1">'fourier'</span><span class="p">:</span> <span class="s1">'f'</span><span class="p">,</span> <span class="s1">'spline'</span><span class="p">:</span> <span class="s1">'s'</span><span class="p">,</span> <span class="s1">'wavelet'</span><span class="p">:</span> <span class="s1">'w'</span><span class="p">,</span>
-        <span class="s1">'chebyshev'</span><span class="p">:</span> <span class="s1">'p'</span><span class="p">,</span> <span class="s1">'categorical_nominal'</span><span class="p">:</span> <span class="s1">'c'</span><span class="p">,</span> <span class="s1">'categorical_ordinal'</span><span class="p">:</span> <span class="s1">'c'</span><span class="p">,</span> <span class="s1">'categorical_fourier'</span><span class="p">:</span> <span class="s1">'c'</span><span class="p">,</span> <span class="s1">'categorical_graph'</span><span class="p">:</span> <span class="s1">'c'</span><span class="p">,</span>
-        <span class="s1">'neural'</span><span class="p">:</span> <span class="s1">'n'</span><span class="p">,</span> <span class="s1">'rbf_gauss'</span><span class="p">:</span> <span class="s1">'rbf'</span><span class="p">,</span> <span class="s1">'rbf_matern'</span><span class="p">:</span> <span class="s1">'rbf'</span><span class="p">,</span> <span class="s1">'rbf_tps'</span><span class="p">:</span> <span class="s1">'rbf'</span><span class="p">,</span> <span class="s1">'tree'</span><span class="p">:</span> <span class="s1">'t'</span><span class="p">,</span> <span class="s1">'linear_tree'</span><span class="p">:</span> <span class="s1">'lt'</span><span class="p">,</span> <span class="s1">'pid'</span><span class="p">:</span> <span class="s1">'pid'</span><span class="p">,</span>
-        <span class="s1">'tensor_product'</span><span class="p">:</span> <span class="s1">'te'</span><span class="p">,</span> <span class="s1">'phys_spline'</span><span class="p">:</span> <span class="s1">'phys'</span><span class="p">,</span>
-        <span class="s1">'koopman'</span><span class="p">:</span> <span class="s1">'koopman'</span><span class="p">,</span>
-        <span class="s1">'foundation'</span><span class="p">:</span> <span class="s1">'foundation'</span><span class="p">,</span>
-        <span class="s1">'patch_basis'</span><span class="p">:</span> <span class="s1">'patch_basis'</span><span class="p">,</span>
-        <span class="s1">'temporal_operator'</span><span class="p">:</span> <span class="s1">'temp_op'</span><span class="p">,</span>
-        <span class="s1">'warped_calendar'</span><span class="p">:</span> <span class="s1">'wcal'</span><span class="p">,</span>
-        <span class="s1">'macro_trend'</span><span class="p">:</span> <span class="s1">'hp_trend'</span><span class="p">,</span>
-        <span class="s1">'degree_day'</span><span class="p">:</span> <span class="s1">'hdd_cdd'</span><span class="p">,</span>
-        <span class="s1">'thermal_inertia'</span><span class="p">:</span> <span class="s1">'thermal'</span><span class="p">,</span>
-        <span class="s1">'inertia'</span><span class="p">:</span> <span class="s1">'inertia'</span><span class="p">,</span> <span class="s1">'inertia_thermal'</span><span class="p">:</span> <span class="s1">'inertia'</span><span class="p">,</span> <span class="s1">'inertia_rotational'</span><span class="p">:</span> <span class="s1">'inertia'</span><span class="p">,</span> <span class="s1">'inertia_behavioral'</span><span class="p">:</span> <span class="s1">'inertia'</span><span class="p">,</span>
-        <span class="s1">'kan'</span><span class="p">:</span> <span class="s1">'kan'</span><span class="p">,</span>
-        <span class="s1">'single_index'</span><span class="p">:</span> <span class="s1">'si'</span><span class="p">,</span>
-        <span class="s1">'signature'</span><span class="p">:</span> <span class="s1">'sig'</span><span class="p">,</span>
-        <span class="s1">'prior_spectral'</span><span class="p">:</span> <span class="s1">'pspec'</span><span class="p">,</span>
-        <span class="s1">'hippo'</span><span class="p">:</span> <span class="s1">'hippo'</span><span class="p">,</span>
-        <span class="s1">'transformer'</span><span class="p">:</span> <span class="s1">'attn'</span><span class="p">,</span>
-        <span class="s1">'bispectrum'</span><span class="p">:</span> <span class="s1">'bispec'</span><span class="p">,</span>
-        <span class="s1">'scattering'</span><span class="p">:</span> <span class="s1">'wst'</span><span class="p">,</span>
-        <span class="s1">'tjepa'</span><span class="p">:</span> <span class="s1">'tjepa'</span><span class="p">,</span>
-        <span class="s1">'operator'</span><span class="p">:</span> <span class="s1">'fno'</span><span class="p">,</span>
-        <span class="s1">'hurst'</span><span class="p">:</span> <span class="s1">'hurst'</span><span class="p">,</span>
-        <span class="s1">'ssa'</span><span class="p">:</span> <span class="s1">'ssa'</span><span class="p">,</span>
-        <span class="s1">'phys_fourier'</span><span class="p">:</span> <span class="s1">'phys'</span><span class="p">,</span> <span class="s1">'phys_neural'</span><span class="p">:</span> <span class="s1">'phys'</span><span class="p">,</span> <span class="s1">'offset'</span><span class="p">:</span> <span class="s1">'offset'</span>
-    <span class="p">}</span>
-
     <span class="n">names</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">occurrences</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
     <span class="k">for</span> <span class="n">effect</span> <span class="ow">in</span> <span class="n">effects_list</span><span class="p">:</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">effect</span><span class="p">,</span> <span class="n">OffsetEffect</span><span class="p">):</span>
             <span class="n">name</span> <span class="o">=</span> <span class="s2">"offset"</span>
         <span class="k">elif</span> <span class="n">name_counts</span><span class="p">[</span><span class="n">effect</span><span class="o">.</span><span class="n">feature_name</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
-            <span class="n">prefix</span> <span class="o">=</span> <span class="n">type_map</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">effect</span><span class="o">.</span><span class="n">effect_type</span><span class="p">,</span> <span class="n">effect</span><span class="o">.</span><span class="n">effect_type</span><span class="p">)</span>
+            <span class="n">prefix</span> <span class="o">=</span> <span class="n">_TYPE_PREFIXES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">effect</span><span class="o">.</span><span class="n">effect_type</span><span class="p">,</span> <span class="n">effect</span><span class="o">.</span><span class="n">effect_type</span><span class="p">)</span>
             <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">effect</span><span class="o">.</span><span class="n">feature_name</span><span class="si">}</span><span class="s2">"</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">name</span> <span class="o">=</span> <span class="n">effect</span><span class="o">.</span><span class="n">feature_name</span>
@@ -1007,6 +985,7 @@
     <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">tam.model._math</span><span class="w"> </span><span class="kn">import</span> <span class="n">decomposition_names</span>
 
+    <span class="n">_check_plottable</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
     <span class="n">names</span> <span class="o">=</span> <span class="n">decomposition_names</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">effects_list_</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">component</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown component '</span><span class="si">{</span><span class="n">component</span><span class="si">}</span><span class="s2">'. Components: </span><span class="si">{</span><span class="n">names</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
@@ -1093,7 +1072,7 @@
 <p>To safely scale to Gigadata without exhausting computational time, <code class="docutils literal notranslate"><span class="pre">StaticTAM</span></code> divides hyperparameter tuning into two distinct structural methods.</p>
 <section id="the-continuous-algebraic-solver-gcv">
 <h3>The Continuous Algebraic Solver (GCV)<a class="headerlink" href="#the-continuous-algebraic-solver-gcv" title="Link to this heading">¶</a></h3>
-<p>For continuous structural penalties (the <span class="math notranslate nohighlight">\(\lambda\)</span> regularization weights), iterative searching is mathematically obsolete. The <code class="docutils literal notranslate"><span class="pre">auto_fit</span></code> method routes the training data to the Generalized Cross-Validation (GCV) dispatcher. This computes the optimal Multiple Smoothing Parameters analytically via the cyclic trace trick <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id37" title="Gene H Golub, Michael Heath, and Grace Wahba. Generalized cross-validation as a method for choosing a good ridge parameter. Technometrics, 21(2):215–223, 1979.">Golub <em>et al.</em>, 1979</a>]</span>.</p>
+<p>For continuous structural penalties (the <span class="math notranslate nohighlight">\(\lambda\)</span> regularization weights), iterative searching is mathematically obsolete. The <code class="docutils literal notranslate"><span class="pre">auto_fit</span></code> method routes the training data to the Generalized Cross-Validation (GCV) dispatcher. This computes the optimal Multiple Smoothing Parameters analytically via the cyclic trace trick <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id38" title="Gene H Golub, Michael Heath, and Grace Wahba. Generalized cross-validation as a method for choosing a good ridge parameter. Technometrics, 21(2):215–223, 1979.">Golub <em>et al.</em>, 1979</a>]</span>.</p>
 <p><em>(For the implementation details and block-diagonal routing logic of this solver, see the <a class="reference internal" href="05_gcv_implementation.html"><span class="std std-doc">GCV Implementation Guide</span></a>).</em></p>
 </section>
 <section id="the-discrete-architectural-solver-coordinate-descent">
@@ -1136,14 +1115,17 @@
             <span class="n">_check_features</span><span class="p">(</span><span class="n">dataset</span><span class="o">=</span><span class="n">data_val</span><span class="p">,</span> <span class="n">required_features</span><span class="o">=</span><span class="n">required_cols_val</span><span class="p">)</span>
             <span class="n">_</span><span class="p">,</span> <span class="n">balanced_data_val</span> <span class="o">=</span> <span class="n">_balance_groups</span><span class="p">(</span><span class="n">dataset</span><span class="o">=</span><span class="n">data_val</span><span class="p">,</span> <span class="n">group_col</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">group_col_</span><span class="p">,</span> <span class="n">date_col</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">date_col_</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"drop"</span><span class="p">)</span>
             
+            <span class="n">search_axes</span><span class="p">,</span> <span class="n">token_names</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parse_grid_axes</span><span class="p">(</span><span class="n">grid_search_config</span><span class="p">)</span>
+            <span class="n">data_info</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_data_info</span><span class="p">(</span><span class="n">balanced_data_train</span><span class="p">,</span> <span class="n">with_levels</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">temp_model</span><span class="o">.</span><span class="n">effects_list_</span><span class="p">:</span>
+                <span class="n">dummy_tokens</span> <span class="o">=</span> <span class="p">{</span><span class="n">t</span><span class="p">:</span> <span class="n">vals</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">vals</span> <span class="ow">in</span> <span class="n">search_axes</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+                <span class="n">temp_model</span><span class="o">.</span><span class="n">effects_list_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_combo_from_tokens</span><span class="p">(</span><span class="n">dummy_tokens</span><span class="p">,</span> <span class="n">data_info</span><span class="o">=</span><span class="n">data_info</span><span class="p">)[</span><span class="s2">"effects_list"</span><span class="p">]</span>
+
             <span class="n">x_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">unique_groups</span> <span class="o">=</span> <span class="n">temp_model</span><span class="o">.</span><span class="n">_prepare_data</span><span class="p">(</span><span class="n">balanced_data_train</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">target_col_</span><span class="p">,</span> <span class="n">ignore_template_check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="n">x_val</span><span class="p">,</span> <span class="n">y_val</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">temp_model</span><span class="o">.</span><span class="n">_prepare_data</span><span class="p">(</span><span class="n">balanced_data_val</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">target_col_</span><span class="p">,</span> <span class="n">ignore_template_check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             
             <span class="n">num_samples_train</span> <span class="o">=</span> <span class="n">x_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
             <span class="n">loss_L_star_L</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">TORCH_DEVICE</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">get_default_dtype</span><span class="p">())</span> 
-
-            <span class="n">search_axes</span><span class="p">,</span> <span class="n">token_names</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parse_grid_axes</span><span class="p">(</span><span class="n">grid_search_config</span><span class="p">)</span>
-            <span class="n">data_info</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_data_info</span><span class="p">(</span><span class="n">balanced_data_train</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="ow">not</span> <span class="n">token_names</span><span class="p">:</span>
                 <span class="nb">print</span><span class="p">(</span><span class="s2">"No grid tokens found. Fitting single configuration."</span><span class="p">)</span>
@@ -1153,6 +1135,23 @@
                 <span class="p">)</span>
                 <span class="n">optimal_params_combo</span><span class="p">,</span> <span class="n">optimal_coeffs</span><span class="p">,</span> <span class="n">min_global_rmse</span> <span class="o">=</span> <span class="n">combo</span><span class="p">,</span> <span class="n">coeffs</span><span class="p">,</span> <span class="n">rmse</span>
             <span class="k">else</span><span class="p">:</span>
+                <span class="n">penalty_cache</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_penalty_grid_cache</span><span class="p">(</span>
+                    <span class="n">token_names</span><span class="p">,</span> <span class="n">search_axes</span><span class="p">,</span> <span class="n">data_info</span><span class="p">,</span> <span class="n">x_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">x_val</span><span class="p">,</span> <span class="n">y_val</span><span class="p">,</span> <span class="n">loss_L_star_L</span>
+                <span class="p">)</span>
+                <span class="n">eval_cache</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">],</span> <span class="nb">dict</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+
+                <span class="k">def</span><span class="w"> </span><span class="nf">_eval_cached</span><span class="p">(</span><span class="n">tokens_map</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]):</span>
+                    <span class="n">key</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">((</span><span class="n">k</span><span class="p">,</span> <span class="n">tokens_map</span><span class="p">[</span><span class="n">k</span><span class="p">])</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">token_names</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">eval_cache</span><span class="p">:</span>
+                        <span class="k">return</span> <span class="n">eval_cache</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+                    <span class="n">combo_local</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_combo_from_tokens</span><span class="p">(</span><span class="n">tokens_map</span><span class="p">,</span> <span class="n">data_info</span><span class="o">=</span><span class="n">data_info</span><span class="p">)</span>
+                    <span class="n">rmse_local</span><span class="p">,</span> <span class="n">coeffs_local</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_evaluate_combination</span><span class="p">(</span>
+                        <span class="n">combo_local</span><span class="p">,</span> <span class="n">x_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">x_val</span><span class="p">,</span> <span class="n">y_val</span><span class="p">,</span> <span class="n">num_samples_train</span><span class="p">,</span> <span class="n">loss_L_star_L</span><span class="p">,</span>
+                        <span class="n">penalty_cache</span><span class="o">=</span><span class="n">penalty_cache</span><span class="p">,</span>
+                    <span class="p">)</span>
+                    <span class="n">eval_cache</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">rmse_local</span><span class="p">,</span> <span class="n">coeffs_local</span><span class="p">,</span> <span class="n">combo_local</span><span class="p">)</span>
+                    <span class="k">return</span> <span class="n">rmse_local</span><span class="p">,</span> <span class="n">coeffs_local</span><span class="p">,</span> <span class="n">combo_local</span>
+
                 <span class="n">start_points</span> <span class="o">=</span> <span class="p">[</span>
                     <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Conservative"</span><span class="p">,</span> <span class="s2">"tokens"</span><span class="p">:</span> <span class="p">{</span><span class="n">t</span><span class="p">:</span> <span class="nb">max</span><span class="p">(</span><span class="n">vals</span><span class="p">)</span> <span class="k">if</span> <span class="p">(</span><span class="s1">'ap'</span> <span class="ow">in</span> <span class="n">t</span> <span class="ow">or</span> <span class="s1">'lambda_p'</span> <span class="ow">in</span> <span class="n">t</span><span class="p">)</span> <span class="k">else</span> <span class="nb">min</span><span class="p">(</span><span class="n">vals</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">vals</span> <span class="ow">in</span> <span class="n">search_axes</span><span class="o">.</span><span class="n">items</span><span class="p">()}},</span>
                     <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Median"</span><span class="p">,</span> <span class="s2">"tokens"</span><span class="p">:</span> <span class="p">{</span><span class="n">t</span><span class="p">:</span> <span class="n">vals</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">vals</span><span class="p">)</span><span class="o">//</span><span class="mi">2</span><span class="p">]</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">vals</span> <span class="ow">in</span> <span class="n">search_axes</span><span class="o">.</span><span class="n">items</span><span class="p">()}},</span>
@@ -1176,11 +1175,7 @@
                     
                     <span class="n">current_best_tokens</span> <span class="o">=</span> <span class="n">complete_token_map</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 
-                    <span class="n">start_combo</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_combo_from_tokens</span><span class="p">(</span><span class="n">current_best_tokens</span><span class="p">,</span> <span class="n">data_info</span><span class="o">=</span><span class="n">data_info</span><span class="p">)</span>
-                    <span class="n">current_rmse</span><span class="p">,</span> <span class="n">current_coeffs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_evaluate_combination</span><span class="p">(</span>
-                        <span class="n">start_combo</span><span class="p">,</span> <span class="n">x_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">x_val</span><span class="p">,</span> <span class="n">y_val</span><span class="p">,</span> <span class="n">num_samples_train</span><span class="p">,</span> <span class="n">loss_L_star_L</span>
-                    <span class="p">)</span>
-                    <span class="n">current_optimal_combo</span> <span class="o">=</span> <span class="n">start_combo</span>
+                    <span class="n">current_rmse</span><span class="p">,</span> <span class="n">current_coeffs</span><span class="p">,</span> <span class="n">current_optimal_combo</span> <span class="o">=</span> <span class="n">_eval_cached</span><span class="p">(</span><span class="n">current_best_tokens</span><span class="p">)</span>
 
                     <span class="k">if</span> <span class="n">current_rmse</span> <span class="o">&gt;=</span> <span class="nb">float</span><span class="p">(</span><span class="s1">'inf'</span><span class="p">):</span>
                         <span class="k">continue</span>
@@ -1200,10 +1195,7 @@
                                 <span class="n">tokens_to_test</span> <span class="o">=</span> <span class="n">current_best_tokens</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
                                 <span class="n">tokens_to_test</span><span class="p">[</span><span class="n">token_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
                                 
-                                <span class="n">combo</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_combo_from_tokens</span><span class="p">(</span><span class="n">tokens_to_test</span><span class="p">,</span> <span class="n">data_info</span><span class="o">=</span><span class="n">data_info</span><span class="p">)</span>
-                                <span class="n">rmse</span><span class="p">,</span> <span class="n">coeffs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_evaluate_combination</span><span class="p">(</span>
-                                    <span class="n">combo</span><span class="p">,</span> <span class="n">x_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">x_val</span><span class="p">,</span> <span class="n">y_val</span><span class="p">,</span> <span class="n">num_samples_train</span><span class="p">,</span> <span class="n">loss_L_star_L</span>
-                                <span class="p">)</span>
+                                <span class="n">rmse</span><span class="p">,</span> <span class="n">coeffs</span><span class="p">,</span> <span class="n">combo</span> <span class="o">=</span> <span class="n">_eval_cached</span><span class="p">(</span><span class="n">tokens_to_test</span><span class="p">)</span>
 
                                 <span class="k">if</span> <span class="n">rmse</span> <span class="o">&lt;</span> <span class="n">current_rmse</span><span class="p">:</span>
                                     <span class="n">current_rmse</span> <span class="o">=</span> <span class="n">rmse</span>
@@ -1227,6 +1219,13 @@
                 <span class="n">optimal_coeffs</span> <span class="o">=</span> <span class="n">global_best_coeffs</span>
                 <span class="n">min_global_rmse</span> <span class="o">=</span> <span class="n">global_best_rmse</span>
 
+                <span class="k">if</span> <span class="n">optimal_params_combo</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">penalty_cache</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">penalty_cache</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"needs_init"</span><span class="p">,</span> <span class="kc">True</span><span class="p">):</span>
+                    <span class="n">initialize_effects</span><span class="p">(</span>
+                        <span class="n">x_train</span><span class="p">,</span>
+                        <span class="n">optimal_params_combo</span><span class="p">[</span><span class="s2">"effects_list"</span><span class="p">],</span>
+                        <span class="n">feature_columns</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">features_config_</span><span class="p">[</span><span class="s2">"features"</span><span class="p">]</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">features_config_</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+                    <span class="p">)</span>
+
             <span class="nb">print</span><span class="p">(</span><span class="s2">"-"</span> <span class="o">*</span> <span class="mi">30</span><span class="p">)</span>
             <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Grid search complete. Optimal Validation RMSE found: </span><span class="si">{</span><span class="n">min_global_rmse</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
             
@@ -1249,7 +1248,10 @@
             
             <span class="n">model</span><span class="o">.</span><span class="n">coefficients_</span> <span class="o">=</span> <span class="n">optimal_coeffs</span>
             <span class="n">model</span><span class="o">.</span><span class="n">validation_rmse_</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">min_global_rmse</span><span class="p">)</span>
-            <span class="n">model</span><span class="o">.</span><span class="n">dispersion_</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_reweighting_strategy_</span><span class="p">,</span> <span class="s2">"dispersion"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">model</span><span class="o">.</span><span class="n">token_values_</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">optimal_params_combo</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'token_values'</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
+            <span class="k">if</span> <span class="n">optimal_params_combo</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"strategy"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">model</span><span class="o">.</span><span class="n">_reweighting_strategy_</span> <span class="o">=</span> <span class="n">optimal_params_combo</span><span class="p">[</span><span class="s2">"strategy"</span><span class="p">]</span>
+            <span class="n">model</span><span class="o">.</span><span class="n">dispersion_</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">_reweighting_strategy_</span><span class="p">,</span> <span class="s2">"dispersion"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
             <span class="n">model</span><span class="o">.</span><span class="n">target_col_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">target_col_</span> 
             <span class="n">model</span><span class="o">.</span><span class="n">norm_params_</span> <span class="o">=</span> <span class="n">temp_model</span><span class="o">.</span><span class="n">norm_params_</span>
             <span class="n">model</span><span class="o">.</span><span class="n">_vocabulary_</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">temp_model</span><span class="p">,</span> <span class="s2">"_vocabulary_"</span><span class="p">,</span> <span class="p">{})</span>
@@ -1262,6 +1264,111 @@
 
             <span class="k">return</span> <span class="n">model</span>
 </pre></div>
+</div>
+</section>
+<section id="penalty-only-sweeps-reuse-the-design">
+<h3>Penalty-only sweeps reuse the design<a class="headerlink" href="#penalty-only-sweeps-reuse-the-design" title="Link to this heading">¶</a></h3>
+<p>When every grid token is a penalty weight (<code class="docutils literal notranslate"><span class="pre">ap</span></code> or <code class="docutils literal notranslate"><span class="pre">lambda_p</span></code>), the design matrix does not depend on the candidate. The search
+then builds the effects, the design and the covariances once, and each candidate only rebuilds the penalty and solves. A GLM
+loss reuses the dense design in the same way. Any other token, a design above 4000 coefficients or a failure while building the
+shared tensors falls back to the candidate-by-candidate path; the results are the same on both paths. Effects whose penalty needs
+a state learned from the training rows (centres, trees, the neighbour graph of a graph category, the knots of a quantile spline), alone or as a <code class="docutils literal notranslate"><span class="pre">te()</span></code> margin,
+are still initialised for each candidate.</p>
+<div class="literal-block-wrapper docutils container" id="id5">
+<div class="code-block-caption"><span class="caption-text">src/tam/model/additive.py (shared design of a penalty-only sweep)</span><a class="headerlink" href="#id5" title="Link to this code">¶</a></div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span>    <span class="k">def</span><span class="w"> </span><span class="nf">_is_penalty_only_terms</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">terms</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">],</span> <span class="n">token_set</span><span class="p">:</span> <span class="nb">set</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Returns True iff every grid token appears strictly as a penalty parameter ('ap' or 'lambda_p')."""</span>
+        <span class="n">penalty_keys</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"ap"</span><span class="p">,</span> <span class="s2">"lambda_p"</span><span class="p">}</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">is_penalty_key</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">key</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"__sub_"</span><span class="p">):</span>  <span class="c1"># a key of a te() margin: __sub_&lt;feature&gt;_&lt;key&gt;_&lt;i&gt;_&lt;j&gt;</span>
+                <span class="n">stem</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"_\d+_\d+$"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
+                <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">stem</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"_"</span> <span class="o">+</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">penalty_keys</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">penalty_keys</span>
+
+        <span class="k">for</span> <span class="n">term</span> <span class="ow">in</span> <span class="n">terms</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">val</span> <span class="ow">in</span> <span class="n">term</span><span class="p">[</span><span class="s2">"params"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="k">if</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">val</span> <span class="ow">in</span> <span class="n">token_set</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_penalty_key</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
+                    <span class="k">return</span> <span class="kc">False</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">token_set</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_penalty_key</span><span class="p">(</span><span class="n">key</span><span class="p">):</span>
+                    <span class="k">return</span> <span class="kc">False</span>
+            <span class="k">if</span> <span class="n">term</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"te"</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">sub_term_raw</span> <span class="ow">in</span> <span class="n">term</span><span class="p">[</span><span class="s2">"params"</span><span class="p">]</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="n">sub_term_raw</span> <span class="ow">or</span> <span class="s2">"("</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sub_term_raw</span><span class="p">:</span>
+                        <span class="k">continue</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="n">_</span><span class="p">,</span> <span class="n">sub_parsed</span> <span class="o">=</span> <span class="n">parse_formula_to_terms</span><span class="p">(</span><span class="sa">f</span><span class="s2">"DUMMY ~ </span><span class="si">{</span><span class="n">sub_term_raw</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+                    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                        <span class="k">return</span> <span class="kc">False</span>
+                    <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_penalty_only_terms</span><span class="p">(</span><span class="n">sub_parsed</span><span class="p">,</span> <span class="n">token_set</span><span class="p">):</span>
+                        <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="kc">True</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_needs_training_rows</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">effect</span><span class="p">:</span> <span class="n">BaseEffect</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""True if the penalty of ``effect``, or of a te() margin of it, may be set from the training rows."""</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">effect</span><span class="p">,</span> <span class="n">TensorProductEffect</span><span class="p">):</span>
+            <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_needs_training_rows</span><span class="p">(</span><span class="n">margin</span><span class="p">)</span> <span class="k">for</span> <span class="n">margin</span> <span class="ow">in</span> <span class="n">effect</span><span class="o">.</span><span class="n">effects</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">effect</span><span class="p">,</span> <span class="n">CategoricalEffect</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">effect</span><span class="o">.</span><span class="n">topology</span> <span class="o">==</span> <span class="s2">"graph"</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">effect</span><span class="p">,</span> <span class="n">SplineEffect</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">effect</span><span class="o">.</span><span class="n">knot_strategy</span> <span class="o">==</span> <span class="s2">"quantile"</span>
+        <span class="k">return</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">effect</span><span class="p">,</span> <span class="p">(</span><span class="n">LinearEffect</span><span class="p">,</span> <span class="n">FourierEffect</span><span class="p">,</span> <span class="n">ChebyshevEffect</span><span class="p">,</span> <span class="n">WaveletEffect</span><span class="p">,</span> <span class="n">OffsetEffect</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_build_penalty_grid_cache</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">token_names</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+        <span class="n">search_axes</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">],</span>
+        <span class="n">data_info</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+        <span class="n">x_train</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+        <span class="n">y_train</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+        <span class="n">x_val</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+        <span class="n">y_val</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+        <span class="n">loss_L_star_L</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Precomputes design/covariance tensors once when grid search sweeps only penalty tokens."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">token_names</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_penalty_only_terms</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">parsed_terms_</span><span class="p">,</span> <span class="nb">set</span><span class="p">(</span><span class="n">token_names</span><span class="p">)):</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">sample_tokens</span> <span class="o">=</span> <span class="p">{</span><span class="n">t</span><span class="p">:</span> <span class="n">search_axes</span><span class="p">[</span><span class="n">t</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">token_names</span><span class="p">}</span>
+            <span class="n">template_combo</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_combo_from_tokens</span><span class="p">(</span><span class="n">sample_tokens</span><span class="p">,</span> <span class="n">data_info</span><span class="o">=</span><span class="n">data_info</span><span class="p">)</span>
+            <span class="n">template_effects</span> <span class="o">=</span> <span class="n">template_combo</span><span class="p">[</span><span class="s2">"effects_list"</span><span class="p">]</span>
+            <span class="n">feature_names</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">features_config_</span><span class="p">[</span><span class="s2">"features"</span><span class="p">]</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">features_config_</span> <span class="k">else</span> <span class="kc">None</span>
+            <span class="n">initialize_effects</span><span class="p">(</span><span class="n">x_train</span><span class="p">,</span> <span class="n">template_effects</span><span class="p">,</span> <span class="n">feature_columns</span><span class="o">=</span><span class="n">feature_names</span><span class="p">)</span>
+            <span class="n">total_d</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">e</span><span class="o">.</span><span class="n">get_n_coeffs</span><span class="p">()</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">template_effects</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">total_d</span> <span class="o">&gt;</span> <span class="mi">4000</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">None</span>
+            <span class="n">needs_init</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_needs_training_rows</span><span class="p">(</span><span class="n">e</span><span class="p">)</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">template_effects</span><span class="p">)</span>
+            <span class="n">strategy</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_reweighting_strategy_"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">strategy</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="kn">from</span><span class="w"> </span><span class="nn">.statistics.estimation._reweighting</span><span class="w"> </span><span class="kn">import</span> <span class="n">dense_design</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">effects_list_</span> <span class="o">=</span> <span class="n">template_effects</span>
+                <span class="n">design_matrix</span> <span class="o">=</span> <span class="n">dense_design</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x_train</span><span class="p">)</span>
+                <span class="n">phi_val</span> <span class="o">=</span> <span class="n">build_phi_from_effects</span><span class="p">(</span><span class="n">x_val</span><span class="p">,</span> <span class="n">template_effects</span><span class="p">,</span> <span class="n">feature_columns</span><span class="o">=</span><span class="n">feature_names</span><span class="p">)</span>
+                <span class="k">return</span> <span class="p">{</span>
+                    <span class="s2">"mode"</span><span class="p">:</span> <span class="s2">"glm"</span><span class="p">,</span>
+                    <span class="s2">"design_matrix"</span><span class="p">:</span> <span class="n">design_matrix</span><span class="p">,</span>
+                    <span class="s2">"phi_val"</span><span class="p">:</span> <span class="n">phi_val</span><span class="p">,</span>
+                    <span class="s2">"needs_init"</span><span class="p">:</span> <span class="n">needs_init</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="n">offset_train</span><span class="p">,</span> <span class="n">offset_val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_offset_of</span><span class="p">(</span><span class="n">x_train</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_offset_of</span><span class="p">(</span><span class="n">x_val</span><span class="p">)</span>
+            <span class="n">y_tr_eff</span> <span class="o">=</span> <span class="n">y_train</span> <span class="k">if</span> <span class="n">offset_train</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">y_train</span> <span class="o">-</span> <span class="n">offset_train</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">y_train</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+            <span class="n">y_va_eff</span> <span class="o">=</span> <span class="n">y_val</span> <span class="k">if</span> <span class="n">offset_val</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">y_val</span> <span class="o">-</span> <span class="n">offset_val</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">y_val</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+            <span class="n">phi_tr</span> <span class="o">=</span> <span class="n">build_phi_from_effects</span><span class="p">(</span><span class="n">x_train</span><span class="p">,</span> <span class="n">template_effects</span><span class="p">,</span> <span class="n">feature_columns</span><span class="o">=</span><span class="n">feature_names</span><span class="p">)</span>
+            <span class="n">cov_x</span><span class="p">,</span> <span class="n">cov_xy</span> <span class="o">=</span> <span class="n">_compute_weighted_covariances</span><span class="p">(</span><span class="n">phi_tr</span><span class="p">,</span> <span class="n">y_tr_eff</span><span class="p">,</span> <span class="n">loss_L_star_L</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">del</span> <span class="n">phi_tr</span>
+            <span class="n">phi_val</span> <span class="o">=</span> <span class="n">build_phi_from_effects</span><span class="p">(</span><span class="n">x_val</span><span class="p">,</span> <span class="n">template_effects</span><span class="p">,</span> <span class="n">feature_columns</span><span class="o">=</span><span class="n">feature_names</span><span class="p">)</span>
+            <span class="k">return</span> <span class="p">{</span>
+                <span class="s2">"mode"</span><span class="p">:</span> <span class="s2">"l2"</span><span class="p">,</span>
+                <span class="s2">"cov_x"</span><span class="p">:</span> <span class="n">cov_x</span><span class="p">,</span>
+                <span class="s2">"cov_xy"</span><span class="p">:</span> <span class="n">cov_xy</span><span class="p">,</span>
+                <span class="s2">"phi_val"</span><span class="p">:</span> <span class="n">phi_val</span><span class="p">,</span>
+                <span class="s2">"y_va_eff"</span><span class="p">:</span> <span class="n">y_va_eff</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">phi_val</span><span class="o">.</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">phi_val</span><span class="o">.</span><span class="n">dtype</span><span class="p">),</span>
+                <span class="s2">"needs_init"</span><span class="p">:</span> <span class="n">needs_init</span><span class="p">,</span>
+            <span class="p">}</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+</pre></div>
+</div>
 </div>
 </section>
 </section>
@@ -1281,12 +1388,12 @@
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="02_data_pipeline.html">
+          <a class="next-page" href="../estimators/01_multibasis_static_code.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">The Engineering of Normalization and Padding</div>
+                <div class="title">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
@@ -1344,6 +1451,7 @@
 <li><a class="reference internal" href="#hyperparameter-routing-continuous-vs-discrete">Hyperparameter Routing: Continuous vs. Discrete</a><ul>
 <li><a class="reference internal" href="#the-continuous-algebraic-solver-gcv">The Continuous Algebraic Solver (GCV)</a></li>
 <li><a class="reference internal" href="#the-discrete-architectural-solver-coordinate-descent">The Discrete Architectural Solver (Coordinate Descent)</a></li>
+<li><a class="reference internal" href="#penalty-only-sweeps-reuse-the-design">Penalty-only sweeps reuse the design</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#separation-of-concerns-simulation-vs-inference">Separation of Concerns: Simulation vs. Inference</a></li>
@@ -1358,7 +1466,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="../../_static/documentation_options.js?v=452006c5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

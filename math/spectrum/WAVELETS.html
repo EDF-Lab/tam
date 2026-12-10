@@ -7,7 +7,7 @@
         <link rel="prefetch" href="../../_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>The Wavelet Effect (Ricker) - TAM 1.6.2 documentation</title>
+        <title>The Wavelet Effect (Ricker) - TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="../../_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul class="current">
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -375,23 +380,23 @@
 </ul>
 <section id="foundational-theory-time-frequency-localization">
 <h2>Foundational Theory: Time-Frequency Localization<a class="headerlink" href="#foundational-theory-time-frequency-localization" title="Link to this heading">¶</a></h2>
-<p>Classical spectral bases, such as the <code class="docutils literal notranslate"><span class="pre">FourierEffect</span></code>, are globally supported across the entire temporal domain. While exceptionally powerful for extracting rigid, deterministic seasonalities, Fourier transforms struggle with non-stationary singularities, such as sudden structural shocks, local transients, or brief operational anomalies. Modeling these transients with global sine waves induces severe “ringing” artifacts (Gibbs phenomenon) across the entire time series.</p>
-<p>While wavelets are proven forecasters <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id8" title="Umberto Amato, Anestis Antoniadis, Italia De Feis, Yannig Goude, and Audrey Lagache. Forecasting high resolution electricity demand data with additive models including smooth and jagged components. International Journal of Forecasting, 37(1):171–185, 2021.">Amato <em>et al.</em>, 2021</a>]</span>, TAM bypasses traditional discrete, sequential pipelines by constructing an <strong>Continuous Wavelet Transform dictionary</strong> <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id74" title="Christopher Torrence and Gilbert P Compo. A practical guide to wavelet analysis. Bulletin of the American Meteorological society, 79(1):61–78, 1998.">Torrence and Compo, 1998</a>, <a class="reference internal" href="../../bibliography.html#id54" title="Stéphane Mallat. A wavelet tour of signal processing. Elsevier, 1999.">Mallat, 1999</a>]</span>. Unlike Fourier harmonics, wavelets possess compact or rapidly decaying support, allowing them to perfectly isolate local shocks without mathematically corrupting distant time steps.</p>
+<p>Classical spectral bases, such as the Fourier basis, are globally supported across the entire temporal domain. While exceptionally powerful for extracting rigid, deterministic seasonalities, Fourier transforms struggle with non-stationary singularities, such as sudden structural shocks, local transients, or brief operational anomalies. Modeling these transients with global sine waves induces severe “ringing” artifacts (Gibbs phenomenon) across the entire time series.</p>
+<p>While wavelets are proven forecasters <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id8" title="Umberto Amato, Anestis Antoniadis, Italia De Feis, Yannig Goude, and Audrey Lagache. Forecasting high resolution electricity demand data with additive models including smooth and jagged components. International Journal of Forecasting, 37(1):171–185, 2021.">Amato <em>et al.</em>, 2021</a>]</span>, TAM bypasses traditional discrete, sequential pipelines by constructing an <strong>Continuous Wavelet Transform dictionary</strong> <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id75" title="Christopher Torrence and Gilbert P Compo. A practical guide to wavelet analysis. Bulletin of the American Meteorological society, 79(1):61–78, 1998.">Torrence and Compo, 1998</a>, <a class="reference internal" href="../../bibliography.html#id55" title="Stéphane Mallat. A wavelet tour of signal processing. Elsevier, 1999.">Mallat, 1999</a>]</span>. Unlike Fourier harmonics, wavelets possess compact or rapidly decaying support, allowing them to perfectly isolate local shocks without mathematically corrupting distant time steps.</p>
 </section>
 <section id="formula-definition-the-continuous-wavelet-grid-phi">
 <span id="formula-definition-the-continuous-wavelet-grid-"></span><h2>Formula Definition: The Continuous Wavelet Grid (<span class="math notranslate nohighlight">\(\Phi\)</span>)<a class="headerlink" href="#formula-definition-the-continuous-wavelet-grid-phi" title="Link to this heading">¶</a></h2>
-<p>To construct the finite-dimensional feature map, the input variable <span class="math notranslate nohighlight">\(x\)</span> (strictly normalized to the domain <span class="math notranslate nohighlight">\([-1, 1]\)</span>) is mapped against a pre-defined bidimensional grid of scales (dilations) and locations (translations), following standard Continuous Wavelet Transform (CWT) protocols <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id74" title="Christopher Torrence and Gilbert P Compo. A practical guide to wavelet analysis. Bulletin of the American Meteorological society, 79(1):61–78, 1998.">Torrence and Compo, 1998</a>]</span>:</p>
+<p>To construct the finite-dimensional feature map, the input variable <span class="math notranslate nohighlight">\(x\)</span> (strictly normalized to the domain <span class="math notranslate nohighlight">\([-1, 1]\)</span>) is mapped against a pre-defined bidimensional grid of scales (dilations) and locations (translations), following standard Continuous Wavelet Transform (CWT) protocols <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id75" title="Christopher Torrence and Gilbert P Compo. A practical guide to wavelet analysis. Bulletin of the American Meteorological society, 79(1):61–78, 1998.">Torrence and Compo, 1998</a>]</span>:</p>
 <ul class="simple">
 <li><p><strong>Locations (<span class="math notranslate nohighlight">\(b\)</span>)</strong>: A set of <span class="math notranslate nohighlight">\(n_{locations}\)</span> linearly spaced centers across the empirical <span class="math notranslate nohighlight">\([-1, 1]\)</span> interval.</p></li>
 <li><p><strong>Scales (<span class="math notranslate nohighlight">\(a\)</span>)</strong>: A set of <span class="math notranslate nohighlight">\(n_{scales}\)</span> logarithmically spaced dilations, ranging from <span class="math notranslate nohighlight">\(0.01\)</span> (capturing high-frequency, narrow spikes) to <span class="math notranslate nohighlight">\(1.0\)</span> (capturing low-frequency, broad waves).</p></li>
 </ul>
 <p>For each specific combination of scale <span class="math notranslate nohighlight">\(a_i\)</span> and location <span class="math notranslate nohighlight">\(b_j\)</span>, the input is shifted and scaled to compute the localized dimensionless context <span class="math notranslate nohighlight">\(t = \frac{x - b_j}{a_i}\)</span>.</p>
-<p>The framework explicitly evaluates the <strong>Ricker Wavelet</strong>. Originally derived to model the laws of propagation for seismic shocks <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id63" title="Norman Ricker. The form and laws of propagation of seismic wavelets. In World Petroleum Congress, WPC–4039. WPC, 1951.">Ricker, 1951</a>]</span>, it corresponds mathematically to the negative normalized second derivative of a Gaussian function:</p>
+<p>The framework explicitly evaluates the <strong>Ricker Wavelet</strong>. Originally derived to model the laws of propagation for seismic shocks <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id64" title="Norman Ricker. The form and laws of propagation of seismic wavelets. In World Petroleum Congress, WPC–4039. WPC, 1951.">Ricker, 1951</a>]</span>, it corresponds mathematically to the negative normalized second derivative of a Gaussian function:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[\psi(t) = (1 - t^2) e^{-t^2 / 2}\]</div>
 </div>
-<p>To rigorously guarantee that wavelets across all scales maintain constant spectral energy (a fundamental requirement for operating within a valid Reproducing Kernel Hilbert Space), the TAM tensor engine strictly scales the projection by the <span class="math notranslate nohighlight">\(L_2\)</span> normalization factor <span class="math notranslate nohighlight">\(1/\sqrt{a_i}\)</span> <span class="bibtex-citation" id="id5">[<a class="reference internal" href="../../bibliography.html#id54" title="Stéphane Mallat. A wavelet tour of signal processing. Elsevier, 1999.">Mallat, 1999</a>]</span>.</p>
+<p>To rigorously guarantee that wavelets across all scales maintain constant spectral energy (a fundamental requirement for operating within a valid Reproducing Kernel Hilbert Space), each atom is scaled by the <span class="math notranslate nohighlight">\(L_2\)</span> normalization factor <span class="math notranslate nohighlight">\(1/\sqrt{a_i}\)</span> <span class="bibtex-citation" id="id5">[<a class="reference internal" href="../../bibliography.html#id55" title="Stéphane Mallat. A wavelet tour of signal processing. Elsevier, 1999.">Mallat, 1999</a>]</span>.</p>
 <p>The explicit finite-dimensional feature map extracted for the Primal matrix <span class="math notranslate nohighlight">\(\Phi\)</span> is the concatenated block of these normalized wavelet evaluations across the entire grid:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
@@ -408,11 +413,39 @@
 \[P_{wavelet} = \lambda \cdot \text{diag}\left( \frac{1}{a_i^2} \right)\]</div>
 </div>
 <p>Where <span class="math notranslate nohighlight">\(\lambda\)</span> is the global regularization strength. As <span class="math notranslate nohighlight">\(a_i \to 0\)</span> (narrow, high-frequency spikes), the penalty scales toward infinity. This algebraically enforces a rigorous sparsity prior, ensuring the model only activates high-frequency wavelets for genuine, statistically significant structural shocks, exactly mimicking the oracle performance proven by Donoho and Johnstone <span class="bibtex-citation" id="id7">[<a class="reference internal" href="../../bibliography.html#id24" title="David L Donoho and Iain M Johnstone. Ideal spatial adaptation by wavelet shrinkage. biometrika, 81(3):425–455, 1994.">Donoho and Johnstone, 1994</a>]</span>.</p>
+<p><img alt="Ricker columns on uniform centres, and the scale-dependent penalty" src="../../_images/wavelet_geometry.png" /></p>
+</section>
+<section id="linear-backbone">
+<h2>Linear Backbone<a class="headerlink" href="#linear-backbone" title="Link to this heading">¶</a></h2>
+<p>Every atom decays away from its centre and has zero mean on the line, so a straight trend is expensive to build from the
+dictionary: it needs many coefficients that the penalty shrinks. One column can be added to carry it,</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\phi_0(x) = \min(\max(x, x_{\min}), x_{\max}) - \bar{x},\]</div>
+</div>
+<p>where <span class="math notranslate nohighlight">\(x_{\min}\)</span>, <span class="math notranslate nohighlight">\(x_{\max}\)</span> and <span class="math notranslate nohighlight">\(\bar{x}\)</span> are the minimum, maximum and mean of the training values. Its penalty is zero,
+so the term shrinks towards a straight line and not towards a constant. On the training rows <span class="math notranslate nohighlight">\(\phi_0\)</span> sums to zero, which
+separates it from the intercept; outside the training range it is constant. The penalty of the block is then positive
+semi-definite, with a null space of dimension one.</p>
+</section>
+<section id="quantile-centres">
+<h2>Quantile Centres<a class="headerlink" href="#quantile-centres" title="Link to this heading">¶</a></h2>
+<p>On a skewed variable the centers <span class="math notranslate nohighlight">\(b_j\)</span> follow the quantiles of the training values and each width follows the local spacing, <span class="math notranslate nohighlight">\(a_{ij} = a_i \cdot \min(\max(2\Delta_j, 0.01 R), 0.5 R)\)</span>, with <span class="math notranslate nohighlight">\(\Delta_j\)</span> the half distance between the two neighbouring centers and <span class="math notranslate nohighlight">\(R\)</span> the range of the feature. The atoms keep their <span class="math notranslate nohighlight">\(1/\sqrt{a_{ij}}\)</span> normalisation.</p>
+<p><img alt="Ricker columns on quantile centres, and the scale-dependent penalty" src="../../_images/wavelet_quantile_geometry.png" /></p>
 </section>
 <section id="rkhs-eligibility-exact-resolution">
 <span id="rkhs-eligibility--exact-resolution"></span><h2>RKHS Eligibility &amp; Exact Resolution<a class="headerlink" href="#rkhs-eligibility-exact-resolution" title="Link to this heading">¶</a></h2>
-<p>By equipping the continuous wavelet frame with this strictly positive, scale-dependent diagonal penalty, the localized basis functions are formally bounded in the resulting Reproducing Kernel Hilbert Space (RKHS). Because <span class="math notranslate nohighlight">\(1 / a_i^2 &gt; 0\)</span> strictly for all defined scales, the penalty matrix is strictly positive definite.</p>
-<p>This formulation structurally isolates the wavelet null space, allowing these localized transient features to be mathematically flattened alongside continuous global polynomials (e.g., Chebyshev) and deep neural random features (NNGP) into the global block-diagonal matrix <span class="math notranslate nohighlight">\(P\)</span>. This object-oriented geometry guarantees that local transients are solved simultaneously within the exact Primal Ridge solver without disrupting the global convexity of the normal equations.</p>
+<p>By equipping the continuous wavelet frame with this strictly positive, scale-dependent diagonal penalty, the localized basis functions are formally bounded in the resulting Reproducing Kernel Hilbert Space (RKHS). Because <span class="math notranslate nohighlight">\(1 / a_i^2 &gt; 0\)</span> strictly for all defined scales, the penalty matrix of the atoms is strictly positive definite.</p>
+<p>This formulation structurally isolates the wavelet null space, allowing these localized transient features to be mathematically flattened alongside continuous global polynomials (e.g., Chebyshev) and deep neural random features (NNGP) into the global block-diagonal matrix <span class="math notranslate nohighlight">\(P\)</span>. This block-diagonal geometry guarantees that local transients are solved simultaneously within the exact Primal Ridge solver without disrupting the global convexity of the normal equations.</p>
+</section>
+<section id="cyclic-periodized-ricker-wavelets">
+<h2>Cyclic Periodized Ricker Wavelets<a class="headerlink" href="#cyclic-periodized-ricker-wavelets" title="Link to this heading">¶</a></h2>
+<p>For a periodic variable the Ricker dictionary is periodized on the circle <span class="math notranslate nohighlight">\([a, a + P)\)</span> <span class="bibtex-citation" id="id8">[<a class="reference internal" href="../../bibliography.html#id55" title="Stéphane Mallat. A wavelet tour of signal processing. Elsevier, 1999.">Mallat, 1999</a>]</span>. Centers are spaced uniformly on the half-open period <span class="math notranslate nohighlight">\(c_j = a + (j / n_{\mathrm{loc}}) P\)</span> (<span class="math notranslate nohighlight">\(j = 0, \dots, n_{\mathrm{loc}} - 1\)</span>), inputs are wrapped via <span class="math notranslate nohighlight">\(u = a + ((x - a) \bmod P)\)</span>, and each atom is summed over periodic image shifts:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\psi^{\mathrm{per}}_{s, c_j}(u) = \sum_{m = -M}^{M} \frac{1}{\sqrt{s}} \psi\!\left(\frac{u - c_j - mP}{s}\right), \quad M = \max\!\left(1, \left\lceil \frac{9 s_{\max}}{P} \right\rceil\right).\]</div>
+</div>
+<p>This yields <span class="math notranslate nohighlight">\(C^\infty\)</span> periodicity across the seam while retaining the scale-dependent diagonal penalty matrix.</p>
 </section>
 </section>
 
@@ -475,7 +508,10 @@
 <li><a class="reference internal" href="#foundational-theory-time-frequency-localization">Foundational Theory: Time-Frequency Localization</a></li>
 <li><a class="reference internal" href="#formula-definition-the-continuous-wavelet-grid-phi">Formula Definition: The Continuous Wavelet Grid (<span class="math notranslate nohighlight">\(\Phi\)</span>)</a></li>
 <li><a class="reference internal" href="#the-scale-dependent-structural-penalty-p">The Scale-Dependent Structural Penalty (<span class="math notranslate nohighlight">\(P\)</span>)</a></li>
+<li><a class="reference internal" href="#linear-backbone">Linear Backbone</a></li>
+<li><a class="reference internal" href="#quantile-centres">Quantile Centres</a></li>
 <li><a class="reference internal" href="#rkhs-eligibility-exact-resolution">RKHS Eligibility &amp; Exact Resolution</a></li>
+<li><a class="reference internal" href="#cyclic-periodized-ricker-wavelets">Cyclic Periodized Ricker Wavelets</a></li>
 </ul>
 </li>
 </ul>
@@ -487,7 +523,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="../../_static/documentation_options.js?v=452006c5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

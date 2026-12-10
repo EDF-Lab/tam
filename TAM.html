@@ -1,0 +1,890 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="./">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="📚 Theory Introduction of TAM and Cheatsheet" href="THEORY.html"><link rel="prev" title="TAM (Time series Additive Model)" href="README.html">
+        <link rel="prefetch" href="_static/logo.png" as="image">
+
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+        <title>📘 TAMv1 User Guide - TAM 1.6.3 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="_static/logo.png" alt="Logo"/>
+  </div>
+  
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">📘 TAMv1 User Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="math/core/01_primal_model.html">The Exact Primal Resolution</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/core/02_tensorization.html">The Theory of N-Dim Broadcasting and Normalization</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/core/03_linear_system.html">Linear Algebra: Direct vs. Iterative Solvers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/LINEAR.html">The Linear Effect (Ridge Regression)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/SPLINES.html">The Spline Effect (P-Splines)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/FOURIER.html">The Fourier Effect (Sobolev Spectral Basis)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/WAVELETS.html">The Wavelet Effect (Ricker)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/CHEBYSHEV.html">The Chebyshev Effect (Polynomial Minimax Basis)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/TREE.html">The Tree Effect (Random Forests &amp; Binning Features)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/NEURAL.html">The Neural Effect (NEPT)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/RBF.html">The Radial Basis Function (RBF) Effect</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/CATEGORICAL.html">The Categorical Effect (Discrete Topologies)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/CROSS_TENSOR.html">The Tensor Product Effect (Interactions)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/PHYSICS_PIKL.html">Physics-Informed Kernel Learning (PIKL)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/KOOPMAN_DMD.html">KOOPMAN_DMD: Global Linearization of Non-linear Dynamical Systems via Kernel / Extended Dynamic Mode Decomposition (EDMD / kDMD)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/FOUNDATION.html">Universal Foundation Basis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/PATCH_BASIS.html">Causal Patch Basis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/TEMPORAL_OPERATOR.html">Temporal Operators on an Evaluated Basis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/WARPED_CALENDAR.html">Warped Calendar Harmonics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/MACRO_TREND.html">Hodrick-Prescott Macro-Trend</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/DEGREE_DAY.html">Smooth Degree-Day Hinges</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/THERMAL_INERTIA.html">Thermal Inertia</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/KAN.html">Kolmogorov-Arnold Network Edge Splines</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/SINGLE_INDEX.html">Penalized Single-Index Distributed Lags</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/SIGNATURE.html">The Path Signature and Log-Signature Effect (Rough Path Iterated Integrals)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/PRIOR_SPECTRAL.html">The Prior Spectral Effect (Bochner QMC-RFF Basis)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/HIPPO_SSM.html">The HiPPO State Space Model Effect (Continuous-Time Polynomial Memory)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/TRANSFORMER_FAVOR.html">The Transformer Attention Effect (Linearized FAVOR+ Positive Orthogonal Random Features)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/BISPECTRUM.html">The Bispectrum Effect: Higher-Order Spectral Analysis &amp; Quadratic Phase Coupling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/WAVELET_SCATTERING.html">WAVELET_SCATTERING: Translation-Invariant, Deformation-Stable Wavelet Scattering Transform (WST)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/T_JEPA.html">T_JEPA: Self-Supervised Temporal Joint-Embedding Predictive Architecture for Exogenous Covariates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/FNO.html">Fourier Neural Operator</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/HURST.html">Hurst Fractional Gaussian Noise Basis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/FRACTIONAL_PHYSICS.html">Caputo Fractional Physics Penalties</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/EXU.html">Exp-Centered Units (ExU)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/SSA.html">Singular Spectrum Analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/PID.html">The PID Effect (Autoregressive Control Dynamics)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/spectrum/LINEAR_TREE.html">The Linear Tree Effect (Varying-Coefficient Models)</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">📊 Theory: The Statistics Engine</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="math/statistics/01_reweighted_estimation.html">Reweighted Estimation: GLMs, Expectiles &amp; Robust M-Estimators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/statistics/02_distributional.html">Distributional (Location-Scale) Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/statistics/03_mixture_copula.html">Mixtures &amp; Gaussian Copulas</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/statistics/04_risk_conformal_evt.html">Risk: Conformal, ACI, EVT &amp; Epistemic Uncertainty</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">⚙️ Theory: Meta-Learners &amp; Inference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="math/meta/01_adaptive_online.html">Adaptive Online Learning (AdaptiveTAM)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/meta/02_kalman_filter.html">Dynamic Tracking via Extended Kalman Filtering [BETA]</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/meta/03_hierarchical_joint.html">Hierarchical Joint Optimization [BETA]</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/meta/05_opera_aggregation.html">Online Prediction by Expert Aggregation (OPERA)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/meta/06_deep_gam_backfitting.html">Deep-GAM Hybridization and Orthogonal Backfitting [EXP]</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/meta/07_statistical_diagnostics.html">Statistical Inference and Diagnostics (Glass-Box) [EXP]</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/meta/08_auto_orchestrator.html">Evolutionary Orchestration and Multi-Fidelity AutoML</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/meta/09_auto_data_topology.html">AutoTAM Data Topology and Structural Safeguards [EXP]</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math/meta/10_mlops_evaluation.html">Empirical Evaluation and MLOps Diagnostics</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="architecture/core/01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/core/02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/core/03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/core/04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/core/05_gcv_implementation.html">Auto-ML via Generalized Cross-Validation (GCV)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/core/06_the_spectrum_api.html">The Spectral Dictionary: PyTorch Implementations &amp; Factory Assembly</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/KOOPMAN_DMD.html">Koopman Kernel DMD: PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/FOUNDATION.html">Universal Foundation Basis: PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/PATCH_BASIS.html">Causal RevIN Patch Basis: PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/TEMPORAL_OPERATOR.html">Form B Temporal Operators: PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/WARPED_CALENDAR.html">Warped Calendar Harmonics: PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/MACRO_TREND.html">Macro-Trend (<code class="docutils literal notranslate"><span class="pre">hp_trend</span></code>): PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/DEGREE_DAY.html">Smooth Degree-Day Hinges: PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/THERMAL_INERTIA.html">Thermal Inertia: PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/KAN.html">Kolmogorov-Arnold Network Edge Splines: PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/SINGLE_INDEX.html">Penalized Single-Index Distributed Lags: PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/SIGNATURE.html">Path Signature and Log-Signature Effect: PyTorch Architecture &amp; Implementation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/PRIOR_SPECTRAL.html">Prior Spectral Effect: PyTorch Architecture &amp; Implementation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/HIPPO_SSM.html">HiPPO State Space Model Effect: PyTorch Architecture &amp; Implementation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/TRANSFORMER_FAVOR.html">Transformer FAVOR+ Attention Effect: PyTorch Architecture &amp; Implementation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/BISPECTRUM.html">Bispectrum Effect: PyTorch Architecture &amp; Implementation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/WAVELET_SCATTERING.html">Wavelet Scattering Transform: PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/T_JEPA.html">Temporal Joint-Embedding Predictive Architecture (T-JEPA): PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/FNO.html">Fourier Neural Operator: PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/HURST.html">Hurst Fractional Gaussian Noise Basis: PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/FRACTIONAL_PHYSICS.html">Caputo Fractional Physics Penalties: PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/EXU.html">Exp-Centered Units (ExU): PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/spectrum/SSA.html">Singular Spectrum Analysis: PyTorch Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/core/07_the_statistics_api.html">The Statistics API: One Atom, Many Schedules</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">🔬 Architecture: The Statistics Engine</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="architecture/statistics/01_reweighted_estimation_code.html">Reweighted Estimation: Strategy Pattern &amp; IRLS Driver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/statistics/02_distributional_code.html">Distributional (Location-Scale): Thin Delegation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/statistics/03_mixture_copula_code.html">Mixtures &amp; Copulas: EM over the Atom, and the Standalone Joiner</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/statistics/04_risk_conformal_evt_code.html">Risk: Static Conformal, Streaming ACI, EVT &amp; Epistemic</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">🛠️ Architecture: Advanced Orchestration</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="architecture/meta/01_adaptive_code.html">Online Error Correction (AdaptiveTAM)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/meta/02_kalman_torchscript.html">Kalman TorchScript Optimizations &amp; Block Updates [BETA]</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/meta/03_hierarchical_code.html">Hierarchical Engineering &amp; Memory Assembly  [BETA]</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/meta/05_opera_gpu.html">OPERA GPU Tensor Batching</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/meta/06_neural_hybrid.html">DeepGAM Engineering &amp; Sequential Encapsulation [EXP]</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/meta/07_diagnostics_utils.html">Diagnostics, Visualization &amp; Utilities Engineering  [EXP]</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/meta/08_auto_orchestrator_code.html">Orchestrator Pipeline and Evolutionary Hub-and-Spoke Engine [EXP]</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/meta/09_auto_data_topology_code.html">AutoTAM Data Topology: Stateful Architecture &amp; Pandas Vectorization [EXP]</a></li>
+<li class="toctree-l1"><a class="reference internal" href="architecture/meta/10_mlops_tracking_code.html">MLOps Tracking and Empirical Benchmarking (Engineering)</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">🧪 Gallery of Examples &amp; Use Cases</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="EXAMPLES.html">🧪 Gallery of Examples &amp; Use Cases</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">📚 References &amp; Changelog</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="AUTHORS.html">👥 Authors and Contributions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ACKNOWLEDGEMENTS.html">🔬 Scientific Background &amp; Acknowledgments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CHANGELOG.html">Changelog</a></li>
+<li class="toctree-l1"><a class="reference internal" href="CONTRIBUTING.html">🤝 Contributing to Time series Additive Model (TAM)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="README_DOC.html">📘 Documentation Generation Guide (TAM)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bibliography.html">References</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="_sources/TAM.md.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section class="tex2jax_ignore mathjax_ignore" id="tamv1-user-guide">
+<span id="-tamv1-user-guide"></span><h1>📘 TAMv1 User Guide<a class="headerlink" href="#tamv1-user-guide" title="Link to this heading">¶</a></h1>
+<p><a class="reference internal" href="README.html"><span class="std std-doc">⬅️ <code class="docutils literal notranslate"><span class="pre">README</span></code></span></a> | <a class="reference internal" href="THEORY.html"><span class="std std-doc">📚 <code class="docutils literal notranslate"><span class="pre">THEORY</span> <span class="pre">&amp;</span> <span class="pre">CORE</span> <span class="pre">ENGINE</span></code></span></a> | <a class="reference internal" href="EXAMPLES.html"><span class="std std-doc">🧪 <code class="docutils literal notranslate"><span class="pre">EXAMPLES</span></code></span></a> | <a class="reference internal" href="CHANGELOG.html"><span class="std std-doc">🆕 <code class="docutils literal notranslate"><span class="pre">CHANGELOG</span></code></span></a></p>
+<p><code class="docutils literal notranslate"><span class="pre">tam-ml</span></code> builds forecasts as a sum of readable effects: trend, daily and yearly shapes, temperature response,
+holidays. Each effect can be plotted and explained. <code class="docutils literal notranslate"><span class="pre">TAMv1</span></code> fits each curve written <code class="docutils literal notranslate"><span class="pre">e()</span></code> with four kinds of smooth curves
+(splines, Fourier, Chebyshev, wavelets) and blends the four models. One call gives a mean, quantiles and a full predictive
+distribution.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>tam-ml
+</pre></div>
+</div>
+<section id="quickstart">
+<span id="1-quickstart"></span><h2>1. Quickstart<a class="headerlink" href="#quickstart" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">tam</span><span class="w"> </span><span class="kn">import</span> <span class="n">TAMv1</span>
+
+<span class="n">f</span> <span class="o">=</span> <span class="s2">"load ~ e(temperature) + e(doy, cyclic=True) + holiday"</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">TAMv1</span><span class="p">(</span><span class="n">f</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">)</span>                                   <span class="c1"># mean, quantiles and distribution</span>
+<span class="n">pred</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">test</span><span class="p">)</span>                                    <span class="c1"># y_pred, q_05 ... q_95, sigma</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">TAMv1</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">quantiles</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">distributional</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">)</span>   <span class="c1"># point forecast only</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">TAMv1</span><span class="p">(</span><span class="n">f</span> <span class="o">+</span> <span class="s2">" | tod"</span><span class="p">,</span> <span class="n">date_col</span><span class="o">=</span><span class="s2">"date"</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">)</span>       <span class="c1"># one model per time of day</span>
+
+<span class="n">model</span> <span class="o">=</span> <span class="n">TAMv1</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">strategy</span><span class="o">=</span><span class="s2">"select"</span><span class="p">,</span> <span class="n">date_col</span><span class="o">=</span><span class="s2">"date"</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">)</span>      <span class="c1"># let a fair test pick the strategy</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">print(model)</span></code> gives a one-line status, and <code class="docutils literal notranslate"><span class="pre">print(model.describe())</span></code> gives a full readable report.</p>
+<p><strong>The blend comes from <code class="docutils literal notranslate"><span class="pre">e()</span></code> terms only.</strong> A formula without any <code class="docutils literal notranslate"><span class="pre">e()</span></code> is one model, fitted as written. To get the blend,
+write <code class="docutils literal notranslate"><span class="pre">e(x)</span></code> where you would write <code class="docutils literal notranslate"><span class="pre">s(x)</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">mean_ensemble</span> <span class="o">=</span> <span class="n">TAMv1</span><span class="p">(</span><span class="s2">"load ~ e(temperature) + e(doy, cyclic=True) + holiday"</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">val_data</span><span class="o">=</span><span class="n">val</span><span class="p">)</span>  <span class="c1"># four bases, blended</span>
+<span class="n">one_spline</span>    <span class="o">=</span> <span class="n">TAMv1</span><span class="p">(</span><span class="s2">"load ~ s(temperature) + s(doy, cyclic=True) + holiday"</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">val_data</span><span class="o">=</span><span class="n">val</span><span class="p">)</span>  <span class="c1"># one model</span>
+<span class="n">one_fourier</span>   <span class="o">=</span> <span class="n">TAMv1</span><span class="p">(</span><span class="s2">"load ~ e(temperature) + holiday"</span><span class="p">,</span> <span class="n">basis</span><span class="o">=</span><span class="s2">"f"</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">)</span>                          <span class="c1"># one model</span>
+</pre></div>
+</div>
+</section>
+<section id="tamv1-or-tam">
+<span id="2-tamv1-or-tam"></span><h2>2. <code class="docutils literal notranslate"><span class="pre">TAMv1</span></code> or <code class="docutils literal notranslate"><span class="pre">TAM</span></code>?<a class="headerlink" href="#tamv1-or-tam" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">TAMv1</span></code> keeps its defaults fixed forever, so a script gives the same model in every future release. <code class="docutils literal notranslate"><span class="pre">TAM(method=...)</span></code>
+is the general door: it hosts future methods (online updating, adaptive and Kalman models) whose defaults may improve
+over time.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Use</p></th>
+<th class="head"><p>When</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TAMv1(formula,</span> <span class="pre">...)</span></code></p></td>
+<td><p>Reproducible results. Same as <code class="docutils literal notranslate"><span class="pre">TAM(&quot;v1&quot;,</span> <span class="pre">formula,</span> <span class="pre">...)</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TAM(method=&quot;static&quot;,</span> <span class="pre">formula,</span> <span class="pre">...)</span></code></p></td>
+<td><p>You want the current best defaults.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="writing-a-formula">
+<span id="3-writing-a-formula"></span><h2>3. Writing a formula<a class="headerlink" href="#writing-a-formula" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>y ~ x1 + e(x2) + e(x3, x4) + e(x5):x6 | g
+</pre></div>
+</div>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>You write</p></th>
+<th class="head"><p>You get</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">e(x)</span></code></p></td>
+<td><p>A smooth curve in <code class="docutils literal notranslate"><span class="pre">x</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">e(x3,</span> <span class="pre">x4)</span></code></p></td>
+<td><p>A smooth surface in <code class="docutils literal notranslate"><span class="pre">x3</span></code> and <code class="docutils literal notranslate"><span class="pre">x4</span></code> (one tensor product, also with 3 or more columns). <code class="docutils literal notranslate"><span class="pre">e(x3):e(x4)</span></code> and <code class="docutils literal notranslate"><span class="pre">te(e(x3),</span> <span class="pre">e(x4))</span></code> are the same.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">e(x5):x6</span></code></p></td>
+<td><p>A curve in <code class="docutils literal notranslate"><span class="pre">x5</span></code> that changes with <code class="docutils literal notranslate"><span class="pre">x6</span></code>: with its level when <code class="docutils literal notranslate"><span class="pre">x6</span></code> is a category, in proportion to it when it is a number. <code class="docutils literal notranslate"><span class="pre">te(e(x5),</span> <span class="pre">x6)</span></code> is the same.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">x1</span></code> (a bare column)</p></td>
+<td><p>A category (one effect per level) for text, boolean and categorical columns, 0/1 flags, and integers with few values (at most 50, three rows each) such as a month or a day of week. A straight line for the other numbers, and for integers growing with time such as <code class="docutils literal notranslate"><span class="pre">year</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">|</span> <span class="pre">g</span></code></p></td>
+<td><p>One model per level of <code class="docutils literal notranslate"><span class="pre">g</span></code> (for example time of day).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">y</span> <span class="pre">~</span> <span class="pre">.</span></code></p></td>
+<td><p>Every column except the target and the date.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">c(region,</span> <span class="pre">topo='graph',</span> <span class="pre">coords='lat:lon')</span></code></p></td>
+<td><p>A categorical effect where nearby levels (regions with close coordinates) share information.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">l()</span></code>, <code class="docutils literal notranslate"><span class="pre">c()</span></code>, <code class="docutils literal notranslate"><span class="pre">s()</span></code>, <code class="docutils literal notranslate"><span class="pre">f()</span></code>, <code class="docutils literal notranslate"><span class="pre">p()</span></code>, <code class="docutils literal notranslate"><span class="pre">w()</span></code>, <code class="docutils literal notranslate"><span class="pre">te()</span></code></p></td>
+<td><p>Low-level terms. Used as written. Only <code class="docutils literal notranslate"><span class="pre">e()</span></code> terms vary between the bases, so a formula without any <code class="docutils literal notranslate"><span class="pre">e()</span></code> is one model, with no blend. With a single <code class="docutils literal notranslate"><span class="pre">basis</span></code>, its <code class="docutils literal notranslate"><span class="pre">s()</span></code> terms are rewritten to that basis.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Interactions.</strong> <code class="docutils literal notranslate"><span class="pre">a:b</span></code>, <code class="docutils literal notranslate"><span class="pre">te(a,</span> <span class="pre">b)</span></code> and <code class="docutils literal notranslate"><span class="pre">e(a,</span> <span class="pre">b)</span></code> mean the same thing, and the writings can be mixed:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>You write</p></th>
+<th class="head"><p>Same as</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">e(x,</span> <span class="pre">y,</span> <span class="pre">z)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">te(e(x),</span> <span class="pre">e(y),</span> <span class="pre">e(z))</span></code>, <code class="docutils literal notranslate"><span class="pre">e(x):e(y):e(z)</span></code>, <code class="docutils literal notranslate"><span class="pre">e(x,</span> <span class="pre">y):e(z)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">te(e(x),</span> <span class="pre">l(y))</span></code>, <code class="docutils literal notranslate"><span class="pre">te(e(x),</span> <span class="pre">c(g))</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">e(x):l(y)</span></code>, <code class="docutils literal notranslate"><span class="pre">e(x):c(g)</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">te(e(x),</span> <span class="pre">y)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">e(x):y</span></code>: <code class="docutils literal notranslate"><span class="pre">y</span></code> enters as a bare column, so a category gives <code class="docutils literal notranslate"><span class="pre">c(y)</span></code> and a number <code class="docutils literal notranslate"><span class="pre">l(y)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">te(x,</span> <span class="pre">y)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">x:y</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A key written on <code class="docutils literal notranslate"><span class="pre">te()</span></code>, such as <code class="docutils literal notranslate"><span class="pre">d</span></code>, goes to its <code class="docutils literal notranslate"><span class="pre">e()</span></code> factors; <code class="docutils literal notranslate"><span class="pre">ap</span></code> stays on the tensor product. An <code class="docutils literal notranslate"><span class="pre">e()</span></code> factor over a
+numeric column of more than two values is always a smooth, whole numbers included: write <code class="docutils literal notranslate"><span class="pre">c(x)</span></code>, or the bare column, for
+a category (<code class="docutils literal notranslate"><span class="pre">e(x):day</span></code>, not <code class="docutils literal notranslate"><span class="pre">e(x,</span> <span class="pre">day)</span></code>, for one curve per level of an integer-coded <code class="docutils literal notranslate"><span class="pre">day</span></code>). A tensor of many columns is
+large: <code class="docutils literal notranslate"><span class="pre">high_dim_strategy=&quot;pairwise&quot;</span></code> replaces an interaction of 3 or more numeric <code class="docutils literal notranslate"><span class="pre">e()</span></code> columns by all its
+pairs. A formula that cannot be read raises.</p>
+<p>A category never seen in training gets the average effect.</p>
+<p><strong>Options of <code class="docutils literal notranslate"><span class="pre">e()</span></code>:</strong></p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Option</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">d</span></code></p></td>
+<td><p>10</p></td>
+<td><p>Flexibility of the curve (the number of columns per basis is given below). A column of few distinct values lowers it to that number minus one (at least 2), written or not; a written <code class="docutils literal notranslate"><span class="pre">d</span></code> is also reduced for small data.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cyclic=True</span></code></p></td>
+<td><p>off</p></td>
+<td><p>The end joins the start (hour of day, day of year); the period is found automatically.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">smoothness</span></code></p></td>
+<td><p>2 for splines, 1 for Fourier and Chebyshev</p></td>
+<td><p>The order of the penalty: higher means smoother. Wavelets have none.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">extrapolate</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">'constant'</span></code></p></td>
+<td><p>Beyond the training range the curve stays flat. Use <code class="docutils literal notranslate"><span class="pre">'linear'</span></code> to extend the trend.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">adaptive=True</span></code></p></td>
+<td><p>off</p></td>
+<td><p>The curve may be smoother in some places than in others.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Columns that <code class="docutils literal notranslate"><span class="pre">d</span></code> gives.</strong> <code class="docutils literal notranslate"><span class="pre">d</span></code> is the size of a curve, and each basis turns it into columns of the design:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Basis</p></th>
+<th class="head"><p>Curve</p></th>
+<th class="head"><p>Cyclic curve</p></th>
+<th class="head"><p>Notes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>splines (<code class="docutils literal notranslate"><span class="pre">s</span></code>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">d</span></code>, at least 6</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">d</span></code></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>Fourier (<code class="docutils literal notranslate"><span class="pre">f</span></code>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">d</span></code>, plus 1 when <code class="docutils literal notranslate"><span class="pre">d</span></code> is odd</p></td>
+<td><p>the same</p></td>
+<td><p>sines and cosines come in pairs</p></td>
+</tr>
+<tr class="row-even"><td><p>Chebyshev (<code class="docutils literal notranslate"><span class="pre">p</span></code>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">d</span></code>, at most 12</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">d</span></code>, at most 10</p></td>
+<td><p>high polynomial degrees are unstable (see below for interactions)</p></td>
+</tr>
+<tr class="row-odd"><td><p>wavelets (<code class="docutils literal notranslate"><span class="pre">w</span></code>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">2d</span> <span class="pre">+</span> <span class="pre">1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">2d</span></code></p></td>
+<td><p>two scales of <code class="docutils literal notranslate"><span class="pre">d</span></code> centres, plus one straight line</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>With the default <code class="docutils literal notranslate"><span class="pre">d=10</span></code> a wavelet curve therefore has 21 columns, and the other bases 10. The Chebyshev degree is at
+most 12 for a curve or a varying slope (<code class="docutils literal notranslate"><span class="pre">e(x):z</span></code> with numeric <code class="docutils literal notranslate"><span class="pre">z</span></code>), and at most 10 in a tensor with a category or a
+second curve. A wavelet factor has <code class="docutils literal notranslate"><span class="pre">2d</span></code> columns next to a number (<code class="docutils literal notranslate"><span class="pre">e(x):z</span></code>), and at most 10
+(5 centres) in a tensor product with a category or a second curve. The wavelet straight line follows <code class="docutils literal notranslate"><span class="pre">extrapolate</span></code>: with
+the default it is held flat beyond the training range, like the rest of the curve. It is part of the one term of
+<code class="docutils literal notranslate"><span class="pre">decompose()</span></code>.</p>
+<p><strong>Placement.</strong> The spline knots follow the quantiles of the data, which gives more flexibility where the data are dense.
+The wavelet centres are evenly spaced.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">TAMv1(...,</span> <span class="pre">placement=&quot;uniform&quot;)</span></code> spaces the knots evenly too;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">TAMv1(...,</span> <span class="pre">placement=&quot;quantile&quot;)</span></code> also places the wavelet centres (and every other non-cyclic <code class="docutils literal notranslate"><span class="pre">e()</span></code> curve that has
+centres) at quantiles; in a formula without <code class="docutils literal notranslate"><span class="pre">e()</span></code> it acts on its non-cyclic <code class="docutils literal notranslate"><span class="pre">s()</span></code> and <code class="docutils literal notranslate"><span class="pre">w()</span></code> terms;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">basis=&quot;s|f|p|w|wq&quot;</span></code> (or the preset <code class="docutils literal notranslate"><span class="pre">&quot;classic_q&quot;</span></code>) adds a wavelet basis with quantile centres (<code class="docutils literal notranslate"><span class="pre">wq</span></code>) next to the even
+one, so that the blend picks between them. <code class="docutils literal notranslate"><span class="pre">sq</span></code> is the spline with quantile knots, which is already what <code class="docutils literal notranslate"><span class="pre">s</span></code> is by
+default; it differs from <code class="docutils literal notranslate"><span class="pre">s</span></code> with <code class="docutils literal notranslate"><span class="pre">placement=&quot;uniform&quot;</span></code>. A formula without <code class="docutils literal notranslate"><span class="pre">e()</span></code> is fitted once;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">placement='quantile'</span></code> or <code class="docutils literal notranslate"><span class="pre">'uniform'</span></code> on a single <code class="docutils literal notranslate"><span class="pre">s(...)</span></code> or <code class="docutils literal notranslate"><span class="pre">w(...)</span></code> term. A term written this way is evenly spaced
+unless it says otherwise.</p></li>
+</ul>
+<p>Cyclic curves stay evenly spaced.</p>
+</section>
+<section id="combining-the-bases-strategy-and-split">
+<span id="4-combining-the-bases-strategy-and-split"></span><h2>4. Combining the bases: <code class="docutils literal notranslate"><span class="pre">strategy</span></code> and <code class="docutils literal notranslate"><span class="pre">split</span></code><a class="headerlink" href="#combining-the-bases-strategy-and-split" title="Link to this heading">¶</a></h2>
+<p>The bases are fitted separately and then blended. The blend weights keep the bases within 1.25 times the best
+validation loss and give them equal weights (<code class="docutils literal notranslate"><span class="pre">trim_ratio=1.25</span></code>); <code class="docutils literal notranslate"><span class="pre">weighting=&quot;simplex&quot;</span></code> instead fits the weights that
+minimise the loss of the blend. <code class="docutils literal notranslate"><span class="pre">weights_</span></code> shows them. <code class="docutils literal notranslate"><span class="pre">strategy</span></code> says how the data is used, and <code class="docutils literal notranslate"><span class="pre">split</span></code> says how it is
+cut. Shares are normalised, so <code class="docutils literal notranslate"><span class="pre">(80,</span> <span class="pre">20)</span></code> and <code class="docutils literal notranslate"><span class="pre">(0.8,</span> <span class="pre">0.2)</span></code> are the same.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">strategy</span></code></p></th>
+<th class="head"><p>What it does</p></th>
+<th class="head"><p>Default <code class="docutils literal notranslate"><span class="pre">split</span></code></p></th>
+<th class="head"><p>Cost</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> (default)</p></td>
+<td><p>Small data: <code class="docutils literal notranslate"><span class="pre">cv</span></code>. Point forecast only: <code class="docutils literal notranslate"><span class="pre">holdout_refit</span></code>. Otherwise: <code class="docutils literal notranslate"><span class="pre">holdout</span></code>.</p></td>
+<td><p>(from the choice)</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;holdout&quot;</span></code></p></td>
+<td><p>Fits on the first part and learns the blending weights on the last part.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(80,</span> <span class="pre">20)</span></code></p></td>
+<td><p>1×</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;holdout_refit&quot;</span></code></p></td>
+<td><p>Same, then refits the bases on all the data.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(80,</span> <span class="pre">20)</span></code></p></td>
+<td><p>1.5×</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;cv&quot;</span></code></p></td>
+<td><p>Fits on all the data, then learns the weights from K time blocks.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">5</span></code>, the same as <code class="docutils literal notranslate"><span class="pre">(20,</span> <span class="pre">20,</span> <span class="pre">20,</span> <span class="pre">20,</span> <span class="pre">20)</span></code></p></td>
+<td><p>~2–3×</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;select&quot;</span></code></p></td>
+<td><p>A tournament between <code class="docutils literal notranslate"><span class="pre">holdout_refit</span></code> and <code class="docutils literal notranslate"><span class="pre">cv</span></code> (below).</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(70,</span> <span class="pre">15,</span> <span class="pre">15)</span></code>, or <code class="docutils literal notranslate"><span class="pre">(80,</span> <span class="pre">20)</span></code> on small data</p></td>
+<td><p>sum of the two</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Cuts follow time when <code class="docutils literal notranslate"><span class="pre">date_col</span></code> is set, and every group of a panel is cut on the same dates. Instead of <code class="docutils literal notranslate"><span class="pre">split</span></code>, you
+can pass the pieces yourself:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df_fit</span><span class="p">,</span> <span class="n">val_data</span><span class="o">=</span><span class="n">df_val</span><span class="p">)</span>                     <span class="c1"># holdout: weights learned on df_val</span>
+<span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">([</span><span class="n">fold1</span><span class="p">,</span> <span class="n">fold2</span><span class="p">,</span> <span class="n">fold3</span><span class="p">,</span> <span class="n">fold4</span><span class="p">,</span> <span class="n">fold5</span><span class="p">])</span>         <span class="c1"># strategy="cv": your own blocks, in time order</span>
+</pre></div>
+</div>
+<p><strong><code class="docutils literal notranslate"><span class="pre">strategy=&quot;select&quot;</span></code>.</strong> Not sure which strategy fits your data? <code class="docutils literal notranslate"><span class="pre">select</span></code> runs a fair tournament between
+<code class="docutils literal notranslate"><span class="pre">holdout_refit</span></code> and <code class="docutils literal notranslate"><span class="pre">cv</span></code> on a validation slice none of them has seen. It picks the best one and refits only
+the winner on 100% of your data. The data has three roles:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">fit</span></code>: the candidates learn the effects;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dev</span></code>: they learn their blending weights;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">val</span></code>: the unseen judge, scored on the same quantity you predict (CRPS for distributions, pinball loss for
+quantiles, squared error for a mean).</p></li>
+</ul>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="p">(</span><span class="mi">70</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">15</span><span class="p">))</span>                               <span class="c1"># fit / dev / val</span>
+<span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="p">(</span><span class="mi">80</span><span class="p">,</span> <span class="mi">20</span><span class="p">))</span>                                   <span class="c1"># smaller data: fit / val</span>
+<span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df_fit</span><span class="p">,</span> <span class="n">dev_data</span><span class="o">=</span><span class="n">df_dev</span><span class="p">,</span> <span class="n">val_data</span><span class="o">=</span><span class="n">df_val</span><span class="p">,</span> <span class="n">refit_on_full</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>   <span class="c1"># your own pieces</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p>With fewer than 10 validation rows there is no tournament, and <code class="docutils literal notranslate"><span class="pre">cv</span></code> is used.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">select</span></code> ranks static forecasts: each candidate is judged on <code class="docutils literal notranslate"><span class="pre">val</span></code> as it was fitted, with no online updating.</p></li>
+<li><p>A candidate that fails is skipped and reported.</p></li>
+<li><p>A single frame is refitted on everything. Frames you pass yourself are refitted only with <code class="docutils literal notranslate"><span class="pre">refit_on_full=True</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">select_candidates=(&quot;holdout&quot;,</span> <span class="pre">&quot;holdout_refit&quot;,</span> <span class="pre">&quot;cv&quot;)</span></code> adds <code class="docutils literal notranslate"><span class="pre">holdout</span></code>. When it wins, its refit keeps <code class="docutils literal notranslate"><span class="pre">val</span></code> for the
+blending weights: the curves are learned on the rows before it, and <code class="docutils literal notranslate"><span class="pre">summary()[&quot;refit_on_full&quot;]</span></code> is then <code class="docutils literal notranslate"><span class="pre">False</span></code>.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">describe()</span></code> shows the scores and the winner (<code class="docutils literal notranslate"><span class="pre">strategy_resolved_</span></code>, for example <code class="docutils literal notranslate"><span class="pre">&quot;select-&gt;cv&quot;</span></code>). When you pass
+<code class="docutils literal notranslate"><span class="pre">val_data</span></code> to <code class="docutils literal notranslate"><span class="pre">&quot;holdout&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;holdout_refit&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">strategy_resolved_</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;val_data&quot;</span></code>.</p>
+</section>
+<section id="outputs-families-and-transforms">
+<span id="5-outputs-families-and-transforms"></span><h2>5. Outputs, families and transforms<a class="headerlink" href="#outputs-families-and-transforms" title="Link to this heading">¶</a></h2>
+<p>Text, categorical and boolean columns are passed as they are, in training, validation and prediction; an unseen level
+gets the mean effect. Integer codes of categories need no <code class="docutils literal notranslate"><span class="pre">c()</span></code>: see
+below. A formula without any <code class="docutils literal notranslate"><span class="pre">e()</span></code> term is
+fitted once, as written, with no blend: write <code class="docutils literal notranslate"><span class="pre">e(x)</span></code> instead of <code class="docutils literal notranslate"><span class="pre">s(x)</span></code> to blend the bases. A real-valued target of tiny variance (below <code class="docutils literal notranslate"><span class="pre">1e-4</span></code>) is standardised inside the model and every
+output is in its own units.</p>
+<p><strong>Which bare columns are categories.</strong> With <code class="docutils literal notranslate"><span class="pre">auto_categorical=True</span></code> (default) the formula below needs no <code class="docutils literal notranslate"><span class="pre">c()</span></code> and no
+change of dtype: <code class="docutils literal notranslate"><span class="pre">month</span></code>, <code class="docutils literal notranslate"><span class="pre">day_type_week</span></code> and the two flags are categories, <code class="docutils literal notranslate"><span class="pre">Load_d7</span></code> and <code class="docutils literal notranslate"><span class="pre">trend</span></code> are straight lines.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Load ~ e(temperature, d=10) + e(toy, d=12, cyclic=True) + Load_d7 + trend + day_type_week + month + period_holiday:day_type_jf
+</pre></div>
+</div>
+<p>The choice is made once, on the training rows, and <code class="docutils literal notranslate"><span class="pre">inferred_categoricals_</span></code> lists the numeric columns that became
+categories. <code class="docutils literal notranslate"><span class="pre">l(x)</span></code> forces a straight line and <code class="docutils literal notranslate"><span class="pre">c(x)</span></code> a category, even above <code class="docutils literal notranslate"><span class="pre">max_cat_cardinality</span></code> (default 50). A rounded
+measurement, such as a temperature in whole degrees, has few values and becomes a category: write <code class="docutils literal notranslate"><span class="pre">l(x)</span></code> or <code class="docutils literal notranslate"><span class="pre">e(x)</span></code> for it.
+<code class="docutils literal notranslate"><span class="pre">auto_categorical=False</span></code> keeps text and categorical columns, and integers with 3 to 12 values, as the only categories.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mean</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">True</span></code></p></td>
+<td><p>The mean forecast, <code class="docutils literal notranslate"><span class="pre">y_pred</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">quantiles</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">True</span></code></p></td>
+<td><p>The 5, 10, 50, 90 and 95% quantiles (<code class="docutils literal notranslate"><span class="pre">q_05</span></code> … <code class="docutils literal notranslate"><span class="pre">q_95</span></code>), or your own tuple, read from the predictive distribution. With <code class="docutils literal notranslate"><span class="pre">distributional=False</span></code> the default fits no level; levels you give are direct asymmetric-L2 fits, which are expectiles, and a warning says so.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">expectiles</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>Levels fitted directly by asymmetric least squares, read with <code class="docutils literal notranslate"><span class="pre">predict_expectiles</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">distributional</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">True</span></code></p></td>
+<td><p>A full predictive distribution and its spread, <code class="docutils literal notranslate"><span class="pre">sigma</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">family</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code></p></td>
+<td><p>Read from the target: yes/no, counts, positive with zeros, or real values. You can also name one, for example <code class="docutils literal notranslate"><span class="pre">&quot;gamma&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;huber&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;student_t&quot;</span></code>. <code class="docutils literal notranslate"><span class="pre">&quot;tweedie(1.3)&quot;</span></code> sets the Tweedie power; <code class="docutils literal notranslate"><span class="pre">&quot;tweedie&quot;</span></code> estimates it. With a modelled scale, a gamma target has gamma intervals. Case, spaces and <code class="docutils literal notranslate"><span class="pre">-</span></code> for <code class="docutils literal notranslate"><span class="pre">_</span></code> do not matter, and the usual other names are read (<code class="docutils literal notranslate"><span class="pre">&quot;nb&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;normal&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;student&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;compound_poisson&quot;</span></code>). A name that is not supported raises at once, with the list; expectiles and quantiles are asked with <code class="docutils literal notranslate"><span class="pre">expectiles=</span></code> and <code class="docutils literal notranslate"><span class="pre">quantiles=</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scale_guard</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">True</span></code></p></td>
+<td><p>Keeps <code class="docutils literal notranslate"><span class="pre">sigma</span></code> inside the range seen in training, so it cannot explode on unusual inputs. When the scale model of a basis fails or runs away, that basis uses a constant scale, and <code class="docutils literal notranslate"><span class="pre">summary()[&quot;degradations&quot;]</span></code> says so.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">target_transform</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;log&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;log1p&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;asinh&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;logit&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;boxcox&quot;</span></code>, undone automatically in every output. For <code class="docutils literal notranslate"><span class="pre">&quot;log&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;log1p&quot;</span></code> the point forecast is the back-transform of the fitted value (a median); <code class="docutils literal notranslate"><span class="pre">transform_kwargs={&quot;mean_correction&quot;:</span> <span class="pre">True}</span></code> gives the log-normal mean. <code class="docutils literal notranslate"><span class="pre">&quot;growth&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;level&quot;</span></code> model the change relative to the column <code class="docutils literal notranslate"><span class="pre">transform_ref</span></code>, which suits trending or cumulative series.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">refit_rounds</span></code></p></td>
+<td><p>0</p></td>
+<td><p>Rounds that refit the mean with weights <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">sigma^2</span></code> and then the scale. A round that lowers the likelihood is dropped.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">engine_kwargs</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>Options passed to the low-level model. <code class="docutils literal notranslate"><span class="pre">{&quot;dist_kwargs&quot;:</span> <span class="pre">{&quot;solver&quot;:</span> <span class="pre">&quot;joint_efs&quot;}}</span></code> fits the mean and the scale together (real-valued targets, one group); <code class="docutils literal notranslate"><span class="pre">{&quot;dist_kwargs&quot;:</span> <span class="pre">{&quot;weight_range&quot;:</span> <span class="pre">25}}</span></code> (default) bounds the weights of the refit around their median.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="predict-evaluate-explain">
+<span id="6-predict-evaluate-explain"></span><h2>6. Predict, evaluate, explain<a class="headerlink" href="#predict-evaluate-explain" title="Link to this heading">¶</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>Gives</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">predict(df)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">y_pred</span></code>, the <code class="docutils literal notranslate"><span class="pre">q_XX</span></code> columns and <code class="docutils literal notranslate"><span class="pre">sigma</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">predict_mean</span></code>, <code class="docutils literal notranslate"><span class="pre">predict_quantiles</span></code>, <code class="docutils literal notranslate"><span class="pre">predict_quantile</span></code></p></td>
+<td><p>One output at a time.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cdf(df)</span></code>, <code class="docutils literal notranslate"><span class="pre">crps(df)</span></code></p></td>
+<td><p>The probability below the observed value, and the CRPS per row (for a 0/1 target, the Brier score of the predicted probability). With <code class="docutils literal notranslate"><span class="pre">distributional=False</span></code> both use the constant residual scale of the family.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">anomaly_score(df)</span></code></p></td>
+<td><p>How surprising each observation is, and on which side.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">decompose(df)</span></code></p></td>
+<td><p>One column per formula term, plus the intercept; the columns add up to the forecast.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">predict_expectiles(df,</span> <span class="pre">taus=...)</span></code></p></td>
+<td><p>One <code class="docutils literal notranslate"><span class="pre">e_XX</span></code> column per level: the direct fits of <code class="docutils literal notranslate"><span class="pre">expectiles=</span></code>, else the expectiles of the predictive distribution. A model with neither raises, and so does <code class="docutils literal notranslate"><span class="pre">predict_quantiles</span></code> when <code class="docutils literal notranslate"><span class="pre">distributional=False</span></code> and the level was not given in <code class="docutils literal notranslate"><span class="pre">quantiles</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">edf()</span></code></p></td>
+<td><p>The effective number of parameters, a float; <code class="docutils literal notranslate"><span class="pre">edf(by_term=True)</span></code> gives <code class="docutils literal notranslate"><span class="pre">{basis:</span> <span class="pre">{term:</span> <span class="pre">value}}</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">describe()</span></code>, <code class="docutils literal notranslate"><span class="pre">summary()</span></code></p></td>
+<td><p>A text report, and the same facts as a dict. <code class="docutils literal notranslate"><span class="pre">summary()[&quot;scale_guard&quot;]</span></code> gives per basis <code class="docutils literal notranslate"><span class="pre">train_clamp_row_share</span></code>, <code class="docutils literal notranslate"><span class="pre">train_clamp_cap_hit</span></code>, <code class="docutils literal notranslate"><span class="pre">constant_fallback</span></code> and <code class="docutils literal notranslate"><span class="pre">fallback_reason</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Fitted models can be saved with <code class="docutils literal notranslate"><span class="pre">pickle</span></code>.</p>
+<p><strong>Core parameters:</strong></p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Default</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">formula</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code> (uses every column)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">basis</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;classic&quot;</span></code> (splines, Fourier, Chebyshev and wavelets), <code class="docutils literal notranslate"><span class="pre">&quot;classic_q&quot;</span></code> (Section 3), or for example <code class="docutils literal notranslate"><span class="pre">&quot;s&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;s|f&quot;</span></code>. Several bases are blended only when the formula holds an <code class="docutils literal notranslate"><span class="pre">e()</span></code> term</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">strategy</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">group_col</span></code>, <code class="docutils literal notranslate"><span class="pre">date_col</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> to detect them</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mean</span></code>, <code class="docutils literal notranslate"><span class="pre">quantiles</span></code>, <code class="docutils literal notranslate"><span class="pre">distributional</span></code>, <code class="docutils literal notranslate"><span class="pre">family</span></code></p></td>
+<td><p>Section 5</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">target_transform</span></code>, <code class="docutils literal notranslate"><span class="pre">transform_ref</span></code>, <code class="docutils literal notranslate"><span class="pre">scale_guard</span></code></p></td>
+<td><p>Section 5</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">promote</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code>; <code class="docutils literal notranslate"><span class="pre">&quot;continuous&quot;</span></code> turns bare numeric columns into <code class="docutils literal notranslate"><span class="pre">e()</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">auto_categorical</span></code>, <code class="docutils literal notranslate"><span class="pre">max_cat_cardinality</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">True</span></code>, 50 (Section 5)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">offset_col</span></code>, <code class="docutils literal notranslate"><span class="pre">random_state</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code>, 42</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Expert options are listed by <code class="docutils literal notranslate"><span class="pre">help(TAMv1)</span></code>, and changes by <code class="docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code>. The low-level models <code class="docutils literal notranslate"><span class="pre">StaticTAM</span></code>,
+<code class="docutils literal notranslate"><span class="pre">AdaptiveTAM</span></code>, <code class="docutils literal notranslate"><span class="pre">KalmanTAM</span></code> and <code class="docutils literal notranslate"><span class="pre">OperaTAM</span></code> remain available in <code class="docutils literal notranslate"><span class="pre">tam.model</span></code> for full control. <code class="docutils literal notranslate"><span class="pre">val_size</span></code> and
+<code class="docutils literal notranslate"><span class="pre">cv_folds</span></code> are still accepted as older spellings of <code class="docutils literal notranslate"><span class="pre">split</span></code>.</p>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="THEORY.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">📚 Theory Introduction of TAM and Cheatsheet</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="README.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">TAM (Time series Additive Model)</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2025-2026 Électricité de France (contributors: Yann Allioux); 2023-2025 Électricité de France, Sorbonne Université (contributors: Nathan Doumèche, Éloi Bedek)
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">📘 TAMv1 User Guide</a><ul>
+<li><a class="reference internal" href="#quickstart">1. Quickstart</a></li>
+<li><a class="reference internal" href="#tamv1-or-tam">2. <code class="docutils literal notranslate"><span class="pre">TAMv1</span></code> or <code class="docutils literal notranslate"><span class="pre">TAM</span></code>?</a></li>
+<li><a class="reference internal" href="#writing-a-formula">3. Writing a formula</a></li>
+<li><a class="reference internal" href="#combining-the-bases-strategy-and-split">4. Combining the bases: <code class="docutils literal notranslate"><span class="pre">strategy</span></code> and <code class="docutils literal notranslate"><span class="pre">split</span></code></a></li>
+<li><a class="reference internal" href="#outputs-families-and-transforms">5. Outputs, families and transforms</a></li>
+<li><a class="reference internal" href="#predict-evaluate-explain">6. Predict, evaluate, explain</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="_static/documentation_options.js?v=452006c5"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

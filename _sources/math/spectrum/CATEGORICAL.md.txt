@@ -46,6 +46,15 @@ The construction of the structural penalty sub-matrix $P_{cat}$ rigorously bifur
 
   This structurally filters out high-frequency ringing artifacts across the discrete bins, stabilizing time-series learning by mapping discrete dummies to continuous angular projections {cite:p}`doumeche2025forecasting`.
 
+On circular levels the default Sobolev order is $s = 2$, so harmonic $j$ is penalised by $1 + j^{4}$ and neighbouring levels are tied together;
+$s = 0$ penalises every harmonic alike.
+
+![Indicator columns of the day of the week, and the nominal ridge penalty](assets/categorical_geometry.png)
+
+![Indicator columns of the day of the week, and the difference penalty of ordered levels](assets/categorical_ordinal_geometry.png)
+
+![Harmonic columns of the day of the week, and the Sobolev penalty on circular levels](assets/categorical_circular_geometry.png)
+
 ## RKHS Eligibility
 
 These projections securely embed discrete categorical topologies into a continuous, finite-dimensional vector space. In the nominal case, equipping the orthogonal basis with an isotropic penalty natively generates the Kronecker delta kernel, defined as $k(x, x') = \delta_{x, x'}$. In the ordinal case, the finite difference penalty dynamically generates a structured covariance matrix where the kernel similarity decays proportionally to the ordinal distance between classes. Both satisfy all Mercer conditions for a valid Reproducing Kernel Hilbert Space (RKHS) {cite:p}`aronszajn1950theory`.

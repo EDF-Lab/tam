@@ -7,7 +7,7 @@
         <link rel="prefetch" href="../../_static/logo.png" as="image">
 
     <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
-        <title>Empirical Evaluation and MLOps Diagnostics - TAM 1.6.2 documentation</title>
+        <title>Empirical Evaluation and MLOps Diagnostics - TAM 1.6.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">TAM 1.6.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">TAM 1.6.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="../../_static/logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">TAM 1.6.2 documentation</span>
+  <span class="sidebar-brand-text">TAM 1.6.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -197,6 +197,7 @@
   <p class="caption" role="heading"><span class="caption-text">🚀 Getting Started</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../README.html">TAM (Time series Additive Model)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../TAM.html">📘 TAMv1 User Guide</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../THEORY.html">📚 Theory Introduction of TAM and Cheatsheet</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🧠 Theory: The Core Engine</span></p>
@@ -207,6 +208,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../core/04_complexity.html">Computational Complexity (<span class="math notranslate nohighlight">\(\mathcal{O}(D^3+T D^2)\)</span> vs <span class="math notranslate nohighlight">\(\mathcal{O}(T^3)\)</span>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/05_gcv_theory.html">Hyperparameter Optimization: Generalized Cross-Validation (GCV)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../core/07_the_statistics_api.html">One Atom, Many Statistics: The Statistics API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/01_multibasis_static.html">Multi-Basis Static Estimation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../estimators/02_simplex_aggregation.html">Simplex Aggregation of the Bases</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">🌈 Theory: The Spectrum Library</span></p>
 <ul>
@@ -268,6 +271,8 @@
 <p class="caption" role="heading"><span class="caption-text">💻 Architecture: Core Implementation</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/01_additive_api.html">The Additive API and Object-Oriented Architecture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/01_multibasis_static_code.html">Multi-Basis Static Estimators (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../architecture/estimators/02_simplex_aggregation_code.html">Simplex Aggregation (<code class="docutils literal notranslate"><span class="pre">src/tam/estimators/otam.py</span></code>)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/02_data_pipeline.html">The Engineering of Normalization and Padding</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/03_math_dispatcher.html">PyTorch Math Dispatcher &amp; Matrix-Free Solvers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../architecture/core/04_hardware_memory.html">Hardware Memory Dispatch &amp; Anti-OOM Systems</a></li>
@@ -379,7 +384,7 @@
 <hr class="docutils" />
 <section id="the-mathematics-of-forecasting-metrics">
 <span id="1-the-mathematics-of-forecasting-metrics"></span><h2>1. The Mathematics of Forecasting Metrics<a class="headerlink" href="#the-mathematics-of-forecasting-metrics" title="Link to this heading">¶</a></h2>
-<p>The evaluation engine computes a diverse suite of metrics because no single mathematical norm captures all dimensions of predictive failure <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id107" title="Rob J Hyndman and Anne B Koehler. Another look at measures of forecast accuracy. International journal of forecasting, 22(4):679–688, 2006.">Hyndman and Koehler, 2006</a>]</span>.</p>
+<p>The evaluation engine computes a diverse suite of metrics because no single mathematical norm captures all dimensions of predictive failure <span class="bibtex-citation" id="id1">[<a class="reference internal" href="../../bibliography.html#id108" title="Rob J Hyndman and Anne B Koehler. Another look at measures of forecast accuracy. International journal of forecasting, 22(4):679–688, 2006.">Hyndman and Koehler, 2006</a>]</span>.</p>
 <section id="l-1-and-l-2-loss-metrics">
 <span id="-and--loss-metrics"></span><h3><span class="math notranslate nohighlight">\(L_1\)</span> and <span class="math notranslate nohighlight">\(L_2\)</span> Loss Metrics<a class="headerlink" href="#l-1-and-l-2-loss-metrics" title="Link to this heading">¶</a></h3>
 <p>The fundamental scale-dependent metrics measure the absolute magnitude of the error:</p>
@@ -396,7 +401,7 @@
 <div class="math notranslate nohighlight">
 \[\text{RMSE} = \sqrt{ \frac{1}{N} \sum_{i=1}^N (Y_i - \hat{Y}_i)^2 }\]</div>
 </div>
-<p>Because RMSE is based on the <span class="math notranslate nohighlight">\(L_2\)</span> norm, it penalizes the variance of the errors <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id108" title="Tianfeng Chai and Roland R Draxler. Root mean square error (rmse) or mean absolute error (mae)?–arguments against avoiding rmse in the literature. Geoscientific model development, 7(3):1247–1250, 2014.">Chai and Draxler, 2014</a>]</span>. A model with a low MAE but a high RMSE indicates that while it is generally accurate, it occasionally makes catastrophic forecasting errors.</p>
+<p>Because RMSE is based on the <span class="math notranslate nohighlight">\(L_2\)</span> norm, it penalizes the variance of the errors <span class="bibtex-citation" id="id2">[<a class="reference internal" href="../../bibliography.html#id109" title="Tianfeng Chai and Roland R Draxler. Root mean square error (rmse) or mean absolute error (mae)?–arguments against avoiding rmse in the literature. Geoscientific model development, 7(3):1247–1250, 2014.">Chai and Draxler, 2014</a>]</span>. A model with a low MAE but a high RMSE indicates that while it is generally accurate, it occasionally makes catastrophic forecasting errors.</p>
 </li>
 </ul>
 </section>
@@ -416,7 +421,7 @@
 <div class="math notranslate nohighlight">
 \[\text{SMAPE} = \frac{100}{N} \sum_{i=1}^N \frac{|Y_i - \hat{Y}_i|}{(|Y_i| + |\hat{Y}_i|)/2}\]</div>
 </div>
-<p>To construct a mathematically safe environment for the <code class="docutils literal notranslate"><span class="pre">AutoTAM</span></code> orchestrator, the framework relies heavily on SMAPE <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id107" title="Rob J Hyndman and Anne B Koehler. Another look at measures of forecast accuracy. International journal of forecasting, 22(4):679–688, 2006.">Hyndman and Koehler, 2006</a>]</span>. By dividing by the average of the true and predicted values, SMAPE strictly bounds the maximum error for any single observation to exactly <span class="math notranslate nohighlight">\(200\%\)</span>. This guarantees that a single zero-target anomaly cannot destabilize the global fitness function during evolutionary hyperparameter search.</p>
+<p>To construct a mathematically safe environment for the <code class="docutils literal notranslate"><span class="pre">AutoTAM</span></code> orchestrator, the framework relies heavily on SMAPE <span class="bibtex-citation" id="id3">[<a class="reference internal" href="../../bibliography.html#id108" title="Rob J Hyndman and Anne B Koehler. Another look at measures of forecast accuracy. International journal of forecasting, 22(4):679–688, 2006.">Hyndman and Koehler, 2006</a>]</span>. By dividing by the average of the true and predicted values, SMAPE strictly bounds the maximum error for any single observation to exactly <span class="math notranslate nohighlight">\(200\%\)</span>. This guarantees that a single zero-target anomaly cannot destabilize the global fitness function during evolutionary hyperparameter search.</p>
 </li>
 </ul>
 </section>
@@ -432,7 +437,7 @@
 <div class="math notranslate nohighlight">
 \[ D^2 = 1-\frac{\sum_i d(y_i,\hat\mu_i)}{\sum_i d(y_i,\bar y)}. \]</div>
 </div>
-<p>For the Gaussian family <span class="math notranslate nohighlight">\(D^2=R^2\)</span> exactly; for the others it is the likelihood-ratio pseudo-<span class="math notranslate nohighlight">\(R^2\)</span> that <code class="docutils literal notranslate"><span class="pre">mgcv</span></code> reports. Because the deviance is a strictly proper score, the true conditional mean has the smallest expected deviance, which the squared error does not guarantee when the variance grows with the mean <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id128" title="Tilmann Gneiting and Adrian E. Raftery. Strictly proper scoring rules, prediction, and estimation. Journal of the American Statistical Association, 102(477):359–378, 2007.">Gneiting and Raftery, 2007</a>]</span>. A prediction outside the domain of the family (a negative count) costs a very large deviance, where the squared error may prefer it.</p>
+<p>For the Gaussian family <span class="math notranslate nohighlight">\(D^2=R^2\)</span> exactly; for the others it is the likelihood-ratio pseudo-<span class="math notranslate nohighlight">\(R^2\)</span> that <code class="docutils literal notranslate"><span class="pre">mgcv</span></code> reports. Because the deviance is a strictly proper score, the true conditional mean has the smallest expected deviance, which the squared error does not guarantee when the variance grows with the mean <span class="bibtex-citation" id="id4">[<a class="reference internal" href="../../bibliography.html#id129" title="Tilmann Gneiting and Adrian E. Raftery. Strictly proper scoring rules, prediction, and estimation. Journal of the American Statistical Association, 102(477):359–378, 2007.">Gneiting and Raftery, 2007</a>]</span>. A prediction outside the domain of the family (a negative count) costs a very large deviance, where the squared error may prefer it.</p>
 </section>
 </section>
 <hr class="docutils" />
@@ -452,7 +457,7 @@ It computes the performance ratio:</p>
 <span id="3-residual-autocorrelation-the-durbin-watson-proxy"></span><h2>3. Residual Autocorrelation (The Durbin-Watson Proxy)<a class="headerlink" href="#residual-autocorrelation-the-durbin-watson-proxy" title="Link to this heading">¶</a></h2>
 <p>If a Generalized Additive Model perfectly captures the conditional expectation <span class="math notranslate nohighlight">\(\mu(X)\)</span>, the residuals <span class="math notranslate nohighlight">\(\epsilon_t = Y_t - \hat{Y}_t\)</span> must be pure White Noise (<span class="math notranslate nohighlight">\(\mathbb{E}[\epsilon_t \epsilon_{t-k}] = 0\)</span> for all <span class="math notranslate nohighlight">\(k &gt; 0\)</span>).</p>
 <p>If the residuals exhibit serial correlation, it proves the current topology is missing a critical time-dependent feature (e.g., an unmodeled daily seasonality or an auto-regressive tensor product).</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">analyze_residuals</span></code> module computes the <strong>Lag-1 Autocorrelation</strong> (<span class="math notranslate nohighlight">\(\rho_1\)</span>) as a highly efficient computational proxy for the canonical Durbin-Watson (<span class="math notranslate nohighlight">\(DW\)</span>) statistic <span class="bibtex-citation" id="id5">[<a class="reference internal" href="../../bibliography.html#id95" title="James Durbin and Geoffrey S Watson. Testing for serial correlation in least squares regression: i. Biometrika, 37(3/4):409–428, 1950.">Durbin and Watson, 1950</a>]</span>.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">analyze_residuals</span></code> module computes the <strong>Lag-1 Autocorrelation</strong> (<span class="math notranslate nohighlight">\(\rho_1\)</span>) as a highly efficient computational proxy for the canonical Durbin-Watson (<span class="math notranslate nohighlight">\(DW\)</span>) statistic <span class="bibtex-citation" id="id5">[<a class="reference internal" href="../../bibliography.html#id96" title="James Durbin and Geoffrey S Watson. Testing for serial correlation in least squares regression: i. Biometrika, 37(3/4):409–428, 1950.">Durbin and Watson, 1950</a>]</span>.</p>
 <p>The classical <span class="math notranslate nohighlight">\(DW\)</span> test evaluates:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
@@ -547,7 +552,7 @@ It computes the performance ratio:</p>
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=e15882dc"></script>
+</div><script src="../../_static/documentation_options.js?v=452006c5"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
