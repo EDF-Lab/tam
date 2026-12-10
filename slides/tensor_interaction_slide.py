@@ -1,10 +1,7 @@
-import os
 import numpy as np
 import matplotlib.pyplot as plt
-import matplotlib.patches as patches
 
-output_folder = "slides/output"
-os.makedirs(output_folder, exist_ok=True)
+from _theme import CARD, DARK, draw_container, save
 
 plt.style.use('seaborn-v0_8-whitegrid')
 fig, ax = plt.subplots(figsize=(16, 9), dpi=150)
@@ -13,18 +10,11 @@ ax.set_ylim(0, 1)
 ax.axis('off')
 
 c_primary = '#d35400'
-c_dark = '#2c3e50'
+c_dark = DARK
 c_accent = '#e67e22'
 c_penalty = '#c0392b'
-c_bg_card = '#f8f9fa'
+c_bg_card = CARD
 
-def draw_container(ax_parent, x, y, width, height, edgecolor, facecolor='#ffffff'):
-    box = patches.FancyBboxPatch(
-        (x, y), width, height, 
-        boxstyle="round,pad=0.0,rounding_size=0.015", 
-        linewidth=1.5, edgecolor=edgecolor, facecolor=facecolor, zorder=1
-    )
-    ax_parent.add_patch(box)
 
 ax.text(0.04, 0.94, "The Tensor Product Effect", fontsize=28, fontweight='bold', color=c_dark, va='top')
 ax.text(0.04, 0.89, "Multi-Dimensional Feature Interactions & Anisotropic Scale-Invariant Smoothing Space", fontsize=14, color='#7f8c8d', va='top')
@@ -44,7 +34,7 @@ ax.text(x_left + 0.02, 0.72,
         fontsize=10.5, color='#34495e', linespacing=1.3)
 
 ax.text(x_left + 0.02, 0.67, r"2. Primal Mapping Function ($\Phi$) & Hyperparameters", fontsize=16, fontweight='bold', color=c_dark)
-ax.text(x_left + 0.02, 0.62, r"• marginal bases: s(), f(), l() or n() | ap: Global interaction penalty multiplier", fontsize=10, color='#7f8c8d', fontweight='bold')
+ax.text(x_left + 0.02, 0.62, r"• marginal bases: s(), f(), l(), c() or n() | ap: Global interaction penalty multiplier", fontsize=10, color='#7f8c8d', fontweight='bold')
 
 draw_container(ax, x_left + 0.02, 0.41, 0.40, 0.19, edgecolor='#e2e8f0', facecolor=c_bg_card)
 ax.text(x_left + 0.03, 0.57, r"$\mathbf{Marginal\ Basis\ Vectors\ Definition:}$", fontsize=10, color=c_dark)
@@ -59,7 +49,7 @@ y_grid = np.linspace(-1, 1, 100)
 X_mesh, Y_mesh = np.meshgrid(x_grid, y_grid)
 Z_surface = (1.0 - X_mesh**2) * np.sin(np.pi * Y_mesh)
 contour = ax_ins_interaction.contourf(X_mesh, Y_mesh, Z_surface, cmap='GnBu', levels=15, alpha=0.8)
-ax_ins_interaction.set_title("Fused B-Spline × Fourier Surface $\Phi_{cross}$", fontsize=10, fontweight='bold', color=c_dark)
+ax_ins_interaction.set_title(r"Fused B-Spline × Fourier Surface $\Phi_{cross}$", fontsize=10, fontweight='bold', color=c_dark)
 ax_ins_interaction.tick_params(labelsize=8)
 ax_ins_interaction.grid(True, alpha=0.2)
 
@@ -101,8 +91,4 @@ ax.text(0.5, 0.01, msg, ha='center', va='bottom', fontsize=11, style='italic', c
 
 plt.subplots_adjust(left=0, right=1, top=1, bottom=0)
 
-output_path = os.path.join(output_folder, "tensor_interaction_effect_slide.png")
-plt.savefig(output_path, dpi=300, bbox_inches='tight')
-print(f"[SUCCESS] Patched slide visual saved seamlessly at: {output_path}")
-
-plt.close()
+save("tensor_interaction_effect_slide.png")

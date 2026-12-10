@@ -437,7 +437,7 @@ def reml_objective(
     log_det_a = 2.0 * torch.log(torch.diagonal(factor, dim1=-2, dim2=-1)).sum(dim=-1)  # (G,)
     deviance = (y_sq - (beta * cov_xy).sum(dim=(1, 2))).clamp_min(1e-300)  # D_p, (G,)
 
-    dof = n - basis.null_dim
+    dof = max(n - basis.null_dim, 1)  # fewer rows than unpenalised coefficients: no residual degree of freedom is left
     if known_scale is None:
         value = -0.5 * log_det_a + 0.5 * log_det_s - 0.5 * dof * torch.log(deviance / dof)
     else:
@@ -802,7 +802,7 @@ def smart_solve_reml(
         if len(valid_meta) > 1 and mem_est <= 256 * 1024 * 1024:
             p_stack = torch.stack(penalties, dim=0).unsqueeze(1)
             systems = cov_x.unsqueeze(0) + p_stack + ridge_dev.unsqueeze(0).unsqueeze(0)
-            dof = n_f - basis.null_dim
+            dof = max(n_f - basis.null_dim, 1)
             factors, info = torch.linalg.cholesky_ex(systems)
             if int(info.max().item()) == 0:
                 rhs = cov_xy.unsqueeze(0).expand(len(valid_meta), -1, -1, -1)

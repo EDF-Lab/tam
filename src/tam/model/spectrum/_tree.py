@@ -105,7 +105,8 @@ class TreeEffect(BaseEffect):
             self._init_forest(x_in, is_dummy=False)
 
     def summary_details(self) -> str:
-        return f"Trees={self.n_trees}, MaxDepth={self.max_depth}"
+        size = f"MaxDepth={self.max_depth}" if self.is_oblivious_binary else f"MaxLeaves={self.leaves_per_tree}"
+        return f"Trees={self.n_trees}, {size}"
 
     def get_n_coeffs(self) -> int:
         r"""
@@ -152,8 +153,8 @@ class TreeEffect(BaseEffect):
                     for d in range(self.max_depth):
                         feat_idx = self.split_features[i, d]
                         # Safely slice across all batch/time dimensions and flatten
-                        feature_data = x_in[..., feat_idx].flatten().to(torch.float64)
-                        rand_prob = torch.rand(1, generator=rng, device=device, dtype=torch.float64)
+                        feature_data = x_in[..., feat_idx].flatten().to(torch.get_default_dtype())
+                        rand_prob = torch.rand(1, generator=rng, device=device, dtype=torch.get_default_dtype())
                         self.split_thresholds[i, d] = torch.quantile(feature_data, rand_prob).to(x_in.dtype).squeeze()
             else:
                 # Default "uniform" fallback for backward compatibility
@@ -180,12 +181,12 @@ class TreeEffect(BaseEffect):
                 if self.split_strategy == "quantile":
                     probabilities = torch.linspace(
                         0.0, 1.0, self.leaves_per_tree + 1, 
-                        device=device, dtype=torch.float64
+                        device=device, dtype=torch.get_default_dtype()
                     )[1:-1]
                     
                     feat_idx = self.split_features[0, 0]
                     # Safely slice and flatten
-                    feature_data = x_in[..., feat_idx].flatten().to(torch.float64)
+                    feature_data = x_in[..., feat_idx].flatten().to(torch.get_default_dtype())
                     
                     even_splits = torch.quantile(feature_data, probabilities).to(x_in.dtype).squeeze()
                     
@@ -211,11 +212,11 @@ class TreeEffect(BaseEffect):
                     for i in range(self.n_trees):
                         feat_idx = self.split_features[i, 0]
                         # Safely slice and flatten
-                        feature_data = x_in[..., feat_idx].flatten().to(torch.float64)
+                        feature_data = x_in[..., feat_idx].flatten().to(torch.get_default_dtype())
                         
                         rand_probs = torch.rand(
                             self.n_splits_per_tree, 
-                            generator=rng, device=device, dtype=torch.float64
+                            generator=rng, device=device, dtype=torch.get_default_dtype()
                         )
                         raw_thresholds[i] = torch.quantile(feature_data, rand_probs).to(x_in.dtype)
                         
@@ -330,7 +331,7 @@ class TreeEffect(BaseEffect):
         if self._tree_offsets is None or self._tree_offsets.device != dev:
             self._tree_offsets = torch.arange(self.n_trees, device=dev, dtype=torch.long) * self.leaves_per_tree
 
-        phi_tensor = torch.zeros(*batch_shape, self.total_leaves, device=dev, dtype=torch.float64)
+        phi_tensor = torch.zeros(*batch_shape, self.total_leaves, device=dev, dtype=torch.get_default_dtype())
         phi_tensor.scatter_(-1, leaf_indices + self._tree_offsets, self.scale)
         return phi_tensor
 #: </feature_map>
@@ -346,7 +347,7 @@ class TreeEffect(BaseEffect):
         """
         if self.sparsity_alpha > 0.0 and hasattr(self, 'empirical_counts'):
             # Calculate Anisotropic Penalty based on empirical data counts
-            C_i = self.empirical_counts.to(TORCH_DEVICE, dtype=torch.float64)
+            C_i = self.empirical_counts.to(TORCH_DEVICE, dtype=torch.get_default_dtype())
             C_bar = C_i.mean()
             epsilon = 1.0  # Smoothing constant to prevent division by zero
             

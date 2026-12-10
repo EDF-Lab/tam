@@ -18,6 +18,8 @@ To bound the hypothesis space, we apply Tikhonov (Ridge) regularization {cite:p}
 
 $$||P_{lin}^{1/2} \theta_{lin}||_2^2 = \lambda ||\theta_{lin}||_2^2$$
 
+![The linear column along a cold wave, and its ridge penalty](assets/linear_geometry.png)
+
 ## RKHS Eligibility
 
 This direct projection corresponds precisely to the homogeneous Dot Product Kernel (or Linear Kernel), defined as $k(x, x') = \langle x, x' \rangle = x^\top x'$ {cite:p}`williams2006gaussian`. 

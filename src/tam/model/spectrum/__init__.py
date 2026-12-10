@@ -27,6 +27,7 @@ Factory Utilities:
 """
 
 from ._base_effects import BaseEffect
+from ._cyclic import CyclicBoundaryProjection, wrap_periodic_tensor
 from ._linear import OffsetEffect, LinearEffect
 from ._fourier import FourierEffect
 from ._spline import SplineEffect

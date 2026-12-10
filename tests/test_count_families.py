@@ -7,13 +7,17 @@ Negative binomial and Tweedie families of :class:`StaticTAM` (``loss="negative_b
 ``predict_quantiles`` for the count and zero-inflated-positive models: discrete quantiles for Poisson and negative binomial, the
 compound Poisson-gamma law for Tweedie. Quantiles are non-negative by construction.
 """
+import pickle
+
 import numpy as np
 import pandas as pd
 import pytest
+import torch
 from scipy import stats
 
 import tam as ta
 from tam.model.statistics.estimation import build_strategy
+from tam.model.statistics.estimation._count_families import TweedieFamily
 
 N = 20000
 
@@ -150,3 +154,34 @@ def test_the_mean_of_the_new_families_is_a_log_link_glm():
     fitted = _model("negative_binomial").fit(df).predict(df)["Estimatedy"].to_numpy()
     assert (fitted > 0).all()
     assert np.corrcoef(np.log(fitted), np.log(mu))[0, 1] > 0.99
+
+
+def test_a_tweedie_family_pickles():
+    family = pickle.loads(pickle.dumps(build_strategy("tweedie", power=1.7)))
+    assert family.power == 1.7
+    mu = torch.tensor([2.0, 3.0], dtype=torch.float64)
+    assert torch.allclose(family.variance(mu), mu ** 1.7)
+
+
+@pytest.mark.parametrize("power, mean", [(1.5, 1e8), (1.9, 1e30)])
+def test_the_tweedie_quantiles_return_when_the_number_of_jumps_is_very_large(power, mean):
+    # Beyond the cut of the jump series the compound law is replaced by a gamma law with the same first three cumulants.
+    family = TweedieFamily(power)
+    mu = np.array([mean])
+    quantiles = family.quantiles(mu, (0.05, 0.5, 0.95))[0]
+    assert np.all(np.isfinite(quantiles)) and np.all(np.diff(quantiles) > 0)
+    spread = np.sqrt(family.dispersion * mu[0] ** power)
+    expected = stats.norm.ppf((0.05, 0.5, 0.95), mu[0], spread)
+    np.testing.assert_allclose(quantiles, expected, rtol=0.02, atol=0.1 * spread)
+    np.testing.assert_allclose(family.cdf(quantiles, np.repeat(mu, 3)), (0.05, 0.5, 0.95), atol=1e-6)
+
+
+def test_the_tweedie_quantiles_of_a_non_finite_mean_are_not_a_number():
+    quantiles = TweedieFamily(1.5).quantiles(np.array([np.inf, np.nan, 2.0]), (0.5,))
+    assert np.isnan(quantiles[:2]).all() and np.isfinite(quantiles[2]).all()
+
+
+def test_the_exact_tweedie_cdf_is_unchanged_for_a_moderate_number_of_jumps():
+    family = TweedieFamily(1.5)
+    mu = np.array([3.0, 40.0])
+    np.testing.assert_allclose(family.cdf(family.quantiles(mu, (0.9,))[:, 0], mu), (0.9, 0.9), atol=1e-8)

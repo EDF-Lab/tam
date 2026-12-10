@@ -107,3 +107,10 @@ def test_tree_memory_probe_returns_zeros():
     assert phi.shape[-1] == effect.get_n_coeffs()
     assert torch.allclose(phi, torch.zeros_like(phi))
     assert effect.split_features is None  # forest geometry left uninitialised
+
+
+def test_the_summary_of_a_tree_with_max_leaves_names_them():
+    from tam.model.spectrum import TreeEffect
+
+    effect = TreeEffect("x", 3, 2, 4, 1e-3, [], 0, "continue")
+    assert "MaxLeaves=4" in effect.summary_details()

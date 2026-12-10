@@ -24,8 +24,11 @@ from tam.common.hardware import hw
 from tam.model._math import _StructuredDesign, _compute_weighted_covariances, solve_linear_system
 from tam.model._memory import can_fit_dense_matrix
 from ._base_strategy import ReweightingStrategy
+from ._glm import LogitLink, LogLink, at_eta_clamp
 
 _TINY: float = 1e-12
+#: A step that cannot be halved into an improvement ends the loop; it counts as a failure when the objective is still worse by this share.
+_STALL_SLACK: float = 1e-6
 #: Switch of the design-matrix cache (tests compare the cached loop with the rebuilding one).
 _DENSE_CACHE: bool = True
 #: A cached design matrix, its weighted copy and the covariance workspace stay under this share of the free memory.
@@ -150,6 +153,7 @@ def reweighted_penalized_fit(
     aa_g_hist = []
     aa_f_hist = []
     aa_max_m = 3
+    failed = False
 
     for iter_idx in range(max_iter):
         working_response, weights = strategy.working_response_and_weights(y_data, eta)
@@ -178,6 +182,10 @@ def reweighted_penalized_fit(
                 objective_candidate = penalized_objective(theta_candidate, eta_candidate, w_mean)
                 halving += 1
             if halving == max_halvings and (not torch.isfinite(objective_candidate) or objective_candidate > objective_previous):
+                excess = float((objective_candidate - objective_previous).item())
+                failed = bool(
+                    (not torch.isfinite(objective_candidate)) or (excess > _STALL_SLACK * (abs(float(objective_previous.item())) + 1.0))
+                )
                 break
 
             # Safeguarded Type-II Anderson acceleration (window m = 3) to accelerate fixed-point PIRLS contraction.
@@ -221,5 +229,10 @@ def reweighted_penalized_fit(
         if relative_change < tol:
             break
 
+    clamped = isinstance(getattr(strategy, "link", None), (LogLink, LogitLink))
+    model._irls_status_ = {
+        "failed": bool(failed or not torch.isfinite(theta).all()),
+        "saturated_share": float(at_eta_clamp(eta).double().mean().item()) if clamped else 0.0,
+    }
     return theta.cpu()
 #: </reweighting_loop>

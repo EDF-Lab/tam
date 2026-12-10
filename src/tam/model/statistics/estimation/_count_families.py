@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 import torch
 from scipy import optimize, special, stats
+from scipy.interpolate import CubicSpline
 
 from ._glm import GLMFamily, LogLink, poisson_family
 
@@ -28,7 +29,12 @@ _DISPERSION_TOL: float = 1e-3
 _JUMP_TAIL: float = 1e-10
 _MAX_JUMPS: int = 2000
 _BISECTION_STEPS: int = 45
+_BRACKET_STEPS: int = 64
 _CHUNK: int = 4000
+#: Jump rate from which the Tweedie quantiles are solved at a few rates and interpolated, and the spacing of those rates
+#: in ``log(rate)``. Below it the atom at zero bends the quantile function, and every row is solved.
+_SMOOTH_RATE: float = 30.0
+_RATE_STEP: float = 0.02
 
 
 def _check_levels(taus: Sequence[float]) -> list:
@@ -120,7 +126,10 @@ class TweedieFamily(GLMFamily):
             raise ValueError(f"The Tweedie power must lie in (1, 2) (compound Poisson-gamma); got {power!r}")
         self.power = float(power)
         self.dispersion = 1.0
-        super().__init__(LogLink(), lambda mu: mu.clamp_min(_TINY) ** self.power, self._unit_deviance, "tweedie")
+        super().__init__(LogLink(), self._variance, self._unit_deviance, "tweedie")
+
+    def _variance(self, mu: torch.Tensor) -> torch.Tensor:
+        return mu.clamp_min(_TINY) ** self.power
 
     def _unit_deviance(self, y: torch.Tensor, mu: torch.Tensor) -> torch.Tensor:
         p = self.power
@@ -150,29 +159,94 @@ class TweedieFamily(GLMFamily):
         return np.exp(-rate)
 
     def cdf(self, y: np.ndarray, mu: np.ndarray) -> np.ndarray:
-        """``F(y) = P(0) + sum_n P(N = n) GammaCDF(y; n a, b)`` for ``y >= 0``, summed over the jumps that carry mass."""
-        mu = np.clip(np.asarray(mu, dtype=float), _TINY, None)
-        y = np.asarray(y, dtype=float)
+        """``F(y) = P(0) + sum_n P(N = n) GammaCDF(y; n a, b)`` for ``y >= 0``, summed over the jumps that carry mass.
+
+        A row whose jumps do not fit in the first ``_MAX_JUMPS`` terms takes the translated gamma law with the same mean,
+        variance and third cumulant. A non-finite ``mu`` gives NaN.
+        """
+        mu, y = np.broadcast_arrays(np.clip(np.asarray(mu, dtype=float), _TINY, None), np.asarray(y, dtype=float))
+        out = np.full(mu.shape, np.nan)
         rate, shape, scale = self._jump_parameters(mu)
-        top = int(min(max(float(np.max(stats.poisson.ppf(1.0 - _JUMP_TAIL, rate))), 1.0) + 1.0, _MAX_JUMPS))
-        jumps = np.arange(1, top + 1)[None, :]
-        weight = stats.poisson.pmf(jumps, rate[:, None])
-        mass = special.gammainc(jumps * shape, np.maximum(y, 0.0)[:, None] / scale[:, None])
-        return np.where(y < 0.0, 0.0, np.exp(-rate) + np.sum(weight * mass, axis=1))
+        finite = np.isfinite(rate) & np.isfinite(scale)
+        last = np.full(mu.shape, np.inf)
+        last[finite] = stats.poisson.ppf(1.0 - _JUMP_TAIL, rate[finite])
+        exact = finite & (last < _MAX_JUMPS)
+        if exact.any():
+            top = int(max(float(np.max(last[exact])), 1.0) + 1.0)
+            jumps = np.arange(1, top + 1)[None, :]
+            weight = stats.poisson.pmf(jumps, rate[exact][:, None])
+            mass = special.gammainc(jumps * shape, np.maximum(y[exact], 0.0)[:, None] / scale[exact][:, None])
+            out[exact] = np.exp(-rate[exact]) + np.sum(weight * mass, axis=1)
+        large = finite & ~exact
+        if large.any():
+            out[large] = self._large_rate_cdf(y[large], mu[large], rate[large], shape)
+        return np.where(y < 0.0, 0.0, out)
+
+    def _large_rate_cdf(self, y: np.ndarray, mu: np.ndarray, rate: np.ndarray, shape: float) -> np.ndarray:
+        """CDF of the translated gamma law matching the first three cumulants of the compound Poisson-gamma law."""
+        spread = np.sqrt(self.dispersion * mu ** self.power)
+        skew = (shape + 2.0) / np.sqrt(rate * shape * (shape + 1.0))
+        standardized = (y - mu) / spread
+        order = 4.0 / skew ** 2
+        gamma = special.gammainc(order, np.maximum(order + standardized * np.sqrt(order), 0.0))
+        return np.where(skew > 1e-4, gamma, special.ndtr(standardized))
 
     def quantiles(self, mu: np.ndarray, taus: Sequence[float]) -> np.ndarray:
-        """Quantiles of the compound Poisson-gamma law by bisection on the CDF; ``0`` where ``tau <= P(y = 0)``."""
+        """Quantiles of the compound Poisson-gamma law by bisection on the CDF; ``0`` where ``tau <= P(y = 0)``.
+
+        The law divided by the scale of its jumps depends on the jump rate alone. Where many rows have a large rate (a power
+        close to 2, or a small dispersion), the quantiles are therefore solved at a few rates and interpolated.
+        """
         mu = np.clip(np.asarray(mu, dtype=float), _TINY, None)
         levels = _check_levels(taus)
-        zero = self.probability_of_zero(mu)
-        out = np.zeros((len(mu), len(levels)))
-        spread = np.sqrt(self.dispersion * mu ** self.power)
+        rate, _, scale = self._jump_parameters(mu)
+        smooth = np.isfinite(rate) & np.isfinite(scale) & (rate >= _SMOOTH_RATE) & (rate < _MAX_JUMPS / 2)
+        if smooth.any():
+            low, high = np.log(rate[smooth].min()), np.log(rate[smooth].max())
+            nodes = int(np.ceil((high - low) / _RATE_STEP)) + 4
+            ratios = None
+            if 2 * nodes < int(smooth.sum()):
+                ratios = self._interpolated_quantiles(rate[smooth], low, high, nodes, levels)
+            if ratios is not None:
+                out = np.empty((len(mu), len(levels)))
+                out[smooth] = scale[smooth][:, None] * ratios
+                if not smooth.all():
+                    out[~smooth] = self._solved_quantiles(mu[~smooth], levels)
+                return out
+        return self._solved_quantiles(mu, levels)
+
+    def _interpolated_quantiles(
+        self, rate: np.ndarray, low: float, high: float, nodes: int, levels
+    ) -> Optional[np.ndarray]:
+        """``quantile / jump scale`` at each ``rate``, from a cubic spline over ``log(rate)`` through the quantiles solved at
+        ``nodes`` rates. ``None`` when a node cannot be computed: close to a power of 2 the mean of a rate overflows or
+        underflows."""
+        p, phi = self.power, self.dispersion
+        grid = np.linspace(low - _RATE_STEP, high + _RATE_STEP, nodes)
+        with np.errstate(over="ignore", under="ignore"):
+            at = (np.exp(grid) * phi * (2.0 - p)) ** (1.0 / (2.0 - p))  # the means that have these rates
+        if not (np.all(np.isfinite(at)) and np.all(at > 0.0)):
+            return None
+        _, _, scale = self._jump_parameters(at)
+        solved = self._solved_quantiles(at, levels)
+        if not (np.all(np.isfinite(solved)) and np.all(np.isfinite(scale)) and np.all(scale > 0.0)):
+            return None
+        return CubicSpline(grid, solved / scale[:, None], axis=0)(np.log(rate))
+
+    def _solved_quantiles(self, mu: np.ndarray, levels) -> np.ndarray:
+        """The quantiles of every row of ``mu`` by bisection."""
+        finite = np.isfinite(mu)
+        zero = np.full(mu.shape, np.nan)
+        zero[finite] = self.probability_of_zero(mu[finite])
+        out = np.where(finite, 0.0, np.nan)[:, None].repeat(len(levels), axis=1)
+        spread = np.full(mu.shape, np.nan)
+        spread[finite] = np.sqrt(self.dispersion * mu[finite] ** self.power)
         for column, tau in enumerate(levels):
-            rows = np.flatnonzero(tau > zero)
+            rows = np.flatnonzero(finite & np.isfinite(spread) & (tau > zero))
             for start in range(0, len(rows), _CHUNK):
                 chunk = rows[start:start + _CHUNK]
                 low, high = np.zeros(len(chunk)), mu[chunk] + 12.0 * spread[chunk] + 1e-9
-                while True:
+                for _ in range(_BRACKET_STEPS):
                     short = self.cdf(high, mu[chunk]) < tau
                     if not short.any():
                         break

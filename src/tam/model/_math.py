@@ -1264,14 +1264,15 @@ def _predict_from_components(
                 can_batch_splines
                 and type(effect) is SplineEffect
                 and getattr(effect, "_cached_knots", None) is not None
+                and getattr(effect, "_is_uniform_knots", True)
                 and not getattr(effect, "multi_input", False)
                 and effect.spline_degree >= 1
-                and (n_coeffs - effect.spline_degree) >= 1
+                and (effect.cyclic or (n_coeffs - effect.spline_degree) >= 1)
                 and effect.extrapolate in ("continue", "constant", "periodic", "linear", "saturation")
                 and x_eff.dim() == 2
                 and len(cols_t) == 1
             ):
-                bkey = (effect.spline_degree, n_coeffs, effect.extrapolate, effect._ood_slope_scale())
+                bkey = (effect.spline_degree, n_coeffs, effect.extrapolate, effect._ood_slope_scale(), effect.cyclic)
                 spline_buckets.setdefault(bkey, []).append((effect, cols_t[0], c_slice, x_eff, cols_t))
             else:
                 is_shared = False
@@ -1323,6 +1324,38 @@ def _predict_from_components(
             y_hat.add_(SplineEffect.contract_batched_splines(effs, x_batch, c_batch))
     return y_hat
 
+
+#: Short prefix of each effect type, used to tell apart the components of effects that share a feature.
+_TYPE_PREFIXES = {
+    'linear': 'l', 'fourier': 'f', 'spline': 's', 'wavelet': 'w',
+    'chebyshev': 'p', 'categorical_nominal': 'c', 'categorical_ordinal': 'c', 'categorical_fourier': 'c', 'categorical_graph': 'c',
+    'neural': 'n', 'rbf_gauss': 'rbf', 'rbf_matern': 'rbf', 'rbf_tps': 'rbf', 'tree': 't', 'linear_tree': 'lt', 'pid': 'pid',
+    'tensor_product': 'te', 'phys_spline': 'phys',
+    'koopman': 'koopman',
+    'foundation': 'foundation',
+    'patch_basis': 'patch_basis',
+    'temporal_operator': 'temp_op',
+    'warped_calendar': 'wcal',
+    'macro_trend': 'hp_trend',
+    'degree_day': 'hdd_cdd',
+    'thermal_inertia': 'thermal',
+    'inertia': 'inertia', 'inertia_thermal': 'inertia', 'inertia_rotational': 'inertia', 'inertia_behavioral': 'inertia',
+    'kan': 'kan',
+    'single_index': 'si',
+    'signature': 'sig',
+    'prior_spectral': 'pspec',
+    'hippo': 'hippo',
+    'transformer': 'attn',
+    'bispectrum': 'bispec',
+    'scattering': 'wst',
+    'tjepa': 'tjepa',
+    'operator': 'fno',
+    'hurst': 'hurst',
+    'ssa': 'ssa',
+    'phys_fourier': 'phys', 'phys_neural': 'phys', 'offset': 'offset'
+}
+
+
 #: <decompose>
 def decomposition_names(effects_list: List[BaseEffect]) -> List[str]:
     r"""
@@ -1348,43 +1381,13 @@ def decomposition_names(effects_list: List[BaseEffect]) -> List[str]:
     feature_names = [e.feature_name for e in effects_list if not isinstance(e, OffsetEffect)]
     name_counts = Counter(feature_names)
 
-    # Map effect types to short prefixes for disambiguation
-    type_map = {
-        'linear': 'l', 'fourier': 'f', 'spline': 's', 'wavelet': 'w',
-        'chebyshev': 'p', 'categorical_nominal': 'c', 'categorical_ordinal': 'c', 'categorical_fourier': 'c', 'categorical_graph': 'c',
-        'neural': 'n', 'rbf_gauss': 'rbf', 'rbf_matern': 'rbf', 'rbf_tps': 'rbf', 'tree': 't', 'linear_tree': 'lt', 'pid': 'pid',
-        'tensor_product': 'te', 'phys_spline': 'phys',
-        'koopman': 'koopman',
-        'foundation': 'foundation',
-        'patch_basis': 'patch_basis',
-        'temporal_operator': 'temp_op',
-        'warped_calendar': 'wcal',
-        'macro_trend': 'hp_trend',
-        'degree_day': 'hdd_cdd',
-        'thermal_inertia': 'thermal',
-        'inertia': 'inertia', 'inertia_thermal': 'inertia', 'inertia_rotational': 'inertia', 'inertia_behavioral': 'inertia',
-        'kan': 'kan',
-        'single_index': 'si',
-        'signature': 'sig',
-        'prior_spectral': 'pspec',
-        'hippo': 'hippo',
-        'transformer': 'attn',
-        'bispectrum': 'bispec',
-        'scattering': 'wst',
-        'tjepa': 'tjepa',
-        'operator': 'fno',
-        'hurst': 'hurst',
-        'ssa': 'ssa',
-        'phys_fourier': 'phys', 'phys_neural': 'phys', 'offset': 'offset'
-    }
-
     names = []
     occurrences = Counter()
     for effect in effects_list:
         if isinstance(effect, OffsetEffect):
             name = "offset"
         elif name_counts[effect.feature_name] > 1:
-            prefix = type_map.get(effect.effect_type, effect.effect_type)
+            prefix = _TYPE_PREFIXES.get(effect.effect_type, effect.effect_type)
             name = f"{prefix}_{effect.feature_name}"
         else:
             name = effect.feature_name

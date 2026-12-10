@@ -193,7 +193,9 @@ class SafetyTAM:
                     continue
                 radius = self.conformal_quantile(round(2.0 * min(tau, 1.0 - tau), 12))
                 columns.append(y_pred + np.sign(tau - 0.5) * radius * scale_vector)
-        table = np.sort(np.column_stack(columns), axis=1)
+        ordered_levels = np.argsort(levels, kind="stable")
+        # The levels do not cross on a row, and column j stays the one of levels[j].
+        table = np.sort(np.column_stack(columns), axis=1)[:, np.argsort(ordered_levels, kind="stable")]
         return pd.DataFrame(table, columns=[f"q{t}" for t in levels])
 
     def calibrate_crc(

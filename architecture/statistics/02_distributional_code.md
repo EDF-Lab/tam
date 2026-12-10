@@ -10,6 +10,8 @@ There is **no `DistributionalTAM` class**: a dict formula makes `StaticTAM` a th
 
 ## The schedule (location, then scale on the residuals)
 
+Passing `select="reml"` to `fit()` — or calling `StaticTAM({"mu": ..., "sigma": ...}).auto_fit(data, criterion="reml")` — runs the shared `efs_newton` Laplace-REML optimizer on **both** the location sub-model (`__mu__`) and the scale sub-model (`__sigma__`, Gamma GLM or L2 log-residual) instead of keeping a fixed `scale_alpha_p`.
+
 ```{literalinclude} ../../../../src/tam/model/statistics/estimation/_distributional.py
 :language: python
 :pyobject: fit
@@ -17,12 +19,12 @@ There is **no `DistributionalTAM` class**: a dict formula makes `StaticTAM` a th
 
 ## Weighted refit of the location and debiased scale
 
-`dist_kwargs` takes three more options, defaults of which reproduce the fit above bit for bit: `refit_rounds` (0), `refit_tol` (1e-4) and `scale_correction` (`"none"`, `"leverage"`, `"edf"`).
+`dist_kwargs` takes the options of the weighted refit: `refit_rounds` (0), `refit_tol` (1e-4), `weight_range` (25) and `scale_correction` (`"none"`, the default of `StaticTAM`, `"leverage"` or `"edf"`; the `estimators` package sets `"leverage"`). With the defaults of `StaticTAM` no refit is run.
 
 - **Weights.** A plain `StaticTAM` has a private attribute `_weight_col_`; when it names a column of the training frame, `BaseTAM.fit` stacks that column exactly like the target (`_stacked_column`: same balancing, groups and order), checks it (finite, non-negative, not all zero) and passes it to the penalized least-squares atom (`_solve_prepared(..., weights)`). `predict` ignores it.
-- **Loop.** After the first location and scale fits, each round computes the unshrunk conditional variance of the scale model, turns its inverse into weights (normalised to unit mean so that the `n P` penalty keeps its scale, then kept within a factor 1e3 of the median: `_inverse_variance_weights`), refits the same location sub-model with them (its penalties and knots are kept: the smoothing chosen by `select` on the first pass is not re-chosen), and refits the scale on the new residuals. It stops when the relative change of the fitted location is below `refit_tol`; if the cap `refit_rounds` is reached first, a `UserWarning` gives the last change and the last round is kept.
+- **Loop.** After the first location and scale fits, each round computes the unshrunk conditional variance of the scale model, turns its inverse into weights (normalised to unit mean so that the `n P` penalty keeps its scale, then kept within a factor `weight_range` of the median and normalised again: `_weight_function`, `InverseVarianceWeights`), refits the same location sub-model with them, and refits the scale on the new residuals. With `select="reml"` (`fit(data, select="reml")` or `auto_fit(data, criterion="reml")`) the smoothing of both sub-models is selected again at every round (1.6.3); otherwise it is kept. A round whose log-likelihood is not finite or falls by more than a relative 1e-8 is rolled back: the previous sub-models are restored, the loop stops, `converged_` is `False` and a `UserWarning` is given. Otherwise the loop stops when the relative change of the fitted location is below `refit_tol`; if the cap `refit_rounds` is reached first, a `UserWarning` gives the last change and the last round is kept.
 - **Leverage.** `StaticTAM.leverage(data)` returns `h_ii` for every row (one batched solve per group, with the same penalty and ridge floor as the fit and the weights of the fit). `scale_correction="leverage"` divides the squared residuals by `1 - min(h, 0.9)`, `"edf"` multiplies them per group by `n / (n - sum h)` (`_corrected_squared_residual`); `_global_scale_variance_` is the mean of the corrected values. It works with `refit_rounds=0`. A warning is given once when more than 1% of the leverages hit the clamp.
-- **Record.** `refit_history_` (one dict per round: `round`, `change`, `log_likelihood`, `clipped_weights`, `clamped_leverages`), `n_refits_`, `converged_` and `log_likelihood_`, the log-likelihood of the training rows at the final location, scale and tail law.
+- **Record.** `refit_history_` (one dict per round: `round`, `change`, `log_likelihood`, `clipped_weights`, `clamped_leverages`, `rolled_back`), `n_refits_`, `converged_` and `log_likelihood_`, the log-likelihood of the training rows at the final location, scale and tail law.
 
 ```{literalinclude} ../../../../src/tam/model/statistics/estimation/_distributional.py
 :language: python
@@ -33,6 +35,41 @@ There is **no `DistributionalTAM` class**: a dict formula makes `StaticTAM` a th
 :language: python
 :pyobject: _inverse_variance_weights
 ```
+
+The weights as a function of the rows, and the loop with its rollback:
+
+```{literalinclude} ../../../../src/tam/model/statistics/estimation/_distributional.py
+:language: python
+:start-after: "#: <weighted_refit>"
+:end-before: "#: </weighted_refit>"
+```
+
+```{literalinclude} ../../../../src/tam/model/statistics/estimation/_distributional.py
+:language: python
+:start-after: "#: <refit_rollback>"
+:end-before: "#: </refit_rollback>"
+```
+
+## Simultaneous estimation (`solver="joint_efs"`, 1.6.3)
+
+`StaticTAM(formula_dict, dist_kwargs={"solver": "joint_efs"})` hands `fit` to `fit_joint_efs` (`statistics/estimation/_joint_lss.py`). The two sub-models are first fitted as in the decoupled schedule, which sets the feature normalisers and the knots; `solve_joint_gaussian_lss` then replaces their coefficients, on the standardised target and in float64. With `select="reml"` the smoothing weights are updated (`max_efs` 60 outer steps, `max_newton` 25 inner steps, `laml_tol` 1e-4); with `select="fixed"` those of the formulas are used. In both cases the location sub-model keeps the inverse-variance weights of the final scale and the smoothing weights in their units, so `leverage` returns that of the joint solve. The log-variance is bounded to `[-20, 20]` during the iterations. The model records `joint_covariance_`, `joint_edf_mu_`, `joint_edf_sigma_`, `joint_lambdas_`, `joint_laml_`, `joint_n_iter_` and `converged_`. It needs an `l2` location, a `gamma` scale, an intercept in both formulas and a single group.
+
+```{literalinclude} ../../../../src/tam/model/statistics/estimation/_joint_lss.py
+:language: python
+:start-after: "#: <fit_joint_efs>"
+:end-before: "#: </fit_joint_efs>"
+:caption: src/tam/model/statistics/estimation/_joint_lss.py (fit of the two heads)
+```
+
+```{literalinclude} ../../../../src/tam/model/statistics/estimation/_joint_lss.py
+:language: python
+:start-after: "#: <solve_joint>"
+:end-before: "#: </solve_joint>"
+:caption: src/tam/model/statistics/estimation/_joint_lss.py (penalised solve and smoothing updates)
+```
+
+The guard that `sTAM` puts on the scale head, and its transformed targets, are described in
+[Multi-basis static estimators](../estimators/01_multibasis_static_code.md).
 
 ## The tail law and the location/scale predictions
 

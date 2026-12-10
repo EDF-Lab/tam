@@ -73,8 +73,8 @@ step being the smallest gap between the distinct training values (resolved once 
 so every group and adaptive window shares it), and `(low, high)` is used as given (a history covering part of the cycle). This applies in `StaticTAM` and in every rolling window
 of `AdaptiveTAM` (`KalmanTAM` fits through a `StaticTAM`). Without it the training range is the period, as before: an integer-coded position
 has its last value glued onto its first (hours 0 to 23 give 23:00 = 0:00; use `period='auto'` or `(0, 24)`), and a history covering half a cycle is read as a whole cycle. `fixed_ranges` collects the declared periods (tensor products included) and
-`_fit_normalization_params` / `_transform_data_adaptive` apply them; two different periods for one feature raise. The default
-`extrapolate='continue'` lets an input beyond the period wrap around the cycle (`'constant'` would clamp it).
+`_fit_normalization_params` / `_transform_data_adaptive` apply them; two different periods for one feature raise.
+A non-cyclic `f()` term, with or without a declared period, defaults to `extrapolate='constant'`: beyond the range it holds the value at the edge. A cyclic term keeps `'continue'`, which lets an input beyond the period wrap around the cycle, and an explicit `extrapolate=` is always respected.
 ```{literalinclude} ../../../../src/tam/model/spectrum/_factory.py
 :language: python
 :pyobject: fixed_ranges
@@ -89,14 +89,14 @@ Evaluates batched trigonometric functions, dynamically scaling angular frequenci
 ```
 
 **3. Penalty Matrix**
-Builds the purely diagonal Sobolev norm penalty scaled by $k^{2s}$, acting as an exact analytical low-pass filter {cite:p}`doumeche2025forecasting`.
+Builds the purely diagonal Sobolev norm penalty scaled by $k^{2s}$, acting as an exact analytical low-pass filter {cite:p}`doumeche2025forecasting`. The default order is `s=2`, which matches the curvature order of a cubic spline; pass `s=1` for the previous behaviour.
 ```{literalinclude} ../../../../src/tam/model/spectrum/_fourier.py
 :language: python
 :start-after: "#: <penalty_matrix>"
 :end-before: "#: </penalty_matrix>"
 ```
 
-**Reading the parameters (verified by `tests/test_parameters_with_effect.py`).** `f()` has no `scaled` argument (the effect maps the feature to $[-\pi, \pi]$ itself): a `scaled=` written in the formula is ignored. Beyond the training range `extrapolate='continue'` (default) lets the waves go on, so the forecast differs from `'constant'`, which holds the edge value; `cyclic=True` or a declared `period` is the way to make the wave periodic on purpose.
+**Reading the parameters (verified by `tests/test_parameters_with_effect.py`).** `f()` has no `scaled` argument (the effect maps the feature to $[-\pi, \pi]$ itself): a `scaled=` written in the formula is ignored. Beyond the training range a non-cyclic term holds the edge value (`extrapolate='constant'`, its default) while `'continue'` lets the waves go on, so the two forecasts differ; `cyclic=True` (default `'continue'`) is the way to make the wave periodic on purpose.
 
 ---
 
@@ -110,9 +110,7 @@ Builds the purely diagonal Sobolev norm penalty scaled by $k^{2s}$, acting as an
 ```
 
 **2. Feature Map**
-Executes the recursive Cox-de Boor algorithm dynamically on the GPU.
-
-
+`SplineEffect` (`_spline.py`) runs the recursive Cox-de Boor algorithm as batched PyTorch tensor operations on the active device, with no Python loop over the rows. The `'linear'` extrapolation is applied by the wrapper of `_base_effects.py`, which takes a finite difference of the basis just inside each boundary.
 
 ```{literalinclude} ../../../../src/tam/model/spectrum/_spline.py
 :language: python
@@ -142,7 +140,49 @@ Constructs the structural penalty natively using consecutive finite difference m
 :end-before: "#: </ood_slope_scale>"
 ```
 
-**Extrapolation (verified by `tests/test_parameters_with_effect.py`).** The B-spline basis is held at its edge value outside the knot range, so `extrapolate='continue'` and `'constant'` give the same forecast for a spline; `'linear'` (the default of `s()`) extends the edge slope and can be far from both on a trending input, and `'saturation'` is a damped version of it.
+**Extrapolation (verified by `tests/test_parameters_with_effect.py`).** The B-spline basis is held at its edge value outside the knot range, so `extrapolate='continue'` and `'constant'` give the same forecast for a spline; `'linear'` extends the edge slope and can be far from both on a trending input, and `'saturation'` is a damped version of it.
+
+**Default of a non-cyclic `s()`.** It follows the link of the head: `StaticTAM` hands it to the effect factory when it builds its terms, margins of `te()` included. A log link (the Gamma, Poisson, negative binomial and Tweedie losses, and the scale model of a location-scale fit) gives `'constant'`; the identity and logit links give `'linear'`. A written `extrapolate=` is kept, and a cyclic term takes `'continue'`.
+
+```{literalinclude} ../../../../src/tam/model/additive.py
+:language: python
+:start-after: "#: <spline_extrapolation_default>"
+:end-before: "#: </spline_extrapolation_default>"
+```
+
+**Cyclic mode (`cyclic=True`).** Setting `cyclic=True` (with optional `period` or `bounds`) makes `SplineEffect` construct a uniform wrapped B-spline basis of width `k`, folds the trailing `degree` splines onto the leading `degree` columns, replaces the difference penalty with a circulant difference matrix of nullity `1`, disables clamped edge-slope scaling, and wraps inputs onto `[a, a + P)` in both dense and matrix-free active-span prediction (`contract_coefficients`, `contract_batched_splines`).
+
+Inputs are wrapped onto the period by one function, shared by the cyclic bases:
+
+```{literalinclude} ../../../../src/tam/model/spectrum/_cyclic.py
+:language: python
+:start-after: "#: <cyclic_wrap>"
+:end-before: "#: </cyclic_wrap>"
+:caption: src/tam/model/spectrum/_cyclic.py (periodic wrapping)
+```
+
+**Quantile placement (`placement='quantile'` or `knots=` on `s()`, `placement=` or `locations=` on `w()`).** `quantile_grid` (`_placement.py`) builds the internal knots, or the centres, from the training values; `SplineEffect` and `WaveletEffect` call it with a minimum gap of 5% of the uniform spacing and keep the uniform grid when it returns `None`. A cyclic wavelet refuses quantile centres.
+
+```{literalinclude} ../../../../src/tam/model/spectrum/_placement.py
+:language: python
+:start-after: "#: <quantile_grid>"
+:end-before: "#: </quantile_grid>"
+:caption: src/tam/model/spectrum/_placement.py
+```
+
+On quantile knots `s()` takes divided differences at the Greville abscissae (`knot_penalty='greville'`, the default; `'index'` keeps the plain differences):
+
+```{literalinclude} ../../../../src/tam/model/spectrum/_spline.py
+:language: python
+:pyobject: SplineEffect._greville_differences
+```
+
+On quantile centres each wavelet width follows the local spacing:
+
+```{literalinclude} ../../../../src/tam/model/spectrum/_wavelet.py
+:language: python
+:pyobject: WaveletEffect._local_widths
+```
 
 ---
 
@@ -156,7 +196,7 @@ Constructs the structural penalty natively using consecutive finite difference m
 ```
 
 **2. Feature Map**
-Evaluates the stable Chebyshev recurrence relation iteratively in-place. This bounds the global polynomial interpolation and explicitly mitigates Runge's phenomenon {cite:p}`rivlin1990chebyshev`.
+`ChebyshevEffect` (`_chebyshev.py`) evaluates the stable Chebyshev recurrence relation iteratively, writing each degree into a preallocated tensor from the two previous ones. This bounds the global polynomial interpolation and explicitly mitigates Runge's phenomenon {cite:p}`rivlin1990chebyshev`.
 ```{literalinclude} ../../../../src/tam/model/spectrum/_chebyshev.py
 :language: python
 :start-after: "#: <feature_map>"
@@ -164,7 +204,17 @@ Evaluates the stable Chebyshev recurrence relation iteratively in-place. This bo
 ```
 
 **3. Penalty Matrix**
-Applies a diagonal smoothness penalty mirroring the Fourier Sobolev norm.
+Applies a diagonal smoothness penalty mirroring the Fourier Sobolev norm. The default order is `s=2` (it was `s=0`, an isotropic ridge); pass `s=0` to keep a plain ridge. When `cyclic=True` (with optional `cyclic_order=1` or `2`, and `period`/`bounds`), `CyclicBoundaryProjection.chebyshev` (`src/tam/model/spectrum/_cyclic.py`) computes an orthonormal null-space basis `Z` for the boundary-matching constraints (a `float64` SVD on the CPU, cached per device and dtype) and projects both the wrapped Chebyshev design and the diagonal penalty into the periodic subspace.
+
+The projection onto the periodic subspace:
+
+```{literalinclude} ../../../../src/tam/model/spectrum/_cyclic.py
+:language: python
+:start-after: "#: <cyclic_projection>"
+:end-before: "#: </cyclic_projection>"
+:caption: src/tam/model/spectrum/_cyclic.py (boundary projection)
+```
+
 ```{literalinclude} ../../../../src/tam/model/spectrum/_chebyshev.py
 :language: python
 :start-after: "#: <penalty_matrix>"
@@ -201,7 +251,7 @@ Utilizes native one-hot embedding routing. `topo='graph'` (with `coords='x:y'`, 
 ```
 
 **3. Penalty Matrix**
-Routes structurally: isotropic Ridge for `nominal`, and finite difference $D^\top D$ for `ordinal` features to enforce sequential class transitions.
+Routes structurally: isotropic Ridge for `nominal`, and finite difference $D^\top D$ for `ordinal` features to enforce sequential class transitions. For `topo='fourier'` (circular levels, such as months or hours) the harmonic $j$ is penalised by $1 + j^{2s}$ with `s=2` by default, which ties neighbouring levels together; `s=0` penalises every harmonic alike, as before.
 ```{literalinclude} ../../../../src/tam/model/spectrum/_categorical.py
 :language: python
 :start-after: "#: <penalty_matrix>"
@@ -249,7 +299,7 @@ Applies an isotropic identity penalty over the spatial prototypes. With `kernel=
 ```
 
 **2. Feature Map**
-Leverages massive `.unsqueeze()` tensor broadcasting to compute the entire time-scale grid for the Ricker wavelet in a single pass {cite:p}`torrence1998practical`.
+`WaveletEffect` (`_wavelet.py`) leverages `.unsqueeze()` tensor broadcasting to compute the entire time-scale grid for the Ricker wavelet in a single pass {cite:p}`torrence1998practical`.
 ```{literalinclude} ../../../../src/tam/model/spectrum/_wavelet.py
 :language: python
 :start-after: "#: <feature_map>"
@@ -257,7 +307,15 @@ Leverages massive `.unsqueeze()` tensor broadcasting to compute the entire time-
 ```
 
 **3. Penalty Matrix**
-Enforces the sparsity prior via a scale-dependent diagonal "whitening" penalty to isolate transient shocks {cite:p}`donoho1994ideal`.
+Enforces the sparsity prior via a scale-dependent diagonal "whitening" penalty to isolate transient shocks {cite:p}`donoho1994ideal`. A non-cyclic wavelet term extrapolates as a constant by default (`extrapolate='constant'`, the value at the edge of the training range); a cyclic term keeps `'continue'`, and an explicit `extrapolate=` is always respected. When `cyclic=True` (with optional `period`/`bounds`), centers are placed uniformly on `[a, a + P)` and Ricker atoms are periodized over image shifts `m in [-M, M]` with inputs wrapped onto `[a, a + P)`.
+
+`backbone=True` (non-cyclic only) appends one unpenalised linear column. Its training range and mean are stored when the grid is initialised, the input is clamped to that range, and the penalty entry of the column is zero.
+```{literalinclude} ../../../../src/tam/model/spectrum/_wavelet.py
+:language: python
+:start-after: "#: <backbone>"
+:end-before: "#: </backbone>"
+```
+
 ```{literalinclude} ../../../../src/tam/model/spectrum/_wavelet.py
 :language: python
 :start-after: "#: <penalty_matrix>"

@@ -144,7 +144,7 @@ def parse_formula_to_terms(formula_str: str) -> Tuple[str, List[Dict]]:
     if not terms_part:
          raise ValueError(f"Invalid formula. No terms found after '~'. Received: {formula_str}")
          
-    terms_list_str = [s.strip() for s in terms_part.split('+')]
+    terms_list_str = split_args_respecting_parentheses(terms_part, delimiter='+')
     parsed_terms = []
     
     func_regex = re.compile(r'^\s*(\w+)\s*\((.*?)\)\s*$')

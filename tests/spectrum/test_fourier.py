@@ -39,3 +39,9 @@ def test_fourier_rejects_non_positive_m():
 def test_fourier_rejects_negative_s():
     with pytest.raises(ValueError):
         FourierEffect("x", m=2, s=-1, lambda_p=1.0, cyclic=False, extrapolate="continue")
+
+
+def test_the_summary_of_a_cyclic_fourier_term_says_so():
+    from tam.model.spectrum import FourierEffect
+
+    assert FourierEffect("h", 3, 2, 1e-3, True, "continue").summary_details().endswith(", cyclic")

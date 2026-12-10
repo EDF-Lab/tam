@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from tam import StaticTAM
+from tam.model.statistics.estimation import _mixture
 
 
 def _bimodal(rng, n=3000, separation=2.0):
@@ -43,3 +44,15 @@ def test_mixture_anomaly_score_flags_off_manifold_points():
     between = frame.iloc[:50].copy()
     between["y"] = np.exp(np.log(between["y"].to_numpy()) + 1.0)
     assert model.anomaly_score(between).mean() > np.quantile(model.anomaly_score(frame), 0.9)
+
+
+def test_mixture_outputs_follow_the_row_order_of_a_frame_with_unsorted_dates():
+    rng = np.random.default_rng(1)
+    frame, _ = _bimodal(rng, n=400)
+    frame["day"] = pd.date_range("2000-01-01", periods=len(frame), freq="D")
+    model = StaticTAM("y ~ s(x)", date_col="day", mixture_components=2, mixture_kwargs={"seed": 0}).fit(frame)
+    shuffled = frame.sample(frac=1.0, random_state=0)
+    order = frame.index.get_indexer(shuffled.index)
+    for name in ("component_means", "predict_mean", "responsibilities", "log_density"):
+        function = getattr(_mixture, name)
+        np.testing.assert_allclose(function(model, shuffled), function(model, frame)[order], rtol=1e-10, err_msg=name)

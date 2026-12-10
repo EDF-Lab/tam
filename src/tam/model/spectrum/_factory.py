@@ -72,7 +72,8 @@ def create_effects_from_parsed_terms(
     token_values: Dict[str, Any],
     default_alpha_p: float,
     include_offset: bool = True,
-    data_info: Optional[Dict[str, Any]] = None 
+    data_info: Optional[Dict[str, Any]] = None,
+    spline_extrapolate: str = "linear",
 ) -> List[BaseEffect]:
     """
     Instantiates a list of Effect objects based on parsed formula terms.
@@ -89,6 +90,7 @@ def create_effects_from_parsed_terms(
         default_alpha_p: Default log10(lambda_p) if not specified.
         include_offset: Whether to prepend an OffsetEffect (Intercept). 
                         False for recursive calls (e.g., inside 'te()').
+        spline_extrapolate: Extrapolation of a non-cyclic 's' term that gives none.
 
     Returns:
         List of instantiated BaseEffect objects.
@@ -134,11 +136,11 @@ def create_effects_from_parsed_terms(
         #: <parse_fourier>
         elif ttype == 'f':
             m = int(params_resolved.get('m', 10))
-            s = int(params_resolved.get('s', 1))
+            s = int(params_resolved.get('s', 2))
             cyclic_raw = params_resolved.get('cyclic', 'False')
             is_cyclic = str(cyclic_raw).strip().lower() in ['true', '1', 't', 'y', 'yes']
-            extrap_val = params_resolved.get('extrapolate', 'continue')
-            period = _parse_period(params_resolved.get('period'), feature_name)
+            extrap_val = params_resolved.get('extrapolate', 'continue' if is_cyclic else 'constant')
+            period = _parse_period(params_resolved.get('period'), feature_name, bounds=params_resolved.get('bounds'))
             effects_list.append(FourierEffect(feature_name, m, s, lambda_p, is_cyclic, extrap_val, period=period))
         #: </parse_fourier>
             
@@ -147,9 +149,15 @@ def create_effects_from_parsed_terms(
             k = int(params_resolved.get('k', 10))
             deg = int(params_resolved.get('deg', 3))
             p = int(params_resolved.get('p', 2))
-            extrap_val = params_resolved.get('extrapolate', 'linear')
+            is_cyclic = _as_bool(params_resolved.get('cyclic', False))
+            extrap_val = params_resolved.get('extrapolate', 'continue' if is_cyclic else spline_extrapolate)
             m_pen = int(params_resolved.get('m_pen', 1))
-            effects_list.append(SplineEffect(feature_name, k, deg, p, lambda_p, extrap_val, m_pen))
+            period = _parse_period(params_resolved.get('period'), feature_name, bounds=params_resolved.get('bounds'))
+            effects_list.append(SplineEffect(
+                feature_name, k, deg, p, lambda_p, extrap_val, m_pen, cyclic=is_cyclic, period=period,
+                knot_strategy=params_resolved.get('knots', params_resolved.get('placement', 'uniform')),
+                knot_penalty=params_resolved.get('knot_penalty'),
+            ))
         #: </parse_spline>
             
         #: <parse_categorical>
@@ -177,25 +185,40 @@ def create_effects_from_parsed_terms(
             k_neighbors = int(params_resolved.get('k_neighbors', 6))
             unseen = str(params_resolved.get('unseen', 'edge'))
             effects_list.append(CategoricalEffect(feature_name, n_cat, topo, lambda_p, p_order, extrap_val,
-                                                  coords=coords, k_neighbors=k_neighbors, unseen=unseen))
+                                                  coords=coords, k_neighbors=k_neighbors, unseen=unseen,
+                                                  s=int(params_resolved.get('s', 2))))
             effects_list[-1].n_cat_given = n_cat_given
             effects_list[-1].vocabulary = vocabulary
         #: </parse_categorical>
             
         #: <parse_chebyshev>
         elif ttype == 'p':
-            deg = int(params_resolved.get('deg', 5))
-            s = int(params_resolved.get('s', 0))
-            extrap_val = params_resolved.get('extrapolate', 'saturation')
-            effects_list.append(ChebyshevEffect(feature_name, deg, s, lambda_p, extrap_val))
+            deg = int(params_resolved.get('deg', params_resolved.get('k', 5)))
+            s = int(params_resolved.get('s', 2))
+            is_cyclic = _as_bool(params_resolved.get('cyclic', False))
+            cyclic_order = int(params_resolved.get('cyclic_order', 1))
+            extrap_val = params_resolved.get('extrapolate', 'continue' if is_cyclic else 'saturation')
+            period = _parse_period(params_resolved.get('period'), feature_name, bounds=params_resolved.get('bounds'))
+            effects_list.append(
+                ChebyshevEffect(
+                    feature_name, deg, s, lambda_p, extrap_val,
+                    cyclic=is_cyclic, cyclic_order=cyclic_order, period=period,
+                )
+            )
         #: </parse_chebyshev>
             
         #: <parse_wavelet>
         elif ttype == 'w':
             n_scales = int(params_resolved.get('n_scales', 5))
             n_locs = int(params_resolved.get('n_locations', 20))
-            extrap_val = params_resolved.get('extrapolate', 'continue')
-            effects_list.append(WaveletEffect(feature_name, n_scales, n_locs, lambda_p, extrap_val))
+            is_cyclic = _as_bool(params_resolved.get('cyclic', False))
+            extrap_val = params_resolved.get('extrapolate', 'continue' if is_cyclic else 'constant')
+            period = _parse_period(params_resolved.get('period'), feature_name, bounds=params_resolved.get('bounds'))
+            effects_list.append(WaveletEffect(
+                feature_name, n_scales, n_locs, lambda_p, extrap_val, cyclic=is_cyclic, period=period,
+                loc_strategy=params_resolved.get('locations', params_resolved.get('placement', 'uniform')),
+                backbone=_as_bool(params_resolved.get('backbone', False)),
+            ))
         #: </parse_wavelet>
             
         #: <parse_neural>
@@ -270,7 +293,8 @@ def create_effects_from_parsed_terms(
                     token_values,
                     default_alpha_p,
                     include_offset=False,
-                    data_info=data_info
+                    data_info=data_info,
+                    spline_extrapolate=spline_extrapolate
                 )
                 
                 if len(sub_effects) < 2:
@@ -953,20 +977,37 @@ def resolve_vocabulary(effects_list: List[BaseEffect], data_info: Dict[str, Any]
     return exclusive
 
 
-def _parse_period(raw, feature_name: str):
-    """The ``period`` argument of ``f()``: None when absent, ``"auto"``, or ``(low, high)`` (a tuple or the formula text ``"(0, 1)"``)."""
+def _parse_period(raw, feature_name: str, bounds=None):
+    """The ``period``/``bounds`` argument: None when absent, ``"auto"``, positive scalar period ``P``, or ``(low, high)``."""
+    if raw is None:
+        raw = bounds
     if raw is None:
         return None
     if isinstance(raw, str) and raw.strip().strip("'\"").lower() == "auto":
         return "auto"
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+        p_val = float(raw)
+        if p_val <= 0.0:
+            raise ValueError(f"Invalid 'period' for ({feature_name}): {raw!r}; scalar period must be > 0.")
+        return p_val
     if isinstance(raw, (tuple, list)):
         values = list(raw)
     else:
         values = [v for v in str(raw).strip().strip("()[]").split(",") if v.strip()]
+    if len(values) == 1:
+        try:
+            p_val = float(values[0])
+        except (TypeError, ValueError):
+            raise ValueError(f"Invalid 'period' for ({feature_name}): {raw!r}; expected 'auto', positive number, or (low, high).")
+        if p_val <= 0.0:
+            raise ValueError(f"Invalid 'period' for ({feature_name}): {raw!r}; scalar period must be > 0.")
+        return p_val
     try:
         low, high = (float(v) for v in values)
     except (TypeError, ValueError):
-        raise ValueError(f"Invalid 'period' for f({feature_name}): {raw!r}; expected 'auto' or two numbers, e.g. period=(0, 1).")
+        raise ValueError(f"Invalid 'period' for ({feature_name}): {raw!r}; expected 'auto', positive number, or (low, high).")
+    if not low < high:
+        raise ValueError(f"Invalid 'period' for ({feature_name}): {raw!r}; expected low < high.")
     return low, high
 
 
@@ -1008,7 +1049,7 @@ def fixed_ranges(effects_list: List[BaseEffect]) -> Dict[str, tuple]:
             others.update(getattr(effect, 'input_features', None) or [effect.feature_name])
         if isinstance(effect, CategoricalEffect):
             categorical.add(effect.feature_name)
-        elif isinstance(effect, FourierEffect) and getattr(effect, 'period', None) is not None:
+        elif isinstance(effect, (FourierEffect, SplineEffect, ChebyshevEffect, WaveletEffect)) and getattr(effect, 'period', None) is not None:
             known = periods.setdefault(effect.feature_name, effect.period)
             if known != effect.period:
                 raise ValueError(f"Two periods declared for '{effect.feature_name}': {known} and {effect.period}.")
@@ -1063,7 +1104,8 @@ def categorical_features(effects_list: List[BaseEffect]) -> List[str]:
 def extrapolating_features(effects_list: List[BaseEffect]) -> set:
     """
     Features read by a non-linear effect (``s``, ``f``, ``p``, ``w``, ``rbf``, ``n``, ``t``, ``phys``, or a ``te`` margin of
-    those): outside [-1, 1] after normalisation, these effects extrapolate. ``l()`` and ``c()`` are not in it.
+    those): outside [-1, 1] after normalisation, these effects extrapolate. ``l()`` and ``c()`` are not in it, nor is a
+    cyclic effect, nor any effect whose ``extrapolate`` is ``'constant'`` or ``'periodic'``.
     """
     names: set = set()
 
@@ -1071,8 +1113,12 @@ def extrapolating_features(effects_list: List[BaseEffect]) -> set:
         if isinstance(effect, TensorProductEffect):
             for sub in effect.effects:
                 visit(sub)
-        elif isinstance(effect, (SplineEffect, FourierEffect, ChebyshevEffect, WaveletEffect, RBFEffect, NeuralEffect,
-                                 TreeEffect, UniversalPhysicsEffect)):
+        elif getattr(effect, 'extrapolate', None) in ('constant', 'periodic'):
+            return
+        elif isinstance(effect, (SplineEffect, FourierEffect, ChebyshevEffect, WaveletEffect)):
+            if not getattr(effect, 'cyclic', False):
+                names.update(getattr(effect, 'input_features', None) or [effect.feature_name])
+        elif isinstance(effect, (RBFEffect, NeuralEffect, TreeEffect, UniversalPhysicsEffect)):
             names.update(getattr(effect, 'input_features', None) or [effect.feature_name])
         elif isinstance(effect, SignatureEffect):
             names.update(getattr(effect, 'input_features', None) or [effect.feature_name])
@@ -1215,11 +1261,11 @@ def _stateless_effect_cache_key(effect: BaseEffect, col_indices: Optional[Tuple[
                 return None
             knots_key = tuple(knots.detach().cpu().tolist())
             effect._knots_key = knots_key
-        return ("s", col_indices, effect.spline_degree, knots_key, effect.extrapolate, effect._ood_slope_scale())
+        return ("s", col_indices, effect.spline_degree, knots_key, effect.extrapolate, effect._ood_slope_scale(), effect.cyclic)
     if isinstance(effect, FourierEffect):
         return ("f", col_indices, effect.m, effect.cyclic, effect.extrapolate)
     if isinstance(effect, ChebyshevEffect):
-        return ("p", col_indices, effect.degree, effect.extrapolate)
+        return ("p", col_indices, effect.degree, effect.extrapolate, effect.cyclic, effect.cyclic_order)
     if isinstance(effect, CategoricalEffect) and effect.unseen != "mean" and effect.topology != "graph":
         if effect.topology == "fourier":
             return ("cf", col_indices, effect.n_categories, effect.m, effect.extrapolate)

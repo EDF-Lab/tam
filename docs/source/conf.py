@@ -20,7 +20,7 @@ copyright = (
 )
 
 author = 'Yann Allioux'
-release = '1.6.2'
+release = '1.6.3'
 
 # -- General Configuration ---------------------------------------------------
 extensions = [
@@ -130,6 +130,10 @@ latex_documents = [
 ]
 
 # -- Build Hooks -------------------------------------------------------------
+# README.md and THEORY.md name the images of docs/source/_static by their repository path; the copies the build makes under
+# docs/source name them from there.
+STATIC_PATH = re.compile(r'docs/source/_static/')
+
 def clean_markdown_for_latex(app, docname, source):
     """
     Intercepts the Markdown parsing ONLY during PDF (latex) builds.
@@ -187,6 +191,14 @@ def clean_markdown_for_latex(app, docname, source):
 
         source[0] = text
 
+def skip_reexported_estimators(app, what, name, obj, skip, options):
+    """Document ``TAM``, ``TAMv1``, ``sTAM`` and ``oTAM`` once, under ``tam.estimators``, not again as re-exports of the ``tam`` package."""
+    if name in ("TAM", "TAMv1", "sTAM", "oTAM") and getattr(obj, "__module__", "").startswith("tam.estimators."):
+        if app.env.temp_data.get("autodoc:module") == "tam":
+            return True
+    return None
+
+
 def setup(app):
     """
     Auto-syncs Markdown files from the repository root to the Sphinx source directory
@@ -194,13 +206,14 @@ def setup(app):
     """
     # Attach the new master cleaner for LaTeX
     app.connect('source-read', clean_markdown_for_latex)
+    app.connect('autodoc-skip-member', skip_reexported_estimators)
     
     root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
     print(f"\n[Auto-Sync] Building documentation silently...")
 
     # Sync root-level files
     files_to_copy = [
-        'README.md', 'THEORY.md', 'AUTHORS.md', 'ACKNOWLEDGEMENTS.md', 
+        'README.md', 'TAM.md', 'THEORY.md', 'AUTHORS.md', 'ACKNOWLEDGEMENTS.md',
         'CHANGELOG.md', 'EXAMPLES.md', 
         'bibliography.md', 'references.bib', 'CONTRIBUTING.md',
         'README_DOC.md'
@@ -211,7 +224,7 @@ def setup(app):
             if filename == 'README.md' or filename == 'THEORY.md':
                 with open(src, 'r', encoding='utf-8') as f:
                     content = f.read()
-                content = content.replace('docs/source/_static/', '_static/')
+                content = STATIC_PATH.sub('_static/', content)
                 with open(dst, 'w', encoding='utf-8') as f:
                     f.write(content)
             else:

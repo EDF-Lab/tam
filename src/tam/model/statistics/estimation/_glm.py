@@ -21,7 +21,16 @@ import torch
 from ._base_strategy import ReweightingStrategy
 
 _TINY: float = 1e-12
+#: <eta_clamp>
 _ETA_CLAMP: float = 30.0
+_CLAMP_TOL: float = 1e-5  # wide enough for a predictor recovered from a single-precision prediction
+
+
+def at_eta_clamp(eta):
+    """Which values of a linear predictor sit at the numerical limit of a log or logit link (``|eta| >= 30 - 1e-5``)."""
+    return abs(eta) >= _ETA_CLAMP - _CLAMP_TOL
+#: </eta_clamp>
+
 
 
 class Link(ABC):
@@ -134,22 +143,37 @@ def _binomial_unit_deviance(y, mu):
     return 2.0 * (term_one + term_zero)
 
 
+def _variance_gaussian(mu):
+    return torch.ones_like(mu)
+
+
+def _variance_gamma(mu):
+    return mu * mu
+
+
+def _variance_poisson(mu):
+    return mu
+
+
+def _variance_binomial(mu):
+    return (mu * (1.0 - mu)).clamp_min(_TINY)
+
+
 def gaussian_family() -> GLMFamily:
     """Gaussian identity family; a single P-WLS step equals ordinary least squares."""
-    return GLMFamily(IdentityLink(), lambda mu: torch.ones_like(mu), _gaussian_unit_deviance, "gaussian")
+    return GLMFamily(IdentityLink(), _variance_gaussian, _gaussian_unit_deviance, "gaussian")
 
 
 def gamma_family() -> GLMFamily:
     """Gamma family with log link (variance V(mu) = mu^2)."""
-    return GLMFamily(LogLink(), lambda mu: mu * mu, _gamma_unit_deviance, "gamma")
+    return GLMFamily(LogLink(), _variance_gamma, _gamma_unit_deviance, "gamma")
 
 
 def poisson_family() -> GLMFamily:
     """Poisson family with log link (variance V(mu) = mu)."""
-    return GLMFamily(LogLink(), lambda mu: mu, _poisson_unit_deviance, "poisson")
+    return GLMFamily(LogLink(), _variance_poisson, _poisson_unit_deviance, "poisson")
 
 
 def binomial_family() -> GLMFamily:
     """Binomial family with logit link (variance V(mu) = mu(1-mu))."""
-    return GLMFamily(LogitLink(), lambda mu: (mu * (1.0 - mu)).clamp_min(_TINY),
-                     _binomial_unit_deviance, "binomial")
+    return GLMFamily(LogitLink(), _variance_binomial, _binomial_unit_deviance, "binomial")

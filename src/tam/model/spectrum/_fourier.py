@@ -27,19 +27,22 @@ class FourierEffect(BaseEffect):
     """
 
     def __init__(self, feature_name: str, m: int, s: int, lambda_p: float, cyclic: bool, extrapolate: str,
-                 period: Optional[Union[str, Tuple[float, float]]] = None):
+                 period: Optional[Union[str, float, Tuple[float, float]]] = None):
         """
         Args:
             period: The range of the input that makes one period. ``None`` (default): the training range (minimum, maximum),
                 as before. ``"auto"``: (first value, last value + one step), the step being the smallest gap between the
-                distinct training values, so hours 0..23 give (0, 24) and months 1..12 give (1, 13). ``(low, high)``: given,
-                for a history that covers only part of the cycle (``(0, 1)`` for a time of year).
+                distinct training values, so hours 0..23 give (0, 24) and months 1..12 give (1, 13). A positive float ``P``:
+                ``(min(x_train), min(x_train) + P)``. ``(low, high)``: given, for a history that covers only part of the cycle.
         """
         if m <= 0 or s < 0:
             raise ValueError(f"Invalid params for FourierEffect: m={m}, s={s}")
         if isinstance(period, str):
             if period != "auto":
-                raise ValueError(f"FourierEffect period must be None, 'auto' or (low, high); got {period!r}")
+                raise ValueError(f"FourierEffect period must be None, 'auto', positive float, or (low, high); got {period!r}")
+        elif isinstance(period, (int, float)) and not isinstance(period, bool):
+            if float(period) <= 0.0:
+                raise ValueError(f"FourierEffect scalar period must be > 0; got {period}")
         elif period is not None and not float(period[0]) < float(period[1]):
             raise ValueError(f"FourierEffect period must be (low, high) with low < high; got {period}")
 
@@ -48,10 +51,15 @@ class FourierEffect(BaseEffect):
         self.m = int(m)
         self.s = int(s)
         self.cyclic = cyclic
-        self.period = period if period is None or isinstance(period, str) else (float(period[0]), float(period[1]))
+        if period is None or isinstance(period, str):
+            self.period = period
+        elif isinstance(period, (int, float)) and not isinstance(period, bool):
+            self.period = float(period)
+        else:
+            self.period = (float(period[0]), float(period[1]))
 
     def summary_details(self) -> str:
-        return f"m={self.m}, Sobolev(s={self.s})"
+        return f"m={self.m}, Sobolev(s={self.s})" + (", cyclic" if self.cyclic else "")
 
     def get_n_coeffs(self) -> int:
         return 2 * self.m

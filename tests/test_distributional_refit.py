@@ -249,8 +249,45 @@ def test_the_leverage_correction_removes_the_downward_bias_of_the_scale(kind):
     assert abs(np.mean(ratios[kind]) - 1.0) < 0.05
 
 
-def test_the_leverage_of_a_refitted_location_names_the_missing_weight_column():
+def test_the_leverage_of_a_refitted_location_works_without_the_weight_column():
     frame, _ = _data(400)
     model = _model(refit_rounds=1).fit(frame)
-    with pytest.raises(ValueError, match="__w__"):
-        model._location_submodel_.leverage(frame)
+    leverage = model._location_submodel_.leverage(frame.assign(__mu__=frame.y))
+    assert leverage.shape == (400,) and np.all((leverage > 0.0) & (leverage < 1.0))
+
+
+@pytest.mark.parametrize("select", ["fixed", "reml"])
+def test_the_joint_location_keeps_the_weights_of_the_joint_solve(select):
+    """The leverages of the location of ``solver="joint_efs"`` are those of the weighted joint solve."""
+    frame, _ = _data(600)
+    model = _model(mu="y ~ s(x, k=20, ap=-3)", sigma="y ~ s(x, k=6, ap=-3)", solver="joint_efs").fit(frame, select=select)
+    location = model._location_submodel_
+    assert location._weight_col_ == "__w__" and location._weight_function_ is not None
+    rows = frame.assign(__mu__=frame["y"])
+    weights = location._weight_function_(rows)
+    assert weights.max() / weights.min() > 5.0  # the noise is far from constant
+    leverage = location.leverage(rows)
+    assert np.all((leverage >= 0.0) & (leverage < 1.0))
+    assert leverage.sum() == pytest.approx(model.joint_edf_mu_, rel=1e-3)
+
+
+@pytest.mark.parametrize("select", ["reml", "gcv"])
+def test_a_failing_smoothing_selection_is_reported_and_the_fit_still_predicts(monkeypatch, select):
+    def fail(self, *args, **kwargs):
+        raise RuntimeError("no selection")
+
+    monkeypatch.setattr(StaticTAM, "auto_fit", fail)
+    frame, _ = _data(n=400)
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always")
+        model = _model(refit_rounds=1).fit(frame, select=select)
+    reported = [str(w.message) for w in seen if "smoothing selection of the" in str(w.message)]
+    tail = "sub-model failed (no selection); fitted at the default penalty."
+    if select == "reml":  # the location, the scale, then both again in the refit round
+        at_current = "sub-model failed (no selection); fitted at its current penalty."
+        assert reported == [f"REML smoothing selection of the location {tail}", f"REML smoothing selection of the scale {tail}",
+                            f"REML smoothing selection of the location {at_current}", f"REML smoothing selection of the scale {tail}"]
+    else:
+        assert reported == [f"GCV smoothing selection of the location {tail}"]
+    assert all(w.category is UserWarning for w in seen if "smoothing selection" in str(w.message))
+    assert np.isfinite(model.predict_quantiles(frame, (0.05, 0.5, 0.95)).to_numpy()).all()

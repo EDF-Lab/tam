@@ -1,10 +1,7 @@
-import os
 import numpy as np
 import matplotlib.pyplot as plt
-import matplotlib.patches as patches
 
-output_folder = "slides/output"
-os.makedirs(output_folder, exist_ok=True)
+from _theme import CARD, DARK, draw_container, save
 
 plt.style.use('seaborn-v0_8-whitegrid')
 fig, ax = plt.subplots(figsize=(16, 9), dpi=150)
@@ -13,18 +10,11 @@ ax.set_ylim(0, 1)
 ax.axis('off')
 
 c_primary = '#e67e22'
-c_dark = '#2c3e50'
+c_dark = DARK
 c_accent = '#f39c12'
 c_penalty = '#c0392b'
-c_bg_card = '#f8f9fa'
+c_bg_card = CARD
 
-def draw_container(ax_parent, x, y, width, height, edgecolor, facecolor='#ffffff'):
-    box = patches.FancyBboxPatch(
-        (x, y), width, height, 
-        boxstyle="round,pad=0.0,rounding_size=0.015", 
-        linewidth=1.5, edgecolor=edgecolor, facecolor=facecolor, zorder=1
-    )
-    ax_parent.add_patch(box)
 
 ax.text(0.04, 0.94, "The Spline Effect", fontsize=28, fontweight='bold', color=c_dark, va='top')
 ax.text(0.04, 0.89, "Penalized B-Splines (P-Splines) for Smooth Non-Linear Approximations", fontsize=14, color='#7f8c8d', va='top')
@@ -89,29 +79,25 @@ y_noisy = np.sin(np.pi * x_smooth) + 0.15 * np.sin(12 * np.pi * x_smooth)
 y_fitted_smooth = np.sin(np.pi * x_smooth)
 
 ax_ins_penalty.plot(x_smooth, y_noisy, color='#bdc3c7', alpha=0.6, label='Unpenalized Overfit')
-ax_ins_penalty.plot(x_smooth, y_fitted_smooth, color=c_penalty, lw=2.2, label='Penalized Smooth ($\lambda$)')
+ax_ins_penalty.plot(x_smooth, y_fitted_smooth, color=c_penalty, lw=2.2, label=r'Penalized Smooth ($\lambda$)')
 ax_ins_penalty.set_title("Roughness Penalty Effect", fontsize=10, fontweight='bold', color=c_dark)
 ax_ins_penalty.legend(fontsize=8, loc='lower center')
 ax_ins_penalty.tick_params(labelsize=8)
 ax_ins_penalty.grid(True, alpha=0.3)
 
-ax.text(x_right + 0.02, 0.30, "4. Boundary Extrapolation & Engineering Novelty", fontsize=16, fontweight='bold', color=c_dark)
+ax.text(x_right + 0.02, 0.30, "4. Boundary Extrapolation & Knot Placement", fontsize=16, fontweight='bold', color=c_dark)
 ax.text(x_right + 0.02, 0.12, 
-        r"• Polynomial expansions suffer from Runge's phenomenon outside the domain." + "\n" +
-        r"• TAM computes the exact Jacobian at boundaries via PyTorch finite differences." + "\n" +
-        r"• Projects a stable, first-order Taylor linear extension infinitely out-of-distribution." + "\n" +
-        r"• Decouples knot dimension from scale ($K \ll N$) to form matrix-free operations," + "\n" +
-        r"  bypassing traditional CPU storage limits to execute natively on GPUs.",
+        r"• Linear beyond the training range by default: the boundary value and slope." + "\n" +
+        r"• extrapolate='constant' holds the boundary value instead." + "\n" +
+        r"• cyclic=True wraps the basis over the period, with a circulant penalty." + "\n" +
+        r"• placement='quantile' puts the knots at quantiles of the training values," + "\n" +
+        r"  with a penalty on divided differences; 'uniform' is the default.",
         fontsize=10.5, color='#34495e', linespacing=1.3)
 
-msg = r"Theoretical Rule: Spline effects use discrete difference matrices as perfect algebraic proxies for continuous derivative integrals. Linearity is forced out-of-bounds."
+msg = r"Theoretical Rule: Spline effects use discrete difference matrices as perfect algebraic proxies for continuous derivative integrals. Linear beyond the range unless asked otherwise."
 ax.text(0.5, 0.01, msg, ha='center', va='bottom', fontsize=11, style='italic', color='#ffffff',
         bbox=dict(boxstyle="round,pad=0.4", fc=c_dark, ec="#1a252f", lw=1))
 
 plt.subplots_adjust(left=0, right=1, top=1, bottom=0)
 
-output_path = os.path.join(output_folder, "spline_effect_slide.png")
-plt.savefig(output_path, dpi=300, bbox_inches='tight')
-print(f"[SUCCESS] Patched slide visual saved seamlessly at: {output_path}")
-
-plt.close()
+save("spline_effect_slide.png")

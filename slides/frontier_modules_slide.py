@@ -1,9 +1,6 @@
-import os
 import matplotlib.pyplot as plt
-import matplotlib.patches as patches
 
-output_folder = "slides/output"
-os.makedirs(output_folder, exist_ok=True)
+from _theme import DARK, draw_container, save
 
 plt.style.use('seaborn-v0_8-whitegrid')
 fig, ax = plt.subplots(figsize=(16, 9), dpi=150)
@@ -11,18 +8,12 @@ ax.set_xlim(0, 1)
 ax.set_ylim(0, 1)
 ax.axis('off')
 
-c_dark = '#2c3e50'
+c_dark = DARK
 c_kalman = '#e67e22'   # Orange
 c_hier = '#16a085'     # Teal
 c_auto = '#9b59b6'     # Purple
 c_safety = '#27ae60'   # Green
 
-def draw_container(ax_parent, x, y, width, height, edgecolor, facecolor='#ffffff'):
-    box = patches.FancyBboxPatch(
-        (x, y), width, height, boxstyle="round,pad=0.0,rounding_size=0.015", 
-        linewidth=1.5, edgecolor=edgecolor, facecolor=facecolor, zorder=1
-    )
-    ax_parent.add_patch(box)
 
 ax.text(0.04, 0.94, "Expanding the Frontier: Research Ecosystem", fontsize=28, fontweight='bold', color=c_dark, va='top')
 ax.text(0.04, 0.89, "BETA & EXP Modules: State-Space, Hierarchies, AutoML, and Risk Bounds", fontsize=14, color='#7f8c8d', va='top')
@@ -89,5 +80,4 @@ ax.text(0.54, 0.20,
         fontsize=10, color='#2ecc71', family='monospace', fontweight='bold', linespacing=1.6)
 
 plt.subplots_adjust(left=0, right=1, top=1, bottom=0)
-plt.savefig(os.path.join(output_folder, "frontier_modules_slide.png"), dpi=300, bbox_inches='tight')
-plt.close()
+save("frontier_modules_slide.png")

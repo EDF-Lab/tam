@@ -21,3 +21,16 @@ def test_epistemic_std_widens_where_data_is_sparse():
     assert standard_error[0] < standard_error[1] < standard_error[2]
     assert np.all(result["lower"].to_numpy() <= result["prediction"].to_numpy())
     assert np.all(result["prediction"].to_numpy() <= result["upper"].to_numpy())
+
+
+def test_posterior_prediction_follows_the_row_order_and_adds_the_offset():
+    rng = np.random.default_rng(2)
+    x, base = rng.uniform(0.0, 1.0, 300), rng.uniform(5.0, 9.0, 300)
+    train = pd.DataFrame({"x": x, "base": base, "y": base + np.sin(3.0 * x) + 0.1 * rng.standard_normal(300)})
+    train["day"] = pd.date_range("2000-01-01", periods=len(train), freq="D")
+    model = StaticTAM("y ~ s(x) + offset(base)", date_col="day").fit(train)
+    shuffled = train.sample(frac=1.0, random_state=0)
+    result = posterior_prediction(model, train, shuffled)
+    expected = model.predict(shuffled)["Estimatedy"].to_numpy()
+    np.testing.assert_allclose(result["prediction"].to_numpy(), expected, rtol=1e-8)
+    assert result["epistemic_std"].mean() < 0.1  # the offset is not counted as noise

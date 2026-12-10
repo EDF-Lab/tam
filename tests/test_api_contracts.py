@@ -52,6 +52,11 @@ PINNED = {
     "HierarchicalTAM.__init__": [("self", "P", REQUIRED), ("structure", "P", REQUIRED), ("formulas", "P", REQUIRED), ("node_col", "P", REQUIRED),
                                  ("group_col", "P", None), ("date_col", "P", None), ("lambda_p_hier", "P", 1.0), ("align", "P", "strict")],
     "parse_formula_to_terms": [("formula_str", "P", REQUIRED)],
+    "TAMv1.__init__": [("self", "P", REQUIRED), ("formula", "P", None), ("basis", "K", "classic"), ("strategy", "K", "auto"),
+                       ("group_col", "K", None), ("date_col", "K", None), ("mean", "K", True), ("quantiles", "K", True),
+                       ("distributional", "K", True), ("family", "K", "auto"), ("target_transform", "K", "none"),
+                       ("transform_ref", "K", None), ("scale_guard", "K", True), ("promote", "K", None), ("offset_col", "K", None),
+                       ("random_state", "K", 42), ("expectiles", "K", None), ("method_kwargs", "**", REQUIRED)],
 }
 
 OBJECTS = {
@@ -63,6 +68,7 @@ OBJECTS = {
     "OperaTAM.predict_online": ta.OperaTAM.predict_online,
     "HierarchicalTAM.__init__": ta.HierarchicalTAM.__init__,
     "parse_formula_to_terms": parse_formula_to_terms,
+    "TAMv1.__init__": ta.TAMv1.__init__,
 }
 
 _KIND = {inspect.Parameter.POSITIONAL_OR_KEYWORD: "P", inspect.Parameter.POSITIONAL_ONLY: "P", inspect.Parameter.KEYWORD_ONLY: "K",
@@ -91,6 +97,69 @@ def contract_violations(current, pinned):
 def test_the_signature_is_the_pinned_one_or_extends_it(name):
     problems = contract_violations(_describe(OBJECTS[name]), PINNED[name])
     assert not problems, f"{name}: {'; '.join(problems)}. {FIX}"
+
+
+# ------------------------------------------------------------------ the frozen preset: the values the estimator is built with
+#: Every argument of the estimator that the preset builds, the formula apart.
+TAMV1_DEFAULTS = {
+    "basis": "classic", "strategy": "auto", "criterion": "reml", "group_col": None, "date_col": None, "offset_col": None,
+    "mean": True, "quantiles": True, "distributional": True, "family": "auto", "target_transform": "none",
+    "transform_ref": None, "transform_kwargs": None, "scale_by_group": False, "scale_guard": True, "promote": None,
+    "random_state": 42, "quantile_method": "auto", "val_size": None, "cv_folds": None, "cv_embargo": 0,
+    "select_candidates": ("holdout_refit", "cv"), "ordered": None, "min_ls_samples": 100, "refit_rounds": 0,
+    "tail_family": "auto", "high_dim_strategy": "full", "max_te_dim": 2, "engine_kwargs": None, "placement": "auto", "expectiles": None,
+    "auto_categorical": True, "max_cat_cardinality": 50, "weighting": "trim", "trim_ratio": 1.25,
+}
+#: What the preset gets from its method or from the facade, whatever the defaults of the estimator become.
+EXPERT_DEFAULTS = (
+    "basis", "strategy", "criterion", "quantile_method", "val_size", "cv_folds", "cv_embargo", "select_candidates",
+    "ordered", "min_ls_samples", "transform_kwargs", "scale_by_group", "refit_rounds", "tail_family",
+    "high_dim_strategy", "max_te_dim", "engine_kwargs", "placement", "auto_categorical", "max_cat_cardinality", "weighting", "trim_ratio",
+)
+
+
+@pytest.mark.parametrize("build", [lambda f: ta.TAMv1(f), lambda f: ta.TAM("v1", f), lambda f: ta.TAM("static_classical", f)])
+def test_tamv1_builds_its_estimator_with_the_frozen_defaults(build):
+    given = build("y ~ e(x)").estimator_._init_params
+    assert {name: value for name, value in given.items() if name != "formula"} == TAMV1_DEFAULTS, FIX
+
+
+def test_the_presets_name_every_expert_default_so_that_the_estimator_cannot_move_them():
+    from tam.estimators.registry import PRESET_REGISTRY
+
+    for name in ("v1", "static_classical"):
+        assert PRESET_REGISTRY[name].defaults == {key: TAMV1_DEFAULTS[key] for key in EXPERT_DEFAULTS}, FIX
+
+
+def test_the_rules_the_preset_has_no_argument_for_are_pinned_by_what_they_give():
+    from tam.estimators.formula_compiler import compile_tam_formula, route_bare_column
+
+    rng = np.random.default_rng(0)
+    frame = pd.DataFrame({"x": rng.uniform(0, 1, 200), "y": rng.poisson(3.0, 200).astype(float)})
+    compiled, _ = compile_tam_formula("y ~ e(x)", frame, "s")
+    assert compiled == "y ~ s(x, k=7, extrapolate='constant', placement='quantile')", FIX  # e() holds its value outside the training range
+    columns = {
+        "binary": pd.Series([0, 1] * 20), "text": pd.Series(list("abcd") * 10), "levels": pd.Series(list(range(12)) * 4),
+        "more_levels": pd.Series(list(range(13)) * 4), "real": pd.Series(rng.uniform(0, 1, 40)),
+        "ordered": pd.Series(pd.Categorical(list("abc") * 10, ordered=True)),
+    }
+    routed = {name: route_bare_column(series)[0] for name, series in columns.items()}
+    assert routed == {
+        "binary": "l", "text": "c_nominal", "levels": "c_nominal", "more_levels": "l", "real": "l", "ordered": "c_ordinal",
+    }, FIX
+    # with auto_categorical, on by default in the presets
+    routed = {name: route_bare_column(series, max_cat_cardinality=50)[0] for name, series in columns.items()}
+    assert routed == {
+        "binary": "c_nominal", "text": "c_nominal", "levels": "c_nominal", "more_levels": "c_nominal", "real": "l",
+        "ordered": "c_ordinal",
+    }, FIX
+    quantiles = ta.TAMv1("y ~ e(x)", family="poisson").fit(frame).estimator_.predict_quantiles(frame.iloc[:20], taus=[0.1, 0.9])
+    np.testing.assert_array_equal(quantiles.to_numpy(), np.round(quantiles.to_numpy()))  # a count target has count quantiles
+    for formula, bases in (("y ~ x", ("s",)), ("y ~ s(x)", ("s",)), ("y ~ e(x)", ("s", "f", "p", "w"))):  # the blend comes from e() only
+        assert ta.TAMv1(formula, family="poisson").fit(frame).summary()["bases"] == bases, FIX
+    sparse = frame.assign(y=frame.y * rng.gamma(2.0, 1.0, 200))
+    assert 1.05 < ta.TAMv1("y ~ e(x)", family="tweedie").fit(sparse).summary()["tweedie_power"] < 1.95, FIX  # estimated
+    assert ta.TAMv1("y ~ e(x)", family="tweedie(1.3)").fit(sparse).summary()["tweedie_power"] == 1.3, FIX
 
 
 # ------------------------------------------------------------------ the checker itself: any change of a pinned parameter fails
