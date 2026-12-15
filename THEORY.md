@@ -6,6 +6,21 @@ This document serves as the central mathematical reference and directory for the
 
 ---
 
+## System Architecture: Core Engine & Research Lab
+
+For standard mean, quantile, and distributional forecasting, start with the high-level [**`TAMv1` API**](TAM.md). Below that facade, TAM's low-level engine is organized into four tiers: Data Ingestion & Preprocessing, the `StaticTAM` Primal Core, Meta-Learner Orchestrators, and Output/Evaluation Management.
+
+<div align="center">
+  <img src="docs/source/_static/architecture_diagram.png" width="960" alt="Low-Level TAM Engine Architecture Diagram">
+</div>
+
+* **Stable Core (`tam.estimators` & `tam.model`):** `TAMv1`, `StaticTAM` (primal P-WLS/IRLS with REML/GCV, group-chunking, and matrix-free Sparse CG), `AdaptiveTAM`, `OperaTAM`, `BenchmarkTracker`, and the `statistics` ecosystem (GLMs, Location-Scale, EM Mixtures, Gaussian Copulas, Conformal/ACI, and EVT).
+* **Experimental Research Lab (`BETA` / `EXP`):** `UniversalPhysicsEffect` (`phys()`, BETA), `KalmanTAM` (BETA), `HierarchicalTAM` (BETA), `AutoTAM` (EXP), `NeuralTAM` (EXP), `DiagnosticsTAM` (EXP), `SafetyTAM` (EXP), and the research spectrum bases marked `(BETA)` below.
+
+**Status flags.** **(BETA)**: active research module, mostly functional but not fully validated. **(EXP)**: experimental or incomplete, may not work reliably.
+
+---
+
 ## The Core Primal Equation
 
 At the heart of TAM's exact resolution is a global convex optimization problem. Rather than relying on black-box gradient descent or scaling-limited dual kernel matrices, the framework projects all functional bases explicitly into a finite Reproducing Kernel Hilbert Space (RKHS). 
@@ -50,6 +65,8 @@ model_tensor = ta.StaticTAM(formula=f_tensor, date_col="date").fit(train_df)
 # Predictions are generated instantly
 predictions = model_phys.predict(test_df)
 ```
+
+> **Opt-in Large-Scale Solvers & Trace Estimators (v1.6.0-dev):** `solve_sparse_cg(..., preconditioner='diag'|'block')`, `solve_block_qr`, `compute_gcv_score(..., trace_method='hutchinson')`, `compute_gcv_score_and_grad`, `solve_sqrt_group_lasso`, and `compute_scale_stability_penalty`. Defaults remain exact.
 
 ### The Meta-Models Cheatsheet
 Real-world data is chaotic. Rather than polluting the exactness of the core engine, TAM uses specialized "Meta-Learners" that wrap around the base model to handle specific industrial constraints.
@@ -106,6 +123,10 @@ Real-world data is chaotic. Rather than polluting the exactness of the core engi
     * *Use case:* You want an Evolutionary Engine to automatically discover the best formula topologies and hyperparameters for you.
     * *Code:* `AutoTAM(formula="y ~ AutoPipe(x1, x2, Lag_y)", n_experts=10, pop_size=50, use_opera=True)`
 
+* **Hierarchical Multi-Basis Ensembling (`HierarchicalOperaTAM` & BOA)**
+    * *Use case:* Two-level online aggregation (intra-family `MLpol` + cross-family `BOA` Bernstein Online Aggregation) across separated basis families.
+    * *Code:* `ta.HierarchicalOperaTAM(families={'splines': [...], 'neural': [...]}, target_col='y', date_col='date')`
+
 ### The Statistical & Risk Ecosystem (v1.3.0)
 
 The `statistics` layer reuses the single P-WLS atom for every non-Gaussian target, the structural "what" (the Spectrum) stays fixed while the statistical "how" (the schedule) changes. See [The Statistics Dictionary](math/core/07_the_statistics_api.md).
@@ -129,6 +150,10 @@ The `statistics` layer reuses the single P-WLS atom for every non-Gaussian targe
     * *Use case:* Asymptotically-justified extreme-tail scores, and parameter (epistemic) uncertainty bands.
     * *Code:* `ta.fit_gpd_tail(model, data)` · `ta.model.posterior_prediction(model, train, new)`
 
+* **Conformal Risk Control (`SafetyTAM` / `StaticTAM`)** $\rightarrow$ **`calibrate_crc()` / `predict_crc_intervals()`**
+    * *Use case:* Distribution-free finite-sample risk control on asymmetric losses and Sinkhorn OT temporal coherence (`coherence_loss='sinkhorn'`) in `HierarchicalTAM`.
+    * *Code:* `model.calibrate_crc(cal_df, alpha=0.1, w_under=2.0, w_over=1.0)`
+
 ## The "Spectrum" of Effects Cheatsheet
 
 Different physical phenomena require different mathematical topologies. TAM flattens these diverse fields into a unified "Spectrum". Below is a quick reference for the PyTorch API syntax, the hyperparameters, the mapping function ($\Phi$), and the applied structural penalty ($P$) for each base effect.
@@ -139,38 +164,39 @@ Different physical phenomena require different mathematical topologies. TAM flat
 
 ### [Linear (`l`)](math/spectrum/LINEAR.md)
 
-  * **Syntax:** `l(x, scaled=3.14, ap=-30)`
+  * **Syntax:** `l(x, scaled=3.14, ap=-30)` (extrapolation: `'continue'` by default)
   * **Hyperparameters:** `scaled`: Optional scaling factor applied to the input (defaults to $\pi$ as a weakl legacy). `ap`: The penalty power defining the regularization strength.
   * **Mapping function:** $\phi_{lin}(x) = s \cdot x$
   * **Penalty Matrix:** $P_{lin} = \lambda I$ with $\lambda = 10^{ap}$
 
 ### [Fourier (`f`)](math/spectrum/FOURIER.md)
 
-  * **Syntax:** `f(x, m=10, s=1, cyclic=True)`
+  * **Syntax:** `f(x, m=10, s=2, cyclic=False)`, `f(hour, m=4, cyclic=True, period='auto')` (extrapolation: `'constant'` by default, `'continue'` when cyclic)
   * **Hyperparameters:** `m`: Number of harmonic frequencies. `s`: Smoothness parameter that dictates the algebraic decay rate. `cyclic`: Strict periodic boundary (`True`) or relaxed boundary (`False`).
   * **Mapping function:** $\phi_{fourier}(x) = \left[ \cos(k \pi x), \sin(k \pi x) \right]_{k=1}^m \text{ if cyclic } \left[ \cos\left(\frac{k \pi x}{2}\right), \sin\left(\frac{k \pi x}{2}\right) \right]_{k=1}^m$
   * **Penalty Matrix:** $P_{fourier} = \lambda \cdot \text{diag}\left( [1 + k^{2s}]_{k=1}^m \oplus [1 + k^{2s}]_{k=1}^m \right)$
 
 ### [Spline (`s`)](math/spectrum/SPLINES.md)
 
-  * **Syntax:** `s(x, k=10, deg=3, p=2)`
-  * **Hyperparameters:** `k`: Number of fixed knots. `deg`: Degree of the B-spline polynomial. `p`: Order of the discrete difference operator used for penalization.
-  * **Mapping function:** $\phi_{spline}(x) = [B_{1,m}(x), \dots, B_{K,m}(x)]^T$
+  * **Syntax:** `s(x, k=10, deg=3, p=2)`, `s(x, k=10, placement='quantile', knot_penalty='greville')` (extrapolation: `'linear'` by default, `'constant'` by default with a log link, `'continue'` when cyclic)
+  * **Hyperparameters:** `k`: Number of fixed knots. `deg`: Degree of the B-spline polynomial. `p`: Order of the discrete difference operator used for penalization. `placement` (or `knots`): `'uniform'` (default) or `'quantile'` internal knots. `knot_penalty`: `'greville'` (default) or `'index'`, used with quantile knots.
+  * **Mapping function:** $\phi_{spline}(x) = [B_{1,m}(x), \dots, B_{K,m}(x)]^T$, the B-splines of the Cox-de Boor recursion (de Boor, 1978), penalised by differences of adjacent coefficients (the P-splines of Eilers and Marx, 1996).
   * **Penalty Matrix:** $P_{spline} = \lambda (\Delta_d^T \Delta_d)$
+  * **Quantile knots:** the internal knots sit at quantiles of the training values and the penalty takes divided differences at the Greville abscissae: [Splines](math/spectrum/SPLINES.md).
 
 ### [Chebyshev (`p`)](math/spectrum/CHEBYSHEV.md)
 
-  * **Syntax:** `p(x, deg=5, s=0)`
-  * **Hyperparameters:** `deg`: Maximum evaluated polynomial degree. `s`: Smoothness parameter acting as a low-pass filter.
+  * **Syntax:** `p(x, deg=5, s=2)`, `p(x, k=8)`, `p(x, cyclic=True)` (extrapolation: `'saturation'` by default, `'continue'` when cyclic)
+  * **Hyperparameters:** `deg`: Maximum evaluated polynomial degree (`k` sets it when `deg` is omitted). `s`: Smoothness parameter acting as a low-pass filter. `cyclic`: periodic seam.
   * **Mapping function:** $\phi_{chebyshev}(x) = \left[ T_n(x) \right]_{n=1}^D$
-  * **Penalty Matrix:** $P_{chebyshev} = \lambda \cdot \text{diag}\left( n^{2s} \right)_{n=1}^D$
+  * **Penalty Matrix:** $P_{chebyshev} = \lambda \cdot \text{diag}\left( 1 + n^{2s} \right)_{n=1}^D$
 
 ### [Categorical (`c`)](math/spectrum/CATEGORICAL.md)
 
-  * **Syntax:** `c(x, n_cat=5, topo='ordinal', p_order=1)`
-  * **Hyperparameters:** `topo`: Topological mapping (`nominal`, `ordinal`, or `fourier`). `p_order`: The penalty order applied.
+  * **Syntax:** `c(x)`, `c(x, topo='ordinal', p_order=1)`, `c(x, topo='fourier', s=2)`, `c(x, topo='graph', coords='lon:lat', k_neighbors=6)` (the number of levels is read from the data unless `n_cat` is given)
+  * **Hyperparameters:** `topo`: Topological mapping (`nominal`, the default, `ordinal`, `fourier`, or `graph`). `p_order`: The penalty order applied (default 1). `s`: Sobolev order of the `fourier` topology (default 2). `unseen`: value of an unseen level (`'edge'` by default).
   * **Mapping function:** **Nominal/Ordinal:** $\phi_{cat}(x) = \left[ I(x=c_1), \dots, I(x=c_K) \right]^\top$ | **Fourier:** $\phi_{cat}(x) = \left[ \cos\left(\frac{k \pi x}{2}\right), \sin\left(\frac{k \pi x}{2}\right) \right]_{k=1}^m$
-  * **Penalty Matrix:** **Nominal:** $P_{cat} = \lambda I$ | **Ordinal:** $P_{cat} = \lambda D^\top D$ | **Fourier:** $P_{cat} = \lambda \cdot \text{diag}\left( 1 + k^{2s} \right)$
+  * **Penalty Matrix:** **Nominal:** $P_{cat} = \lambda I$ | **Ordinal:** $P_{cat} = \lambda D^\top D$ | **Fourier:** $P_{cat} = \lambda \cdot \text{diag}\left( 1 + k^{2s} \right)$ | **Graph:** $P_{cat} = \lambda (D - A)$, the Laplacian of the nearest-neighbour graph of the levels
 
 ### [Interaction (`te`)](math/spectrum/CROSS_TENSOR.md)
 
@@ -182,8 +208,8 @@ Different physical phenomena require different mathematical topologies. TAM flat
 
 ### [RBF (`rbf`)](math/spectrum/RBF.md)
 
-  * **Syntax:** `rbf(x, n_centers=50, gamma=0.1, nu=None, seed=42)`
-  * **Hyperparameters:** `n_centers`: Fixed set of strategically chosen prototypes or centroids, sampled from the training points with `seed` (default 42). `gamma`: Bandwidth parameter (inverse squared length-scale). `nu`: Smoothness parameter for the Matérn kernel that strictly controls fractional differentiability.
+  * **Syntax:** `rbf(x, n_centers=50, gamma=None, nu=None, seed=42)`
+  * **Hyperparameters:** `n_centers`: Fixed set of strategically chosen prototypes or centroids, sampled from the training points with `seed` (default 42). `gamma`: Bandwidth parameter (inverse squared length-scale), set by the median heuristic when omitted. `nu`: Smoothness parameter for the Matérn kernel that strictly controls fractional differentiability.
   * **Mapping function:** $\phi_{rbf}(x) = \left[ K(x, c_1), \dots, K(x, c_M) \right]^\top$
   * **Penalty Matrix:** $P_{rbf} = \lambda I$
 
@@ -208,12 +234,14 @@ Different physical phenomena require different mathematical topologies. TAM flat
 
 ### [Wavelet (`w`)](math/spectrum/WAVELETS.md)
 
-  * **Syntax:** `w(x, n_scales=5, n_locations=20)`.
-  * **Hyperparameters:** `n_scales`: Number of logarithmically spaced dilations. `n_locations`: Number of linearly spaced centers.
+  * **Syntax:** `w(x, n_scales=5, n_locations=20)`, `w(x, placement='quantile')` (extrapolation: `'constant'` by default, `'continue'` when cyclic).
+  * **Hyperparameters:** `n_scales`: Number of logarithmically spaced dilations. `n_locations`: Number of centers. `placement` (or `locations`): `'uniform'` (default) or `'quantile'`; not available for a cyclic wavelet. `backbone`: one unpenalised linear column, off by default and not available for a cyclic wavelet.
+  * **Atoms:** $\psi$ is the Ricker ("Mexican hat") wavelet (Ricker, 1951).
+  * **Quantile centers:** the centers follow the quantiles of the training values and each width follows the local spacing: [Wavelets](math/spectrum/WAVELETS.md).
   * **Mapping function:** $\phi_{wavelet}(x) = \left[ \frac{1}{\sqrt{a_i}} \psi\left(\frac{x - b_j}{a_i}\right) \right]_{i=1, \dots, n_{scales}}^{j=1, \dots, n_{locations}}$
   * **Penalty Matrix:** $P_{wavelet} = \lambda \cdot \text{diag}\left( \frac{1}{a_i^2} \right)$
 
-### [Physics (`phys`)](math/spectrum/PHYSICS_PIKL.md)
+### [Physics (`phys`)](math/spectrum/PHYSICS_PIKL.md) (BETA)
 
   * **Syntax:** `phys(x, basis='spline', k=20, D1=0.5, D2=1.0)`
   * **Hyperparameters:** `basis`: The underlying feature map utilized (`spline`, `fourier`, or `neural`). `D0/D1/D2`: Explicit weights for the differential equation operator.
@@ -234,6 +262,174 @@ Different physical phenomena require different mathematical topologies. TAM flat
   * **Mapping function:** $\phi_{lt}(x_{part}, x_{slope}) = \left[ \phi_{tree_{base}}(x_{part}), \quad \phi_{tree_{slope}}(x_{part}) \otimes \phi_{lin}(x_{slope}) \right]^\top$
   * **Penalty Matrix:** Block diagonal encapsulation: $P_{lt} = \text{diag}(P_{tree}, P_{cross})$
   * 📖 *Note: This effect natively encapsulates the piecewise logic to fully support multi-dimensional spatial interactions without requiring formula macro expansions.*
+---
+
+### [Causal Path Signature (`sig`)](math/spectrum/SIGNATURE.md) (BETA)
+
+  * **Syntax:** `sig(x1, others=x2, depth=3, window=16, log_sig=False)`
+  * **Mapping & Penalty:** Causal sliding-window iterated Chen path signatures (or Lyndon log-signatures) with factorial degree-scaled Ridge penalty; [Architecture](architecture/spectrum/SIGNATURE.md).
+
+---
+
+### [Single-Index Distributed Lag (`si`)](math/spectrum/SINGLE_INDEX.md) (BETA)
+
+  * **Syntax:** `si(x, lag_window=24, k=8)`
+  * **Mapping & Penalty:** Causal lag-trajectory projection onto unit index direction composed with penalized outer B-spline; [Architecture](architecture/spectrum/SINGLE_INDEX.md).
+
+---
+
+### [Kolmogorov-Arnold Edge Splines (`kan`)](math/spectrum/KAN.md) (BETA)
+
+  * **Syntax:** `kan(x1, others=x2, k=5, n_hidden=8)`
+  * **Mapping & Penalty:** Per-feature standardized inner SiLU+B-spline edges, pre-tanh scale stability, and edge-roughness weighted outer B-spline penalty; [Architecture](architecture/spectrum/KAN.md).
+
+---
+
+### [Thermal Inertia (`inertia` / `thermal`)](math/spectrum/THERMAL_INERTIA.md) (BETA)
+
+  * **Syntax:** `inertia(temperature, type='thermal', alphas='0.05|0.01', k=4)`
+  * **Mapping & Penalty:** Causal RC low-pass filtered covariates with cached domain normalization, linear boundary extrapolation, and state continuation; [Architecture](architecture/spectrum/THERMAL_INERTIA.md).
+
+---
+
+### [Smooth Degree Days (`dd` / `hdd_cdd`)](math/spectrum/DEGREE_DAY.md) (BETA)
+
+  * **Syntax:** `dd(temperature, t_heat=15.0, t_cool=22.0, sharpness=5.0, quad=False)`
+  * **Mapping & Penalty:** Smooth $C^\infty$ softplus heating/cooling degree-day ramps with optional quadratic cold saturation; [Architecture](architecture/spectrum/DEGREE_DAY.md).
+
+---
+
+### [Warped Calendar (`wcal`)](math/spectrum/WARPED_CALENDAR.md) (BETA)
+
+  * **Syntax:** `wcal(time, regime, k=4, period=365.25)`
+  * **Mapping & Penalty:** Full-rank $6K$ diffeomorphic calendar phase-modulation harmonics; [Architecture](architecture/spectrum/WARPED_CALENDAR.md).
+
+---
+
+### [Macro Trend (`hp_trend`)](math/spectrum/MACRO_TREND.md) (BETA)
+
+  * **Syntax:** `hp_trend(time, k=20)`
+  * **Mapping & Penalty:** Natural cubic B-spline trend with the Hodrick-Prescott second-difference penalty and linear extrapolation; [Architecture](architecture/spectrum/MACRO_TREND.md).
+
+---
+
+### [Form B Temporal Operators (`op_attn` / `op_hippo` / `op_ssa`)](math/spectrum/TEMPORAL_OPERATOR.md) (BETA)
+
+  * **Syntax:** `op_attn(x, inner='spline', k_base=8, decay=0.9)`
+  * **Mapping & Penalty:** Causal temporal mixing operators applied over an evaluated inner basis matrix with exact state continuation; [Architecture](architecture/spectrum/TEMPORAL_OPERATOR.md).
+
+---
+
+### [Causal RevIN Patch Basis (`patch_basis`)](math/spectrum/PATCH_BASIS.md) (BETA)
+
+  * **Syntax:** `patch_basis(x, others=x2, patch_len=16, n_tokens=16)`
+  * **Mapping & Penalty:** Causal rolling RevIN patch projection with optional Level-2 antisymmetric Lévy Area hysteresis; [Architecture](architecture/spectrum/PATCH_BASIS.md).
+
+---
+
+### [Universal Foundation Basis (`foundation`)](math/spectrum/FOUNDATION.md) (BETA)
+
+  * **Syntax:** `foundation(x, others=x2, patch_len=16, n_tokens=16, n_bins=16, n_pfn=16)`
+  * **Mapping & Penalty:** Closed-form penalized universal basis combining Causal RevIN Patches, Quantile Histogram embeddings, Multi-Rate Filterbanks, and PFN Ridge features; [Architecture](architecture/spectrum/FOUNDATION.md).
+
+---
+
+### [Koopman EDMD (`koopman`)](math/spectrum/KOOPMAN_DMD.md) (BETA)
+
+  * **Syntax:** `koopman(x, k=12, n_lift=64, delay_embed=1)`
+  * **Mapping & Penalty:** Extended Dynamic Mode Decomposition eigenfunctions with residual stability penalty; [Architecture](architecture/spectrum/KOOPMAN_DMD.md).
+
+---
+
+### [Bochner QMC RFF (`pspec`)](math/spectrum/PRIOR_SPECTRAL.md) (BETA)
+
+  * **Syntax:** `pspec(x, n_features=32, lengthscale=1.0, nu=1.5)`
+  * **Mapping & Penalty:** Quasi-Monte Carlo Random Fourier Features sampling Matérn spectral densities; [Architecture](architecture/spectrum/PRIOR_SPECTRAL.md).
+
+---
+
+### [HiPPO State-Space Memory (`hippo`)](math/spectrum/HIPPO_SSM.md) (BETA)
+
+  * **Syntax:** `hippo(x, order=8, dt=0.05, measure='legs')`
+  * **Mapping & Penalty:** Continuous-time Legendre polynomial projection state-space memory; [Architecture](architecture/spectrum/HIPPO_SSM.md).
+
+---
+
+### [Performer FAVOR+ Attention (`attn`)](math/spectrum/TRANSFORMER_FAVOR.md) (BETA)
+
+  * **Syntax:** `attn(x, d_model=16, n_features=32, decay=0.95)`
+  * **Mapping & Penalty:** Linearized positive orthogonal random feature causal attention; [Architecture](architecture/spectrum/TRANSFORMER_FAVOR.md).
+
+---
+
+### [Higher-Order Bispectrum (`bispec`)](math/spectrum/BISPECTRUM.md) (BETA)
+
+  * **Syntax:** `bispec(x, k=8, n_fft=64)`
+  * **Mapping & Penalty:** Quadratic phase-coupling triad features with Hinich Gaussianity diagnostics; [Architecture](architecture/spectrum/BISPECTRUM.md).
+
+---
+
+### [Wavelet Scattering (`wst`)](math/spectrum/WAVELET_SCATTERING.md) (BETA)
+
+  * **Syntax:** `wst(x, J=3, Q=1, max_order=2)`
+  * **Mapping & Penalty:** Translation-invariant multi-scale Morlet wavelet scattering cascade; [Architecture](architecture/spectrum/WAVELET_SCATTERING.md).
+
+---
+
+### [T-JEPA Latent Predictor (`tjepa`)](math/spectrum/T_JEPA.md) (BETA)
+
+  * **Syntax:** `tjepa(x, others=x2, latent_dim=16, window=24, horizon=6)`
+  * **Mapping & Penalty:** Self-supervised VICReg joint-embedding predictive encoder (AdamW) with linear/spline readout; [Architecture](architecture/spectrum/T_JEPA.md).
+
+---
+
+### [Fourier Neural Operator (`fno`)](math/spectrum/FNO.md) (BETA)
+
+  * **Syntax:** `fno(x, modes=12, width=8)`
+  * **Mapping & Penalty:** Resolution-invariant spectral convolution operator with Sobolev frequency penalty; [Architecture](architecture/spectrum/FNO.md).
+
+---
+
+### [Hurst Fractional Noise (`hurst`)](math/spectrum/HURST.md) (BETA)
+
+  * **Syntax:** `hurst(x, k=16, H=0.75)`
+  * **Mapping & Penalty:** Harmonic basis weighted by fractional Gaussian noise inverse power spectrum $|\omega|^{2H-1}$; [Architecture](architecture/spectrum/HURST.md).
+
+---
+
+### [Caputo Fractional Physics (`phys` fractional orders)](math/spectrum/FRACTIONAL_PHYSICS.md) (BETA)
+
+  * **Syntax:** `phys(x, D0.5=1.0)`
+  * **Mapping & Penalty:** Grünwald-Letnikov Caputo fractional differential operator penalties ($\alpha \in (0,2)$); integer orders remain bit-identical to v1.5.1; [Architecture](architecture/spectrum/FRACTIONAL_PHYSICS.md).
+
+---
+
+### [Exp-Centered Units (`n(..., activation='exu')`)](math/spectrum/EXU.md) (BETA)
+
+  * **Syntax:** `n(x, activation='exu', k=64)`
+  * **Mapping & Penalty:** Log-space weight parameterization for sharp step-function regimes without Gibbs oscillation; [Architecture](architecture/spectrum/EXU.md).
+
+---
+
+### [Singular Spectrum Analysis (`ssa`)](math/spectrum/SSA.md) (BETA)
+
+  * **Syntax:** `ssa(x, window=24, k=8)`
+  * **Mapping & Penalty:** Hankel trajectory EOF projection with inverse-singular-value spectral penalty; [Architecture](architecture/spectrum/SSA.md).
+
+---
+
+## Simultaneous Gaussian Location-Scale Estimation
+
+`StaticTAM({"mu": ..., "sigma": ...}, dist_kwargs={"solver": "joint_efs"})` estimates both heads at once, by damped Newton steps on the penalised Gaussian likelihood and Fellner-Schall updates of the smoothing weights on its Laplace approximate marginal likelihood. The default, `solver="decoupled"`, fits the location, then the scale on its squared residuals.
+Equations: [Distributional (math)](math/statistics/02_distributional.md). Implementation: [Distributional (architecture)](architecture/statistics/02_distributional_code.md).
+
+---
+
+## The Scale Head and the Transformed Targets of `sTAM`
+
+**Variance guard.** With `scale_guard=True`, the scale head of each basis is held to the range it showed on the training rows, and replaced by the constant residual variance when its fit is unusable. With `target_transform="log"` or `"log1p"`, `transform_kwargs={"mean_correction": True}` gives the log-normal mean with a capped variance; `"growth"` and `"level"` model the target relative to a reference column.
+Rules and equations: [Multi-basis static estimation (math)](math/estimators/01_multibasis_static.md). Implementation: [Multi-basis static estimators (architecture)](architecture/estimators/01_multibasis_static_code.md).
+
 ---
 
 ## 📊 Benchmark Proof: The Power of Topology & Meta-Learning
@@ -328,6 +524,12 @@ TAM enforces a strict **Mirror Architecture** in its documentation: every mathem
 * **The Statistics Dictionary:** [🧠 Theory](math/core/07_the_statistics_api.md) | [💻 Architecture](architecture/core/07_the_statistics_api.md)
 
 
+### 🧩 Estimators
+* **User guide:** [📘 `TAM` and `TAMv1`](TAM.md)
+* **Multi-Basis Static Estimation:** [🧠 Theory](math/estimators/01_multibasis_static.md) | [💻 Architecture](architecture/estimators/01_multibasis_static_code.md)
+* **Simplex Aggregation of the Bases:** [🧠 Theory](math/estimators/02_simplex_aggregation.md) | [💻 Architecture](architecture/estimators/02_simplex_aggregation_code.md)
+
+
 ### 🛡️ Meta-Learners & Inference
 * **Adaptive Online Learning:** [🧠 Theory](math/meta/01_adaptive_online.md) | [💻 Architecture](architecture/meta/01_adaptive_code.md)
 * **Extended Kalman Filter** (BETA) : [🧠 Theory](math/meta/02_kalman_filter.md) | [💻 Architecture](architecture/meta/02_kalman_torchscript.md)
@@ -338,10 +540,3 @@ TAM enforces a strict **Mirror Architecture** in its documentation: every mathem
 * **Evolutionary AutoML (AutoTAM)** (EXP) : [🧠 Theory](math/meta/08_auto_orchestrator.md) | [💻 Architecture](architecture/meta/08_auto_orchestrator_code.md)
 * **Data Topology (AutoTAM)** (EXP) : [🧠 Theory](math/meta/09_auto_data_topology.md) | [💻 Architecture](architecture/meta/09_auto_data_topology_code.md)
 * **MLOps Evaluation:** [🧠 Theory](math/meta/10_mlops_evaluation.md) | [💻 Architecture](architecture/meta/10_mlops_tracking_code.md)
-
------
-
-## Status flags
-
-- **(BETA)**: Research modules under active development. Mostly functional but not fully validated. API may change.
-- **(EXP)**: Experimental or incomplete features. May not function correctly.

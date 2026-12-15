@@ -8,6 +8,7 @@ This project came to life by implementing cutting-edge research in white-box mac
 ## 📐 Foundational Theory & Inspiration (GAMs)
 
   * **Simon N. Wood:** We acknowledge his definitive foundational work on Generalized Additive Models (GAMs). His research mathematically underpins continuous structural regularization, Penalized Splines, and scale-invariant tensor products.
+  * **Matteo Fasiolo:** We acknowledge the generalised Fellner-Schall method, which he developed with Simon N. Wood (Wood and Fasiolo, 2017, *Biometrics*; `wood2017fellner` in `references.bib`): its update of the smoothing parameters starts the REML search and drives the joint location-scale fit.
 
 ## 🏗️ Core WeaKL Framework (StaticTAM, AdaptiveTAM, HierarchicalTAM)
 

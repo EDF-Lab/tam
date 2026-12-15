@@ -1,10 +1,7 @@
-import os
 import numpy as np
 import matplotlib.pyplot as plt
-import matplotlib.patches as patches
 
-output_folder = "slides/output"
-os.makedirs(output_folder, exist_ok=True)
+from _theme import CARD, DARK, draw_container, save
 
 plt.style.use('seaborn-v0_8-whitegrid')
 fig, ax = plt.subplots(figsize=(16, 9), dpi=150)
@@ -13,25 +10,18 @@ ax.set_ylim(0, 1)
 ax.axis('off')
 
 c_primary = '#3498db'
-c_dark = '#2c3e50'
+c_dark = DARK
 c_accent = '#85c1e9'
 c_penalty = '#c0392b'
-c_bg_card = '#f8f9fa'
+c_bg_card = CARD
 
-def draw_container(ax_parent, x, y, width, height, edgecolor, facecolor='#ffffff'):
-    box = patches.FancyBboxPatch(
-        (x, y), width, height, 
-        boxstyle="round,pad=0.0,rounding_size=0.015", 
-        linewidth=1.5, edgecolor=edgecolor, facecolor=facecolor, zorder=1
-    )
-    ax_parent.add_patch(box)
 
 ax.text(0.04, 0.94, "The Fourier Effect", fontsize=28, fontweight='bold', color=c_dark, va='top')
 ax.text(0.04, 0.89, "Sobolev Spectral Basis for Rigid Seasonalities & Irregular Grids", fontsize=14, color='#7f8c8d', va='top')
 
 draw_container(ax, 0.55, 0.86, 0.41, 0.09, edgecolor='#bdc3c7', facecolor='#2c3e50')
 ax.text(0.57, 0.92, "Declarative Formula API Syntax:", fontsize=10, color='#95a5a6', family='sans-serif', fontweight='bold')
-ax.text(0.57, 0.88, "f(x, m=10, s=2, cyclic=True, ap=-3)", fontsize=13, color='#f1c40f', family='monospace', fontweight='bold')
+ax.text(0.57, 0.88, "f(x, m=10, s=2, cyclic=False, ap=-3)", fontsize=13, color='#f1c40f', family='monospace', fontweight='bold')
 
 x_left = 0.04
 draw_container(ax, x_left, 0.05, 0.44, 0.78, edgecolor=c_primary)
@@ -47,9 +37,9 @@ ax.text(x_left + 0.02, 0.67, r"2. Primal Mapping Function ($\Phi$) & Hyperparame
 ax.text(x_left + 0.02, 0.62, r"• m: Harmonic frequencies | s: Smoothness parameter | cyclic: Boundary toggle", fontsize=10, color='#7f8c8d', fontweight='bold')
 
 draw_container(ax, x_left + 0.02, 0.44, 0.40, 0.16, edgecolor='#e2e8f0', facecolor=c_bg_card)
-ax.text(x_left + 0.03, 0.56, r"$\mathbf{cyclic=True}$ (Strict Periodic Boundary):", fontsize=10, color=c_dark)
+ax.text(x_left + 0.03, 0.56, r"$\mathbf{cyclic=True}$ (strict periodic boundary):", fontsize=10, color=c_dark)
 ax.text(x_left + 0.03, 0.53, r"$\phi_{fourier}(x) = \left[ \cos(k \pi x), \sin(k \pi x) \right]_{k=1}^m$", fontsize=10, color=c_dark)
-ax.text(x_left + 0.03, 0.48, r"$\mathbf{cyclic=False}$ (Relaxed Wave Boundaries):", fontsize=10, color=c_dark)
+ax.text(x_left + 0.03, 0.48, r"$\mathbf{cyclic=False}$ (default; constant outside the range):", fontsize=10, color=c_dark)
 ax.text(x_left + 0.03, 0.45, r"$\phi_{fourier}(x) = \left[ \cos\left(\frac{k \pi x}{2}\right), \sin\left(\frac{k \pi x}{2}\right) \right]_{k=1}^m$", fontsize=10, color=c_dark)
 
 ax_ins_harmonic = ax.inset_axes([x_left + 0.02, 0.10, 0.40, 0.32])
@@ -107,8 +97,4 @@ ax.text(0.5, 0.01, msg, ha='center', va='bottom', fontsize=11, style='italic', c
 
 plt.subplots_adjust(left=0, right=1, top=1, bottom=0)
 
-output_path = os.path.join(output_folder, "fourier_effect_slide.png")
-plt.savefig(output_path, dpi=300, bbox_inches='tight')
-print(f"[SUCCESS] Patched slide visual saved seamlessly at: {output_path}")
-
-plt.close()
+save("fourier_effect_slide.png")

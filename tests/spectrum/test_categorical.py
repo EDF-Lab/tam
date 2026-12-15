@@ -48,3 +48,36 @@ def test_topology_is_case_insensitive():
 def test_invalid_topology_raises():
     with pytest.raises(ValueError, match="invalid"):
         CategoricalEffect("x", n_categories=4, topology="diagonal", lambda_p=1.0, penalty_order=1, extrapolate="continue")
+
+
+def test_circular_categories_take_a_sobolev_order_with_default_two():
+    default = CategoricalEffect("x", n_categories=6, topology="fourier", lambda_p=1.0, penalty_order=1, extrapolate="continue")
+    flat = CategoricalEffect("x", n_categories=6, topology="fourier", lambda_p=1.0, penalty_order=1, extrapolate="continue", s=0)
+    assert default.s == 2 and flat.s == 0
+    freqs = torch.arange(1, 4, dtype=torch.get_default_dtype())
+    expected = torch.cat([1 + freqs**4, 1 + freqs**4])
+    assert torch.allclose(torch.diagonal(default.build_penalty_matrix()), expected, atol=1e-12)
+    assert torch.allclose(torch.diagonal(flat.build_penalty_matrix()), torch.full((6,), 2.0, dtype=expected.dtype), atol=1e-12)
+
+
+def test_a_negative_order_is_refused():
+    with pytest.raises(ValueError):
+        CategoricalEffect("x", n_categories=6, topology="fourier", lambda_p=1.0, penalty_order=1, extrapolate="continue", s=-1)
+
+
+def test_the_formula_passes_s_to_the_circular_categories():
+    import numpy as np
+    import pandas as pd
+
+    rng = np.random.default_rng(0)
+    df = pd.DataFrame({"g": np.tile(np.arange(12), 20)})
+    df["y"] = np.cos(2 * np.pi * df["g"] / 12) + 0.3 * rng.normal(size=len(df))
+    default = tam.StaticTAM("y ~ c(g, n_cat=12, topo='fourier', ap=-2)").fit(df)
+    flat = tam.StaticTAM("y ~ c(g, n_cat=12, topo='fourier', s=0, ap=-2)").fit(df)
+    assert default.effects_list_[1].s == 2 and flat.effects_list_[1].s == 0
+
+    def roughness(model):
+        pred = model.predict(df.iloc[:12])["Estimatedy"].to_numpy()
+        return float(np.mean(np.diff(np.append(pred, pred[0])) ** 2))
+
+    assert roughness(default) < roughness(flat)

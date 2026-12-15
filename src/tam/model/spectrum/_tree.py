@@ -96,6 +96,7 @@ class TreeEffect(BaseEffect):
         
         # Pre-computed bit-shift multipliers for fast binary leaf indexing
         self.depth_multipliers = None
+        self._tree_offsets = None
 
     def initialize(self, x_cols: torch.Tensor) -> None:
         r"""Sets split features, thresholds and leaf counts from the full training tensor (..., n_features)."""
@@ -104,7 +105,8 @@ class TreeEffect(BaseEffect):
             self._init_forest(x_in, is_dummy=False)
 
     def summary_details(self) -> str:
-        return f"Trees={self.n_trees}, MaxDepth={self.max_depth}"
+        size = f"MaxDepth={self.max_depth}" if self.is_oblivious_binary else f"MaxLeaves={self.leaves_per_tree}"
+        return f"Trees={self.n_trees}, {size}"
 
     def get_n_coeffs(self) -> int:
         r"""
@@ -151,8 +153,8 @@ class TreeEffect(BaseEffect):
                     for d in range(self.max_depth):
                         feat_idx = self.split_features[i, d]
                         # Safely slice across all batch/time dimensions and flatten
-                        feature_data = x_in[..., feat_idx].flatten().to(torch.float64)
-                        rand_prob = torch.rand(1, generator=rng, device=device, dtype=torch.float64)
+                        feature_data = x_in[..., feat_idx].flatten().to(torch.get_default_dtype())
+                        rand_prob = torch.rand(1, generator=rng, device=device, dtype=torch.get_default_dtype())
                         self.split_thresholds[i, d] = torch.quantile(feature_data, rand_prob).to(x_in.dtype).squeeze()
             else:
                 # Default "uniform" fallback for backward compatibility
@@ -179,12 +181,12 @@ class TreeEffect(BaseEffect):
                 if self.split_strategy == "quantile":
                     probabilities = torch.linspace(
                         0.0, 1.0, self.leaves_per_tree + 1, 
-                        device=device, dtype=torch.float64
+                        device=device, dtype=torch.get_default_dtype()
                     )[1:-1]
                     
                     feat_idx = self.split_features[0, 0]
                     # Safely slice and flatten
-                    feature_data = x_in[..., feat_idx].flatten().to(torch.float64)
+                    feature_data = x_in[..., feat_idx].flatten().to(torch.get_default_dtype())
                     
                     even_splits = torch.quantile(feature_data, probabilities).to(x_in.dtype).squeeze()
                     
@@ -210,11 +212,11 @@ class TreeEffect(BaseEffect):
                     for i in range(self.n_trees):
                         feat_idx = self.split_features[i, 0]
                         # Safely slice and flatten
-                        feature_data = x_in[..., feat_idx].flatten().to(torch.float64)
+                        feature_data = x_in[..., feat_idx].flatten().to(torch.get_default_dtype())
                         
                         rand_probs = torch.rand(
                             self.n_splits_per_tree, 
-                            generator=rng, device=device, dtype=torch.float64
+                            generator=rng, device=device, dtype=torch.get_default_dtype()
                         )
                         raw_thresholds[i] = torch.quantile(feature_data, rand_probs).to(x_in.dtype)
                         
@@ -262,9 +264,9 @@ class TreeEffect(BaseEffect):
         # one count per leaf in the same (tree, leaf) order as the design matrix columns. bincount instead of a
         # one-hot sum: the whole training set is counted, so memory must stay O(rows x trees).
         flat_leaves = leaf_indices.reshape(-1, self.n_trees)
-        tree_offsets = torch.arange(self.n_trees, device=flat_leaves.device) * self.leaves_per_tree
+        self._tree_offsets = torch.arange(self.n_trees, device=flat_leaves.device, dtype=torch.long) * self.leaves_per_tree
         self.empirical_counts = torch.bincount(
-            (flat_leaves + tree_offsets).reshape(-1), minlength=self.total_leaves
+            (flat_leaves + self._tree_offsets).reshape(-1), minlength=self.total_leaves
         )
 #: </init_tree>
 
@@ -312,46 +314,25 @@ class TreeEffect(BaseEffect):
                 device=x_in.device, dtype=torch.get_default_dtype()
             )
 
-        # 3. Vectorized Evaluation
-        x_expanded = x_in.unsqueeze(-2).unsqueeze(-2)
+        # 3. Direct indexing + fused scatter_ into dense output buffer (avoids int64 one_hot allocation)
+        dev = x_in.device
+        split_features = self.split_features if self.split_features.device == dev else self.split_features.to(dev)
+        split_thresholds = self.split_thresholds.to(device=dev, dtype=x_in.dtype)
 
         if self.is_oblivious_binary:
-            index_shape = batch_shape + [self.n_trees, self.max_depth, 1]
-            split_feat_expanded = self.split_features.view(
-                *([1] * len(batch_shape)), self.n_trees, self.max_depth, 1
-            ).expand(*index_shape)
-
-            input_expanded = x_expanded.expand(
-                *batch_shape, self.n_trees, self.max_depth, x_in.shape[-1]
-            )
-            x_splits = torch.gather(input_expanded, dim=-1, index=split_feat_expanded).squeeze(-1)
-            split_decisions = (x_splits > self.split_thresholds).to(torch.long)
-            leaf_indices = torch.sum(split_decisions * self.depth_multipliers, dim=-1)
-
+            depth_mult = self.depth_multipliers if self.depth_multipliers.device == dev else self.depth_multipliers.to(dev)
+            x_splits = x_in[..., split_features]
+            leaf_indices = torch.sum((x_splits > split_thresholds).to(torch.long) * depth_mult, dim=-1)
         else:
-            index_shape = batch_shape + [self.n_trees, 1, 1]
-            split_feat_expanded = self.split_features.view(
-                *([1] * len(batch_shape)), self.n_trees, 1, 1
-            ).expand(*index_shape)
+            x_splits = x_in[..., split_features.squeeze(-1)]
+            thresh_expand = split_thresholds.view(*([1] * len(batch_shape)), self.n_trees, self.n_splits_per_tree)
+            leaf_indices = torch.sum((x_splits.unsqueeze(-1) > thresh_expand).to(torch.long), dim=-1)
 
-            input_expanded = x_expanded.expand(
-                *batch_shape, self.n_trees, 1, x_in.shape[-1]
-            )
-            x_splits = torch.gather(input_expanded, dim=-1, index=split_feat_expanded).squeeze(-1).squeeze(-1)
-            
-            x_splits_expand = x_splits.unsqueeze(-1)
-            thresh_expand = self.split_thresholds.view(*([1] * len(batch_shape)), self.n_trees, self.n_splits_per_tree)
-            leaf_indices = torch.sum((x_splits_expand > thresh_expand).to(torch.long), dim=-1)
+        if self._tree_offsets is None or self._tree_offsets.device != dev:
+            self._tree_offsets = torch.arange(self.n_trees, device=dev, dtype=torch.long) * self.leaves_per_tree
 
-        one_hot_bins = torch.nn.functional.one_hot(leaf_indices, num_classes=self.leaves_per_tree)
-
-        # 4. Final Output Tensor
-        # Output shape perfectly matches the required Basis Tensor format [*batch_shape, Leaves]
-        phi_tensor = one_hot_bins.view(*batch_shape, self.total_leaves).to(torch.float64)
-
-        # Apply the RKHS normalization bound IN-PLACE
-        phi_tensor.mul_(self.scale)
-        
+        phi_tensor = torch.zeros(*batch_shape, self.total_leaves, device=dev, dtype=torch.get_default_dtype())
+        phi_tensor.scatter_(-1, leaf_indices + self._tree_offsets, self.scale)
         return phi_tensor
 #: </feature_map>
 
@@ -366,7 +347,7 @@ class TreeEffect(BaseEffect):
         """
         if self.sparsity_alpha > 0.0 and hasattr(self, 'empirical_counts'):
             # Calculate Anisotropic Penalty based on empirical data counts
-            C_i = self.empirical_counts.to(TORCH_DEVICE, dtype=torch.float64)
+            C_i = self.empirical_counts.to(TORCH_DEVICE, dtype=torch.get_default_dtype())
             C_bar = C_i.mean()
             epsilon = 1.0  # Smoothing constant to prevent division by zero
             

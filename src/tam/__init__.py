@@ -7,9 +7,11 @@ Time series Additive Model (TAM)
 The unified framework for interpretable, physics-informed, and high-performance time series forecasting.
 """
 
-from .common.exceptions import TAMExtrapolationWarning
+from .common.exceptions import TAMExtrapolationWarning, ValidationOverlapWarning
+from .estimators import TAM, TAMv1, oTAM, sTAM
 from .model.additive import StaticTAM
 from .model.opera import OperaTAM
+from .model.opera import HierarchicalOperaTAM, TwoTierOperaTAM
 from .model.kalman import KalmanTAM
 from .model.adaptative import AdaptiveTAM, rolling_windows
 from .model.hierarchical import HierarchicalTAM
@@ -27,15 +29,22 @@ from .model.statistics import (
 from .evaluation.tracker import BenchmarkTracker
 from .common.plotting import plot_component
 
-__version__ = "1.5.0"
+__version__ = "1.6.3"
 
 __all__ = [
+    "TAM",
+    "TAMv1",
+    "sTAM",
+    "oTAM",
     "StaticTAM",
     "OperaTAM",
+    "HierarchicalOperaTAM",
+    "TwoTierOperaTAM",
     "KalmanTAM",
     "AdaptiveTAM",
     "rolling_windows",
     "TAMExtrapolationWarning",
+    "ValidationOverlapWarning",
     "HierarchicalTAM",
     "NeuralTAM",
     "SafetyTAM",

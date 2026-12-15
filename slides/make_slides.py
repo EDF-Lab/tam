@@ -1,6 +1,7 @@
+"""Draws every slide: run from the repository root, ``python slides/make_slides.py``."""
 import subprocess
 import sys
+from pathlib import Path
 
-for effect in ["categorical", "chebychev", "fourier", "linear", "linear_tree", "nept_neural", "pid",
-               "rbf", "spline", "tensor_interaction", "tree", "wavelet", "pikl_physics"]:
-    subprocess.run([sys.executable, f"slides/{effect}_slide.py"], check=True)
+for script in sorted(Path(__file__).resolve().parent.glob("*_slide.py")):
+    subprocess.run([sys.executable, f"slides/{script.name}"], check=True)

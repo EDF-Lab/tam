@@ -38,6 +38,14 @@ class GaussianCopulaTAM:
         self._correlation_inverse: np.ndarray = np.eye(len(margins))
         self._log_determinant: float = 0.0
 
+    @staticmethod
+    def _is_fitted(margin: "object") -> bool:
+        """A distributional StaticTAM holds ``_location_submodel_``; a ``TAM`` / ``sTAM`` holds ``location_models_``."""
+        inner = getattr(margin, "estimator_", margin)
+        if getattr(inner, "_location_submodel_", None) is not None:
+            return True
+        return bool(getattr(inner, "location_models_", None))
+
     def _normal_scores_from_uniform(self, data: pd.DataFrame) -> np.ndarray:
         columns = []
         for name in self.margin_names_:
@@ -48,7 +56,7 @@ class GaussianCopulaTAM:
     def fit(self, data: pd.DataFrame) -> "GaussianCopulaTAM":
         """Fit every margin (if not already), then estimate the copula correlation from normal scores."""
         for name in self.margin_names_:
-            if getattr(self.margins[name], "_location_submodel_", None) is None:
+            if not self._is_fitted(self.margins[name]):
                 self.margins[name].fit(data)
         normal_scores = self._normal_scores_from_uniform(data)
         self.correlation_ = np.corrcoef(normal_scores, rowvar=False)

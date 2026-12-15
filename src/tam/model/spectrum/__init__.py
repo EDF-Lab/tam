@@ -27,6 +27,7 @@ Factory Utilities:
 """
 
 from ._base_effects import BaseEffect
+from ._cyclic import CyclicBoundaryProjection, wrap_periodic_tensor
 from ._linear import OffsetEffect, LinearEffect
 from ._fourier import FourierEffect
 from ._spline import SplineEffect
@@ -40,6 +41,23 @@ from ._tensor import TensorProductEffect
 from ._tree import TreeEffect
 from ._linear_tree import LinearTreeEffect
 from ._pid import PIDEffect
+from ._koopman import KoopmanEffect
+from ._foundation import FoundationEffect
+from ._patch_basis import PatchBasisEffect
+from ._temporal_operator import TemporalOperatorEffect
+from ._inertia import InertiaEffect, ThermalInertiaEffect, DegreeDayEffect, WarpedCalendarEffect, MacroTrendEffect
+from ._kan import KANEffect
+from ._single_index import SingleIndexEffect
+from ._signature import SignatureEffect
+from ._prior_spectral import PriorSpectralEffect
+from ._hippo import HiPPOEffect
+from ._transformer import TransformerEffect
+from ._bispectrum import BispectrumEffect
+from ._scattering import ScatteringEffect
+from ._tjepa import TJEPAEffect
+from ._fno import OperatorEffect
+from ._hurst import HurstEffect
+from ._ssa import SSAEffect
 
 # Utility functions exposed for the StaticTAM model
 from ._factory import (
@@ -74,6 +92,27 @@ __all__ = [
     "TreeEffect",
     "LinearTreeEffect",
     "PIDEffect",
+    "KoopmanEffect",
+    "FoundationEffect",
+    "PatchBasisEffect",
+    "TemporalOperatorEffect",
+    "WarpedCalendarEffect",
+    "MacroTrendEffect",
+    "DegreeDayEffect",
+    "ThermalInertiaEffect",
+    "InertiaEffect",
+    "KANEffect",
+    "SingleIndexEffect",
+    "SignatureEffect",
+    "PriorSpectralEffect",
+    "HiPPOEffect",
+    "TransformerEffect",
+    "BispectrumEffect",
+    "ScatteringEffect",
+    "TJEPAEffect",
+    "OperatorEffect",
+    "HurstEffect",
+    "SSAEffect",
 
     # Factory / Assembly
     "create_effects_from_parsed_terms",

@@ -12,6 +12,7 @@ effect columns).
 
 import numpy as np
 import pandas as pd
+import pytest
 import torch
 
 import tam
@@ -154,3 +155,25 @@ def test_reassemble_safely_aligns_shuffled_index():
     assert out.loc[out["date"] == pd.to_datetime("2020-01-01"), "Estimatedload"].iloc[0] == 100.0
     assert out.loc[out["date"] == pd.to_datetime("2020-01-02"), "Estimatedload"].iloc[0] == 200.0
     assert out.loc[out["date"] == pd.to_datetime("2020-01-03"), "Estimatedload"].iloc[0] == 300.0
+
+
+def test_predicting_no_row_says_so():
+    from tam.model.additive import StaticTAM
+
+    frame = pd.DataFrame({"x": np.linspace(0, 1, 50), "y": np.linspace(0, 1, 50) ** 2})
+    model = StaticTAM("y ~ s(x)")
+    model.fit(frame)
+    with pytest.raises(ValueError, match="no row to predict"):
+        model.predict(frame.iloc[:0])
+
+
+def test_deviance_metric_forwards_the_power_and_the_dispersion():
+    from tam.evaluation.metrics import deviance_metric, unit_deviance
+
+    y, mu = np.array([0.0, 2.0, 5.0]), np.array([1.0, 2.0, 3.0])
+    assert deviance_metric("negative_binomial_deviance", y, mu, dispersion=0.7) == pytest.approx(
+        float(np.mean(unit_deviance(y, mu, "negative_binomial", dispersion=0.7)))
+    )
+    assert deviance_metric("tweedie_deviance", y, mu, power=1.8) == pytest.approx(
+        float(np.mean(unit_deviance(y, mu, "tweedie", power=1.8)))
+    )

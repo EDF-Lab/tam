@@ -20,11 +20,22 @@ import pandas as pd
 from pandas.api.types import is_numeric_dtype
 from typing import TYPE_CHECKING, List, Optional
 
+from tam.model._math import _TYPE_PREFIXES
+
 if TYPE_CHECKING:
     from tam.model.additive import StaticTAM
 
-# Prefixes decomposition_names() puts in front of a feature shared by several effects.
-_BASIS_PREFIXES = ("l", "f", "s", "w", "p", "c", "n", "rbf", "phys")
+# Prefixes decomposition_names() puts in front of a feature shared by several effects, the longest first.
+_BASIS_PREFIXES = tuple(sorted(set(_TYPE_PREFIXES.values()) - {"offset"}, key=len, reverse=True))
+
+
+def _check_plottable(model) -> None:
+    r"""The plots read the effects of a StaticTAM-like model; other estimators give their components by ``decompose()``."""
+    if not (hasattr(model, "effects_list_") and hasattr(model, "decompose_prediction")):
+        raise TypeError(
+            f"This plot takes a fitted StaticTAM or AdaptiveTAM, not {type(model).__name__}. "
+            "For sTAM and TAM, call model.decompose(data) and plot its effect_ columns."
+        )
 
 
 def _effect_features(effect) -> List[str]:
@@ -39,9 +50,10 @@ def _name_features(name: str, columns) -> List[str]:
     r"""Features named by a component name, read from a decomposed frame (no model at hand)."""
     if name.startswith("te_"):
         return name[3:].split("_x_")
-    prefix, _, rest = name.partition("_")
-    if prefix in _BASIS_PREFIXES and rest in columns:
-        return [rest]
+    for prefix in _BASIS_PREFIXES:
+        rest = name[len(prefix) + 1:]
+        if name.startswith(f"{prefix}_") and rest in columns:
+            return [rest]
     return [name]
 
 
@@ -224,6 +236,7 @@ def plot_effect_with_model_and_data(
     Returns:
         None. Displays a matplotlib plot.
     """
+    _check_plottable(model)
     component = resolve_component(model, effect, component, color_by)
     decomposed_df = model.decompose_prediction(data)
     plot_effect_with_data_decomposed(decomposed_df, effect, color_by, component)
@@ -299,6 +312,7 @@ def plot_component(
     import matplotlib.pyplot as plt
     from tam.model._math import decomposition_names
 
+    _check_plottable(model)
     names = decomposition_names(model.effects_list_)
     if component not in names:
         raise ValueError(f"Unknown component '{component}'. Components: {names}.")
