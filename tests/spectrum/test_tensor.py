@@ -51,3 +51,18 @@ def test_tensor_product_penalty_is_anisotropic_sum(penalty_shape):
     assert P.shape == (a.get_n_coeffs() * b.get_n_coeffs(),) * 2
     # The anisotropic penalty is symmetric.
     assert torch.allclose(P, P.T)
+
+
+def test_a_nested_tensor_product_initialises_each_margin_from_its_own_columns():
+    from tam.model.spectrum import SplineEffect, TensorProductEffect
+
+    def spline(name):
+        return SplineEffect(name, 6, 3, 2, 1e-3, "linear")
+
+    seen = {}
+    inner = TensorProductEffect([spline("a"), spline("b")], 1.0, "linear")
+    outer_margin = spline("c")
+    for effect in (*inner.effects, outer_margin):
+        effect.initialize = lambda cols, name=effect.feature_name: seen.setdefault(name, cols[0].tolist())
+    TensorProductEffect([inner, outer_margin], 1.0, "linear").initialize(torch.tensor([[1.0, 2.0, 3.0]]).unsqueeze(1))
+    assert seen == {"a": [[1.0]], "b": [[2.0]], "c": [[3.0]]}

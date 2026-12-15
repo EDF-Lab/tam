@@ -105,3 +105,16 @@ def test_auto_fit_with_m_pen_in_a_tensor_product_runs():
     frame["y"] = np.sin(5 * frame["x"]) * frame["z"] + 0.1 * rng.normal(size=800)
     model = ta.StaticTAM("y ~ te(s(x, k=8, m_pen=2), s(z, k=6))").auto_fit(frame)
     assert np.all(np.isfinite(model.predict(frame)["Estimatedy"].to_numpy()))
+
+
+@pytest.mark.parametrize("m_pen", [2, 3])
+def test_a_cyclic_spline_has_one_penalty_part_per_m_pen(m_pen):
+    rng = np.random.default_rng(0)
+    x = np.linspace(0.0, 1.0, 300)
+    frame = pd.DataFrame({"x": x, "y": np.sin(2.0 * np.pi * x) + 0.1 * rng.standard_normal(300)})
+    model = ta.StaticTAM(f"y ~ s(x, k=10, cyclic=True, m_pen={m_pen})")
+    model.auto_fit(frame, criterion="reml")
+    effect = model.effects_list_[-1]
+    weights = effect._part_weights(8)
+    assert tuple(weights.shape) == (8, m_pen)
+    np.testing.assert_allclose(weights.sum(dim=1).cpu().numpy(), 1.0, atol=1e-12)

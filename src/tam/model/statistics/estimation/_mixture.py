@@ -23,6 +23,7 @@ from scipy.stats import norm
 
 from tam.common.utils import _ensure_dummies, _balance_groups
 from ..._base import BaseTAM
+from ..._data import _in_row_order
 from ._distributional import require_positive_target
 
 _TINY: float = 1e-12
@@ -72,9 +73,9 @@ def _single_em_run(model, x_tensor, y_tensor, design_matrix, target, n_component
         for component in range(n_components):
             responsibility = responsibilities[:, component]
             weight_tensor = torch.as_tensor(
-                responsibility / max(responsibility.mean(), _TINY), dtype=torch.float64
+                responsibility / max(responsibility.mean(), _TINY), dtype=torch.get_default_dtype()
             ).reshape(1, n_samples, 1)
-            theta = model._solve_pwls_step(x_tensor, y_tensor, weights=weight_tensor)
+            theta = model._solve_pwls_step(x_tensor, y_tensor, weights=weight_tensor).to(design_matrix.device)
             mean = (design_matrix @ theta).squeeze(-1).squeeze(0).cpu().numpy()
             residual = target - mean
             variance = float(np.sum(responsibility * residual ** 2) / max(responsibility.sum(), _TINY))
@@ -139,8 +140,8 @@ def fit(model, data):
     x_tensor, y_tensor = _prepare_for_em(model, working, with_target=True)
     if x_tensor.shape[0] != 1:
         raise NotImplementedError("Mixture StaticTAM currently supports single-group models only.")
-    design_matrix = model._build_design_matrix(x_tensor.to(torch.float64))
-    target = y_tensor.to(torch.float64).squeeze(-1).squeeze(0).cpu().numpy()
+    design_matrix = model._build_design_matrix(x_tensor.to(torch.get_default_dtype()))
+    target = y_tensor.to(torch.get_default_dtype()).squeeze(-1).squeeze(0).cpu().numpy()
 
     best_fit = fit_mixture_em(
         model, x_tensor, y_tensor, design_matrix, target, model._mixture_components_,
@@ -156,26 +157,28 @@ def fit(model, data):
 
 def _mixture_design(model, data):
     x_tensor, _ = _prepare_for_em(model, data, with_target=False)
-    return model._build_design_matrix(x_tensor.to(torch.float64))
+    return model._build_design_matrix(x_tensor.to(torch.get_default_dtype()))
 
 
-def _component_means_matrix(model, design_matrix):
-    means = [(design_matrix @ theta).squeeze(-1).squeeze(0).cpu().numpy()
+def _component_means_matrix(model, data):
+    """Component means of every row of ``data``, on the model scale and in the row order of ``data``."""
+    design_matrix = _mixture_design(model, data)
+    means = [(design_matrix @ theta.to(design_matrix.device)).squeeze(-1).squeeze(0).cpu().numpy()
              for theta in model.component_coefficients_]
-    return np.stack(means, axis=1)
+    return _in_row_order(np.stack(means, axis=1), data, model.group_col_, model.date_col_, model.unique_groups_)
 
 
 def component_means(model, data):
     """Per-component conditional means on the response scale. Shape (n, K)."""
     require_mixture(model, "component_means")
-    means = _component_means_matrix(model, _mixture_design(model, data))
+    means = _component_means_matrix(model, data)
     return _to_response_scale(means, "the component means (component_means)") if model._log_target_ else means
 
 
 def predict_mean(model, data):
     """The mixture mean on the response scale."""
     require_mixture(model, "predict_mean")
-    means = _component_means_matrix(model, _mixture_design(model, data))
+    means = _component_means_matrix(model, data)
     if model._log_target_:
         component_response_mean = _to_response_scale(
             means + 0.5 * model.component_scales_[None, :] ** 2, "the mixture mean (predict_mean)"
@@ -188,7 +191,7 @@ def predict_mean(model, data):
 def responsibilities(model, data):
     """Posterior component membership at each observed target. Shape (n, K)."""
     require_mixture(model, "responsibilities")
-    means = _component_means_matrix(model, _mixture_design(model, data))
+    means = _component_means_matrix(model, data)
     target = _to_model_scale(model, data[model.target_col_].to_numpy())
     density = model.mixing_weights_ * norm.pdf(target[:, None], loc=means, scale=model.component_scales_[None, :])
     return density / np.clip(density.sum(axis=1, keepdims=True), _TINY, None)
@@ -197,7 +200,7 @@ def responsibilities(model, data):
 def log_density(model, data):
     """Mixture log predictive density at each observed target (model scale)."""
     require_mixture(model, "log_density")
-    means = _component_means_matrix(model, _mixture_design(model, data))
+    means = _component_means_matrix(model, data)
     target = _to_model_scale(model, data[model.target_col_].to_numpy())
     density = model.mixing_weights_ * norm.pdf(target[:, None], loc=means, scale=model.component_scales_[None, :])
     return np.log(np.clip(density.sum(axis=1), _TINY, None))

@@ -628,8 +628,8 @@ class ExpertExpander:
             if not deltas.empty:
                 median_delta = deltas.median()
                 daily_or_finer = bool(pd.notnull(median_delta) and 0 < median_delta.total_seconds() <= 86400)
-                if pd.notnull(median_delta) and median_delta.total_seconds() > 0 and median_delta < pd.Timedelta(hours=23):
-                    ctx.steps_per_period = max(1, int(round(pd.Timedelta(days=1) / median_delta)))
+                if pd.notnull(median_delta) and median_delta.total_seconds() > 0 and median_delta < pd.Timedelta(23, unit="h"):
+                    ctx.steps_per_period = max(1, int(round(pd.Timedelta(1, unit="D") / median_delta)))
 
         asked = ctx.requested_horizon
         if ctx.lags:

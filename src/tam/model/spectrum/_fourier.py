@@ -15,6 +15,7 @@ import torch
 import numpy as np
 from tam.common.utils import TORCH_DEVICE
 from ._base_effects import BaseEffect
+from ._temporal_utils import eval_1d_dedup
 
 #: <init_fourier>
 class FourierEffect(BaseEffect):
@@ -26,19 +27,22 @@ class FourierEffect(BaseEffect):
     """
 
     def __init__(self, feature_name: str, m: int, s: int, lambda_p: float, cyclic: bool, extrapolate: str,
-                 period: Optional[Union[str, Tuple[float, float]]] = None):
+                 period: Optional[Union[str, float, Tuple[float, float]]] = None):
         """
         Args:
             period: The range of the input that makes one period. ``None`` (default): the training range (minimum, maximum),
                 as before. ``"auto"``: (first value, last value + one step), the step being the smallest gap between the
-                distinct training values, so hours 0..23 give (0, 24) and months 1..12 give (1, 13). ``(low, high)``: given,
-                for a history that covers only part of the cycle (``(0, 1)`` for a time of year).
+                distinct training values, so hours 0..23 give (0, 24) and months 1..12 give (1, 13). A positive float ``P``:
+                ``(min(x_train), min(x_train) + P)``. ``(low, high)``: given, for a history that covers only part of the cycle.
         """
         if m <= 0 or s < 0:
             raise ValueError(f"Invalid params for FourierEffect: m={m}, s={s}")
         if isinstance(period, str):
             if period != "auto":
-                raise ValueError(f"FourierEffect period must be None, 'auto' or (low, high); got {period!r}")
+                raise ValueError(f"FourierEffect period must be None, 'auto', positive float, or (low, high); got {period!r}")
+        elif isinstance(period, (int, float)) and not isinstance(period, bool):
+            if float(period) <= 0.0:
+                raise ValueError(f"FourierEffect scalar period must be > 0; got {period}")
         elif period is not None and not float(period[0]) < float(period[1]):
             raise ValueError(f"FourierEffect period must be (low, high) with low < high; got {period}")
 
@@ -47,10 +51,15 @@ class FourierEffect(BaseEffect):
         self.m = int(m)
         self.s = int(s)
         self.cyclic = cyclic
-        self.period = period if period is None or isinstance(period, str) else (float(period[0]), float(period[1]))
+        if period is None or isinstance(period, str):
+            self.period = period
+        elif isinstance(period, (int, float)) and not isinstance(period, bool):
+            self.period = float(period)
+        else:
+            self.period = (float(period[0]), float(period[1]))
 
     def summary_details(self) -> str:
-        return f"m={self.m}, Sobolev(s={self.s})"
+        return f"m={self.m}, Sobolev(s={self.s})" + (", cyclic" if self.cyclic else "")
 
     def get_n_coeffs(self) -> int:
         return 2 * self.m
@@ -59,19 +68,16 @@ class FourierEffect(BaseEffect):
 #: <feature_map>
     def build_feature_map(self, x_col: torch.Tensor) -> torch.Tensor:
         r"""Builds Fourier basis functions."""
-        x_scaled = x_col * np.pi
-        x_expanded = x_scaled.unsqueeze(-1)
-        
-        freqs = torch.arange(1, self.m + 1, device=x_col.device, dtype=torch.get_default_dtype())
-        dims_to_add = x_expanded.dim() - 1
-        freqs_expanded = freqs.view(*([1] * dims_to_add), -1)
-        
-        if self.cyclic:
-            theta = x_expanded * freqs_expanded
-        else:
-            theta = x_expanded * freqs_expanded / 2
-            
-        return torch.cat([torch.cos(theta), torch.sin(theta)], dim=-1)
+        dtype = torch.get_default_dtype()
+        freqs = torch.arange(1, self.m + 1, device=x_col.device, dtype=dtype)
+        scale = np.pi if self.cyclic else (0.5 * np.pi)
+
+        def _eval(xv: torch.Tensor) -> torch.Tensor:
+            freqs_exp = freqs.view(*([1] * xv.dim()), -1)
+            theta = (xv.unsqueeze(-1) * scale) * freqs_exp
+            return torch.cat([torch.cos(theta), torch.sin(theta)], dim=-1)
+
+        return eval_1d_dedup(x_col, _eval)
 #: </feature_map>
 
 #: <penalty_matrix>

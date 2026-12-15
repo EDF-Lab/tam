@@ -46,6 +46,12 @@ $$P_{fourier} = \lambda \cdot \text{diag}\left( [1 + k^{2s}]_{k=1}^m \oplus [1 +
 
 Because $1 + k^{2s} > 0$ strictly for all $k \ge 1$, the penalty matrix is strictly positive definite. This guarantees an empty null space (the unpenalized constant $k=0$ is intentionally excluded from the effect and handled globally by the framework's intercept). This rigorously satisfies Aronszajn's conditions for a valid RKHS {cite:p}`aronszajn1950theory`, ensuring the perfect invertibility of the global normal equations.
 
+The default order is $s = 2$, the order of the curvature penalty of a cubic spline.
+
+![Fourier columns along a cold wave, and the diagonal Sobolev penalty](assets/fourier_geometry.png)
+
+![Columns of the periodic Fourier basis, and the diagonal Sobolev penalty](assets/fourier_cyclic_geometry.png)
+
 ## Theoretical Integration & Hardware Translation
 
 Classical spectral convolutions typically rely on the Fast Fourier Transform (FFT). However, FFTs strictly require perfectly spaced, equidistant temporal grids {cite:p}`boyd2001chebyshev`, which frequently fails in real-world time series marred by missing data or irregular sampling.
